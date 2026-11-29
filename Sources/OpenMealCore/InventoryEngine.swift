@@ -257,7 +257,13 @@ public enum InventoryEngine {
             let nutrition = numerator == denominator ? before.nutrition : NutritionEngine.scale(before.nutrition, numerator: numerator, denominator: denominator)
             state.consumptions.append(.init(operationID: operationID, name: before.name, mealID: mealID, batchID: batchID, portions: portions, quantity: actualQuantity, unit: actualQuantity == nil ? nil : before.unit, nutrition: nutrition, ingredientsSnapshot: scaled))
             if let mealID {
-                guard let mealIndex = state.meals.firstIndex(where: { $0.id == mealID }), state.meals[mealIndex].batchID == batchID else { throw DomainError("Meal must be linked to this prepared batch") }
+                guard let mealIndex = state.meals.firstIndex(where: { $0.id == mealID }) else { throw DomainError("Scheduled meal no longer exists") }
+                let meal = state.meals[mealIndex]
+                // The primary preparation link preserves history. Later intake may
+                // come from another container of the same recipe; each log keeps
+                // its own batch and nutrition snapshot and counts actual portions.
+                guard meal.batchID != nil, meal.status != .skipped,
+                      meal.batchID == batchID || before.recipeSnapshot?.id == meal.recipeID else { throw DomainError("Choose prepared food from this meal's recipe") }
                 let consumed = state.consumptions.filter { $0.mealID == mealID && !$0.reversed }.reduce(Decimal.zero) { $0 + $1.portions }
                 state.meals[mealIndex].status = consumed >= state.meals[mealIndex].servings ? .consumed : .partiallyConsumed
             }

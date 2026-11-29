@@ -201,3 +201,55 @@ extension DocumentTests {
   XCTAssertEqual(restored.measurements,valid.measurements)
  }
 }
+
+extension DocumentTests {
+ func testCatalogueExportRoundTripsPortablyAndPreservesKnownDefinitions() throws {
+  var source=StoreState()
+  source.ingredients=[.init(id:"a",name:"A",imageID:"local-photo",nutrition:.init(protein:23),source:"Synthetic test label"),.init(id:"b",name:"B",archived:true)]
+  source.images=[.init(id:"local-photo",fileName:"photo.jpg",byteCount:10)]
+  let before=source
+  let data=try DocumentExporter.ingredientCatalogue(state:source)
+  let document=try CoreJSON.decoder().decode(DocumentEnvelope.self,from:data)
+  XCTAssertEqual(document.documentType,.ingredientCatalogue);XCTAssertEqual(document.schemaVersion,1)
+  XCTAssertEqual(document.payload.ingredients.map(\.id),["a","b"])
+  XCTAssertTrue(document.payload.ingredients.allSatisfy{$0.imageID == nil})
+  XCTAssertNil(document.payload.state);XCTAssertEqual(source,before)
+  var target=StoreState();_=try PlanImporter.apply(data:data,state:&target)
+  XCTAssertEqual(target.ingredients.first?.nutrition.protein,23);XCTAssertNil(target.ingredients.last?.nutrition.calories)
+  XCTAssertTrue(try PlanImporter.apply(data:data,state:&target).isDuplicate)
+  let knownData=try DocumentExporter.ingredientCatalogue(state:target)
+  let preview=try PlanImporter.apply(data:knownData,state:&target)
+  XCTAssertEqual(preview.addedIngredients,0);XCTAssertEqual(target.ingredients.count,2)
+ }
+ func testPantryExportIsBaselineStockWithoutInventedPurchaseHistory() throws {
+  var source=StoreState();source.ingredients=[.init(id:"a",name:"A",imageID:"local-photo"),.init(id:"unrelated",name:"Unrelated")]
+  try InventoryEngine.purchase(state:&source,lot:.init(id:"lot",ingredientID:"a",originalQuantity:100,remainingQuantity:100,confidence:.exact),operationID:"buy")
+  try InventoryEngine.waste(state:&source,batchID:nil,lotID:"lot",quantity:25,unit:.g,operationID:"waste")
+  source.lots.append(.init(id:"unknown",ingredientID:"a",confidence:.unknown,notes:"Measure before use"))
+  let data=try DocumentExporter.pantry(state:source)
+  let document=try CoreJSON.decoder().decode(DocumentEnvelope.self,from:data)
+  XCTAssertEqual(document.documentType,.pantry);XCTAssertEqual(document.payload.ingredients.map(\.id),["a"])
+  XCTAssertNil(document.payload.ingredients[0].imageID);XCTAssertNil(document.payload.state)
+  var target=StoreState();_=try PlanImporter.apply(data:data,state:&target)
+  XCTAssertEqual(target.lots.first?.originalQuantity,100);XCTAssertEqual(target.lots.first?.remainingQuantity,75)
+  XCTAssertEqual(target.lots.last?.confidence,.unknown);XCTAssertNil(target.lots.last?.remainingQuantity)
+  XCTAssertNil(target.lots.first?.purchaseDate);XCTAssertTrue(target.transactions.isEmpty);XCTAssertTrue(target.receipts.isEmpty)
+  let quantities=target.lots
+  _=try PlanImporter.apply(data:DocumentExporter.pantry(state:target),state:&target)
+  XCTAssertEqual(target.lots,quantities);XCTAssertEqual(target.ingredients.count,1)
+ }
+ func testRecipeExportClearsLocalPhotoAndLotBindingsForEmptyOrKnownTarget() throws {
+  var source=StoreState();source.ingredients=[.init(id:"a",name:"A",imageID:"ingredient-photo"),.init(id:"unused",name:"Unused")]
+  source.lots=[.init(id:"source-lot",ingredientID:"a",originalQuantity:100,remainingQuantity:100,confidence:.exact)]
+  source.recipes=[.init(id:"r",revision:3,name:"R",imageID:"recipe-photo",ingredients:[.init(id:"line",ingredientID:"a",quantity:25,lotID:"source-lot")],steps:[.init(id:"step",text:"Measure and cook.")])]
+  let before=source;let data=try DocumentExporter.recipes(state:source)
+  let document=try CoreJSON.decoder().decode(DocumentEnvelope.self,from:data)
+  XCTAssertEqual(document.documentType,.recipes);XCTAssertEqual(document.payload.ingredients.map(\.id),["a"])
+  XCTAssertNil(document.payload.ingredients[0].imageID);XCTAssertNil(document.payload.recipes[0].imageID);XCTAssertNil(document.payload.recipes[0].ingredients[0].lotID)
+  XCTAssertEqual(document.payload.recipes[0].revision,3);XCTAssertEqual(source,before)
+  var target=StoreState();_=try PlanImporter.apply(data:data,state:&target)
+  XCTAssertTrue(target.lots.isEmpty);XCTAssertEqual(target.recipes[0].ingredients[0].quantity,25)
+  let known=try PlanImporter.apply(data:DocumentExporter.recipes(state:target),state:&target)
+  XCTAssertEqual(known.addedIngredients,0);XCTAssertEqual(known.addedRecipes,0);XCTAssertEqual(target.recipes.count,1)
+ }
+}

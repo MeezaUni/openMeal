@@ -142,7 +142,7 @@ struct BatchDetail: View {
                     if batch.preparedQuantity != nil { Toggle("Measure by weight", isOn: $byWeight) }
                     Picker("Destination meal", selection: $selectedMeal) {
                         Text("Unplanned consumption").tag("")
-                        ForEach(store.state.meals.filter { $0.recipeID == batch.recipeSnapshot?.id && $0.status != .consumed && $0.status != .skipped && ($0.batchID == nil || $0.batchID == id) }) { meal in Text("\(meal.date) \(meal.time) · \(meal.name)").tag(meal.id) }
+                        ForEach(store.state.meals.filter { $0.recipeID == batch.recipeSnapshot?.id && $0.status != .consumed && $0.status != .skipped }) { meal in Text("\(meal.date) \(meal.time) · \(meal.name)").tag(meal.id) }
                     }
                     NumericField(title: byWeight ? "Consumed \(batch.unit.rawValue)" : "Consumed portions", text: $amount)
                     Button("Log consumed food", systemImage: "fork.knife") { consuming = true }.disabled(batch.remainingPortions <= 0)
@@ -161,11 +161,12 @@ struct BatchDetail: View {
                 .sheet(isPresented: $creatingContainer) { NativeContainerEditor(batchID: id) }
                 .confirmationDialog("Log consumption?", isPresented: $consuming, titleVisibility: .visible) { Button("Confirm consumption") {
                     if store.commit({ state in
-                        if !selectedMeal.isEmpty, state.meals.first(where: { $0.id == selectedMeal })?.batchID != id { try InventoryEngine.assignBatch(state: &state, batchID: id, mealID: selectedMeal, operationID: consumeID + "-assign") }
+                        if !selectedMeal.isEmpty, state.meals.first(where: { $0.id == selectedMeal })?.batchID == nil { try InventoryEngine.assignBatch(state: &state, batchID: id, mealID: selectedMeal, operationID: consumeID + "-assign") }
                         if byWeight { try InventoryEngine.consumeWeight(state: &state, batchID: id, quantity: Format.decimal(amount), operationID: consumeID, mealID: selectedMeal.isEmpty ? nil : selectedMeal) } else { try InventoryEngine.consume(state: &state, batchID: id, portions: Format.decimal(amount), mealID: selectedMeal.isEmpty ? nil : selectedMeal, operationID: consumeID) } }) { consumeID = UUID().uuidString; amount = "" }
                 } }
                 .onAppear { if let mealID = batch.mealID, store.meal(mealID)?.status != .consumed { selectedMeal = mealID } }
                 .onChange(of: destination) { _, _ in transferID = UUID().uuidString }
+                .onChange(of: batch.storage) { _, location in if location != "Refrigerator" { defrostID = UUID().uuidString } }
                 .confirmationDialog("Remove food without logging nutrition?", isPresented: $wasting, titleVisibility: .visible) { Button("Confirm removal", role: .destructive) {
                     if store.commit({ state in if byWeight { try InventoryEngine.waste(state: &state, batchID: id, lotID: nil, quantity: Format.decimal(wasted), unit: batch.unit, operationID: wasteID) } else { try InventoryEngine.wastePortions(state: &state, batchID: id, portions: Format.decimal(wasted), operationID: wasteID) } }) { wasteID = UUID().uuidString; wasted = "" }
                 } }

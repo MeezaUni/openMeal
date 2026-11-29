@@ -2,6 +2,42 @@ import XCTest
 @testable import OpenMealCore
 
 final class BatchAssignmentTests: XCTestCase {
+    func testMealCanBeCompletedFromSplitContainersWithoutRewritingItsPreparation() throws {
+        var state=StoreState()
+        state.ingredients=[.init(id:"food",name:"Food",nutrition:.init(calories:100,protein:20),source:"Synthetic test fixture")]
+        let recipe=Recipe(id:"r",name:"Dish",ingredients:[.init(ingredientID:"food",quantity:100)])
+        state.recipes=[recipe]
+        state.plans=[.init(id:"plan",name:"Week",startDate:"2026-12-01",endDate:"2026-12-07")]
+        state.meals=[.init(id:"meal",planID:"plan",recipeID:"r",name:"Lunch",date:"2026-12-01",time:"12:00")]
+        try InventoryEngine.purchase(state:&state,lot:.init(id:"lot",ingredientID:"food",originalQuantity:500,remainingQuantity:500,confidence:.exact),operationID:"buy")
+        let lines=[RecipeIngredient(ingredientID:"food",quantity:100)]
+        try InventoryEngine.prepare(state:&state,batch:.init(id:"parent",name:"Lunch",recipeSnapshot:recipe,actualIngredients:lines,originalPortions:1,remainingPortions:1,preparedQuantity:200,remainingQuantity:200,nutrition:try NutritionEngine.estimate(lines,ingredients:state.ingredients),mealID:"meal"),operationID:"prep")
+        try InventoryEngine.consume(state:&state,batchID:"parent",portions:Decimal(string:"0.25")!,mealID:"meal",operationID:"eat-parent")
+        try InventoryEngine.splitBatchWeight(state:&state,batchID:"parent",containerID:"child",name:"Lunch box",quantity:150,storage:"Refrigerator",operationID:"split")
+        XCTAssertEqual(state.meals[0].status,.partiallyConsumed)
+        XCTAssertTrue(try PlanningEngine.shoppingNeeds(state:state,meals:state.meals).isEmpty)
+        try InventoryEngine.consumeWeight(state:&state,batchID:"child",quantity:150,operationID:"eat-child",mealID:"meal")
+        XCTAssertEqual(state.meals[0].batchID,"parent")
+        XCTAssertEqual(state.meals[0].status,.consumed)
+        XCTAssertEqual(state.consumptions.filter{!$0.reversed}.reduce(Decimal.zero){$0 + $1.nutrition.values.protein!},20)
+        XCTAssertEqual(state.lots[0].remainingQuantity,400)
+        let completed=state
+        try InventoryEngine.consumeWeight(state:&state,batchID:"child",quantity:150,operationID:"eat-child",mealID:"meal")
+        XCTAssertEqual(state,completed)
+        state=try DocumentExporter.restore(data:DocumentExporter.backup(state:state))
+        try InventoryEngine.reverse(state:&state,operationID:"eat-child",reversalID:"undo-child")
+        XCTAssertEqual(state.meals[0].status,.partiallyConsumed)
+        XCTAssertEqual(state.batches.first{$0.id=="child"}?.remainingQuantity,150)
+        XCTAssertEqual(state.meals[0].batchID,"parent")
+        let before=state
+        state.batches[state.batches.firstIndex{$0.id=="child"}!].recipeSnapshot?.id="unrelated"
+        let changed=state
+        XCTAssertThrowsError(try InventoryEngine.consume(state:&state,batchID:"child",portions:Decimal(string:"0.75")!,mealID:"meal",operationID:"wrong-recipe"))
+        XCTAssertEqual(state,changed)
+        state=before
+        try InventoryEngine.consumeWeight(state:&state,batchID:"child",quantity:150,operationID:"eat-again",mealID:"meal")
+        XCTAssertEqual(state.meals[0].status,.consumed)
+    }
     func testPlanCannotRemoveRequirementForAlreadyPreparedFood() throws {
         var state=StoreState();state.ingredients=[.init(id:"food",name:"Food")]
         let recipe=Recipe(id:"r",name:"Dish")

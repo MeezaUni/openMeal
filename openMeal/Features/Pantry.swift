@@ -169,6 +169,8 @@ struct LotDetail: View {
                 .onChange(of: measured) { _, _ in reconcileID = UUID().uuidString }
                 .onChange(of: reason) { _, _ in reconcileID = UUID().uuidString }
                 .onChange(of: storage) { _, _ in transferID = UUID().uuidString }
+                .onChange(of: lot.confidence) { _, confidence in if confidence != .unknown { unknownID = UUID().uuidString } }
+                .onChange(of: lot.storage) { _, location in if location != "Freezer" { freezeID = UUID().uuidString } }
         }
     }
 }

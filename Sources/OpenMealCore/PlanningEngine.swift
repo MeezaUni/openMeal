@@ -63,8 +63,8 @@ public enum PlanningEngine {
             let eaten=state.consumptions.filter{!$0.reversed && $0.mealID==meal.id}.reduce(Decimal(0)){$0+$1.portions}
             var portions=max(0,meal.servings-eaten)
             let candidates=state.batches.filter { batch in
-                batch.status=="available" && (meal.batchID != nil ? batch.id==meal.batchID : batch.recipeSnapshot?.id==meal.recipeID) && batch.remainingPortions>0
-            }.sorted { ($0.useByDate ?? "9999-12-31",$0.id) < ($1.useByDate ?? "9999-12-31",$1.id) }
+                batch.status=="available" && (batch.id==meal.batchID || batch.recipeSnapshot?.id==meal.recipeID) && batch.remainingPortions>0
+            }.sorted { ($0.id == meal.batchID ? 0 : 1,$0.useByDate ?? "9999-12-31",$0.id) < ($1.id == meal.batchID ? 0 : 1,$1.useByDate ?? "9999-12-31",$1.id) }
             for batch in candidates where portions>0 {
                 if let expiry=batch.useByDate,expiry<meal.date { continue } // Forecast only; no stock is discarded.
                 let used=min(portions,portionPool[batch.id] ?? 0)

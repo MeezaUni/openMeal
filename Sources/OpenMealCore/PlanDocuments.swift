@@ -204,6 +204,25 @@ public enum PlanImporter {
 }
 
 public enum DocumentExporter {
+ /// Portable definitions omit device-local image and inventory-lot bindings.
+ public static func ingredientCatalogue(state:StoreState) throws -> Data {
+  try portable(type:.ingredientCatalogue,payload:.init(ingredients:portableIngredients(state.ingredients)))
+ }
+ public static func pantry(state:StoreState) throws -> Data {
+  let ids=Set(state.lots.map(\.ingredientID))
+  return try portable(type:.pantry,payload:.init(ingredients:portableIngredients(state.ingredients.filter{ids.contains($0.id)}),lots:state.lots))
+ }
+ public static func recipes(state:StoreState) throws -> Data {
+  let ids=Set(state.recipes.flatMap(\.ingredients).map(\.ingredientID))
+  let recipes=state.recipes.map { recipe in var copy=recipe; copy.imageID=nil; copy.ingredients=copy.ingredients.map { line in var value=line; value.lotID=nil; return value }; return copy }
+  return try portable(type:.recipes,payload:.init(ingredients:portableIngredients(state.ingredients.filter{ids.contains($0.id)}),recipes:recipes))
+ }
+ private static func portableIngredients(_ values:[IngredientDefinition]) -> [IngredientDefinition] { values.map { item in var copy=item; copy.imageID=nil; return copy } }
+ private static func portable(type:DocumentType,payload:DocumentPayload) throws -> Data {
+  let data=try CoreJSON.encoder().encode(DocumentEnvelope(documentType:type,documentID:UUID().uuidString,source:"openMeal portable export",payload:payload))
+  _=try PlanImporter.preview(data:data,state:StoreState())
+  return data
+ }
  public static func backup(state:StoreState) throws -> Data { try PlanImporter.validateState(state); return try CoreJSON.encoder().encode(DocumentEnvelope(documentType:.backup,documentID:UUID().uuidString,payload:.init(state:state))) }
  public static func restore(data:Data) throws -> StoreState { let d=try PlanImporter.decode(data); guard d.documentType == .backup, let state=d.payload.state else { throw DomainError("Expected full backup document") }; try PlanImporter.validateState(state); return state }
  public static func weeklyContext(state:StoreState,from:String,through:String,privacy:ExportPrivacy) throws -> Data {

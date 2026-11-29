@@ -8,26 +8,26 @@ Inspected openGym TabBar.jsx, index.css, Plan.jsx/sheets import flow and AGPL-3.
 
 ## Validation gates
 
-No native build/simulator launch/device installation/HealthKit test has run. GitHub Actions cannot run this empty remote without publishing a commit; user forbids automatic pushes. Do all reviewable local work first and obtain authorization before a push. Never call Apple-only checks passed from Linux tests.
+Native CI is running under the user's explicit commit/push/CI-fix authorization. No successful simulator launch, device installation or HealthKit test is established yet. Never call Apple-only checks passed from Linux tests.
 
 ## Current evidence and continuation
 
-All core source and native feature source, deterministic Xcode project, three CI workflows, seven schemas/eight examples and operational docs are present. Most recent actual stable Docker Swift6.2.4 run: **68/68 tests pass**, no failures/skips; Python8 example validations pass. Review defects were reproduced and corrected. The first native CI app build failed its simulator architecture configuration; no successful app build or device run is claimed yet. Root is preparing the authorized first push and will follow native CI to completion; do not stop at source generation.
+All core source and native feature source, deterministic Xcode project, three CI workflows, seven schemas/eight examples and operational docs are present. Latest stable Docker Swift6.2.4 run: **72/72 tests pass**, no failures/skips; all8 Python example validations pass. macOS CI passes all68 domain tests at8ac0b7b. Run46292230412 successfully built and launched the native app: **12/12 native integration tests pass; 2/3 UI tests pass, one validation/recovery UI test fails two assertions**. Its toolbar/error layout is corrected and queued for rerun. Actual light/dark/large-text screenshots have been retrieved. New tested changes support consumption across prepared containers and portable catalogue/pantry/recipe exports. Follow native CI to green; do not stop at source generation.
 
 | Phase | Implemented / files | Actual verification / remaining acceptance |
 |---|---|---|
 | 0 Inspection/architecture | Independent cloned repo; docs/architecture, models, decisions, design and test contracts; Erhu/openGym inspected read-only | Inspection and architecture complete. Initial signing constraints documented. |
-| 1 Native foundation/CI | openMeal/, openMeal.xcodeproj, scripts/generate_project.py, three workflows | Native syntax/project checks pass; Xcode build/launch/persistence/UI acceptance pending next native CI. |
+| 1 Native foundation/CI | openMeal/, openMeal.xcodeproj, scripts/generate_project.py, three workflows | Xcode26.2 build and simulator launch pass; all12 persistence/input tests pass; validation/recovery UI fix pending rerun. |
 | 2 Pantry/accounting | Models, Measurements, InventoryEngine; Pantry native forms/photos/bulk reconciliation | Accounting27 core tests pass; SwiftData/UI/photo checks pending Apple runner. |
 | 3 Recipes/nutrition | Decimal conversion/nutrition engine, recipe snapshots, native recipe editor | Known/unknown/raw-cooked/scale tests pass; rich metadata editor gaps in KNOWN_LIMITATIONS. |
-| 4 Plans/JSON | PlanDocuments, seven schemas/eight fixtures, native preview/manual dated planning | Documents18, Container8 tests pass; all8 examples validate in schemas and Swift; native Files/preview UI pending. |
+| 4 Plans/JSON | PlanDocuments, seven schemas/eight fixtures, native preview/manual dated planning, portable exports | Documents21 tests pass; all8 examples validate in schemas and Swift; native Files/preview UI pending. |
 | 5 Today/cooking | Native Today/details/cooking; timestamp timers, actual editing, separate preparation/consumption | Core/E2E tests pass; optional actual-input Apple test unrun; native foreground/background checks pending. |
-| 6 Batches/shopping | Partial/weighed food, unique requirement preparation, meal assignment, forecasts/purchases | BatchAssignment4 + accounting/E2E tests pass; named container/portion catalogue gap recorded. |
+| 6 Batches/shopping | Partial/weighed food, unique requirement preparation, meal assignment, named containers, forecasts/purchases | BatchAssignment5 + Container8 + accounting/E2E tests pass, including multi-container meal completion/undo; native container sheet verification pending. |
 | 7 Logs/statistics | External-food receipts, water/measurements, Charts/custom range/trends/averages source | Statistics core tests pass; native chart/rendering tests pending. |
 | 8 Reminders/Health | Bounded deterministic planner, coalesced native scheduling/deep links, capability-gated owned-record sync | Planning10 tests pass; native permissions/delivery/HealthKit physical-device behavior unverified; activity read UI absent. |
 | 9 Context/backup | Privacy export, complete JSON aggregate/receipts, bounded photo FileWrapper package/replace restore | Core round trips/history/privacy pass; native image/storage transaction tests unrun. |
-| 10 Polish/accessibility | Semantic fonts/surfaces, compact warnings, camera/photos/thumb cache, Dynamic Type-native controls | Native source parsed; actual light/dark/VoiceOver/ReduceMotion/screenshots/performance acceptance pending. |
-| 11 Build/signing | macOS26/Xcode26.2 workflow, simulator job, explicit unsigned/signed paths and docs | First authorized push pending. No IPA generated or installability claim. |
+| 10 Polish/accessibility | Semantic fonts/surfaces, compact warnings, camera/photos/thumb cache, Dynamic Type-native controls | Light/dark simulator screenshots retrieved and inspected; large-text navigation UI test passes. VoiceOver/ReduceMotion/performance/device checks remain unverified. |
+| 11 Build/signing | macOS26/Xcode26.2 workflow, simulator job, explicit unsigned/signed paths and docs | Authorized branch pushed; two native compiler/configuration failures fixed and rerunning. No IPA generated or installability claim. |
 | 12 End-to-end/release | Integrated domain scenario and fixtures/docs | Domain E2E passes. Full native/device scenario and remaining product gaps prevent release-ready claim. |
 
 Do not mark all phases complete from this table. Status distinguishes implemented source, verified domain behavior and unverified native/device acceptance. On context continuation, read this file, inspect latest CI, fix essential validation failures, then complete remaining source/runtime requirements.

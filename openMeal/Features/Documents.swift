@@ -44,6 +44,12 @@ struct DocumentsView: View {
                     Button("Discard preview", role: .cancel) { self.input = nil; self.preview = nil }
                 }
             }
+            Section("Portable data exports") {
+                Button("Save ingredient catalogue") { savePortable("openMeal-ingredients") { try DocumentExporter.ingredientCatalogue(state: store.state) } }
+                Button("Save current pantry") { savePortable("openMeal-pantry") { try DocumentExporter.pantry(state: store.state) } }
+                Button("Save recipes") { savePortable("openMeal-recipes") { try DocumentExporter.recipes(state: store.state) } }
+                Text("These JSON files include definitions and notes, without local photos. Pantry export contains current lot balances; use a backup to preserve accounting history.").font(.caption).foregroundStyle(.secondary)
+            }
             Section("Weekly context") {
                 DatePicker("From", selection: $from, displayedComponents: .date); DatePicker("Through", selection: $through, displayedComponents: .date)
                 Toggle("Body weight", isOn: $includeWeight); Toggle("Waist", isOn: $includeWaist); Toggle("Purchase prices", isOn: $includeExpenses); Toggle("Schedule & activity", isOn: $includeActivity); Toggle("Profile", isOn: $includeProfile); Toggle("Private notes", isOn: $includeNotes)
@@ -87,5 +93,9 @@ struct DocumentsView: View {
     private func contextData() throws -> Data { try DocumentExporter.weeklyContext(state: store.state, from: Format.date(from, zone: store.state.settings.timeZone), through: Format.date(through, zone: store.state.settings.timeZone), privacy: .init(includeWeight: includeWeight, includeWaist: includeWaist, includeExpenses: includeExpenses, includeActivity: includeActivity, includeProfile: includeProfile, includeNotes: includeNotes)) }
     private func exportContext(share: Bool) {
         do { let data = try contextData(); if share { let url = FileManager.default.temporaryDirectory.appendingPathComponent("openMeal-context-\(UUID().uuidString).json"); try data.write(to: url, options: .atomic); shareURL = url; showShare = true } else { document = ExportDocument(data: data); exportType = .json; filename = "openMeal-weekly-context"; exporting = true } } catch { store.error = error.localizedDescription }
+    }
+    private func savePortable(_ name: String, data: () throws -> Data) {
+        do { document = ExportDocument(data: try data()); exportType = .json; filename = name; exporting = true }
+        catch { store.error = error.localizedDescription }
     }
 }

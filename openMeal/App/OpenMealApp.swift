@@ -73,9 +73,9 @@ struct SheetFrame<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            content().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            content().operationErrors().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).fontWeight(.semibold) } }
-        }.operationErrors()
+        }
     }
 }
 

@@ -7,13 +7,19 @@ import XCTest
         app.buttons["Add ingredient"].tap()
         let category = app.textFields["Category"]; XCTAssertTrue(category.waitForExistence(timeout: 5))
         category.tap(); category.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (category.value as? String ?? "").count) + "Preserved category")
-        app.buttons["Save"].tap()
-        let message = app.staticTexts["operation-error-message"].firstMatch
-        XCTAssertTrue(message.waitForExistence(timeout: 5)); XCTAssertTrue(message.isHittable); XCTAssertTrue(message.label.contains("Name is required"))
+        app.navigationBars["Ingredient"].buttons["Save"].tap()
+        let failure = XCTAttachment(screenshot: app.screenshot()); failure.name = "Ingredient-validation-error"; failure.lifetime = .keepAlways; add(failure)
+        print("VALIDATION_HIERARCHY\n" + app.debugDescription)
+        let message = app.staticTexts.matching(identifier: "operation-error-message").matching(NSPredicate(format: "hittable == true")).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "The active editor must show a readable error")
+        XCTAssertTrue(message.isHittable, "The error must be visible above the keyboard")
+        XCTAssertTrue(message.label.contains("Name is required"))
         XCTAssertTrue(app.navigationBars["Ingredient"].exists)
         XCTAssertEqual(category.value as? String, "Preserved category")
         let name = app.textFields["Name"]; name.tap(); name.typeText("Recovered ingredient")
-        app.buttons["Save"].tap()
+        let save = app.navigationBars["Ingredient"].buttons["Save"]
+        XCTAssertTrue(save.isHittable, "Validation must not obstruct Save")
+        save.tap()
         XCTAssertTrue(app.staticTexts["Recovered ingredient"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["operation-error-message"].exists)
     }

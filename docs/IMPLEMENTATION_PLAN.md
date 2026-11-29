@@ -2,7 +2,7 @@
 
 **Goal:** implement the user's independent offline native nutrition utility with a tested accounting/import core and honest device-readiness reporting.
 
-**Architecture:** Foundation domain aggregate with Decimal math and immutable historical snapshots; atomic SwiftData adapter; SwiftUI feature screens. **Spec:** user-supplied 43-section product specification (2026-11-29). **Execution:** proceed autonomously per the user's execution rules; no commit or push authorized.
+**Architecture:** Foundation domain aggregate with Decimal math and immutable historical snapshots; atomic SwiftData adapter; SwiftUI feature screens. **Spec:** user-supplied 43-section product specification (2026-11-29). **Execution:** proceed autonomously per the user's execution rules. The user subsequently authorized committing/pushing codex/native-foundation and CI fixes; see AGENTS.md.
 
 ## Global constraints
 
@@ -36,4 +36,4 @@ Use domain value types plus one atomic SwiftData snapshot for reliable personal-
 - [ ] Phase 11: documented Xcode26.2/macOS26 CI, actual unit/integration/UI results and artifacts; unsigned device app/IPA distinguished from installable signed IPA; secrets-only signing. No remote run until authorized push.
 - [ ] Phase 12: full purchase→prepare→partial consume→waste→reconcile→revision→context→backup/restore scenario with durable idempotency and nutrition/ledger assertions. Document actual counts, blockers and unverified device behavior. No false complete/readiness claim.
 
-Each implementation task writes a meaningful test before behavior, runs RED where the local toolchain permits, then GREEN. Integration owner reruns all Swift tests and schema validation. Workers may handle disjoint files only against the published Models.swift and interfaces above; reviewers inspect integration. Native Apple tests await macOS, independent domain work continues. No commits/pushes until authorized.
+Each implementation task writes a meaningful test before behavior, runs RED where the local toolchain permits, then GREEN. Integration owner reruns all Swift tests and schema validation. Workers may handle disjoint files only against the published Models.swift and interfaces above; reviewers inspect integration. Native Apple tests run in authorized macOS CI while independent domain work continues.

@@ -1,11 +1,11 @@
 # Validation evidence
 
-Status: source implemented and local domain verification passed; first native macOS CI run failed its app build; the corrected run is being prepared. Not yet declared ready for personal use. This report is updated with actual failures/results as they occur.
+Status: native Xcode build and simulator launch pass; all12 native integration tests pass. One of3 UI tests still fails and its correction awaits rerun. Not yet declared ready for personal use.
 
 ## Local checks — 2026-11-29
 
 - Environment: Windows11 host, official `swift:6.2.4-noble` Linux Docker compiler, x86_64, image digest `sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f`.
-- Stable read-only source snapshot copied inside the container before `swift test`; **68 tests executed, 68 passed, 0 failed, 0 skipped**. Suites: Accounting27, BatchAssignment4, Documents18, Container8, EndToEnd1, Planning10. Full local output: ignored `build/core-tests.log`.
+- Stable read-only source snapshot copied inside the container before `swift test`; **72 tests executed, 72 passed, 0 failed, 0 skipped**. Suites: Accounting27, BatchAssignment5, Documents21, Container8, EndToEnd1, Planning10. Full local output: ignored `build/core-tests.log`. An earlier snapshot command omitted the examples directory and failed that fixture test; copying the fixtures resolved the test-environment error.
 - Python3.14 with jsonschema4.26.0: **8 example files validate against 7 Draft2020-12 schemas**. The actual Swift DocumentTests also decode/validate/apply or restore all supplied examples.
 - Native Swift source passes frontend syntax parsing under Swift6.2.4. This is **not** Apple-framework type checking or an iOS build.
 - Deterministic Xcode project generation succeeds using Python standard library. It is checked again in macOS CI.
@@ -22,12 +22,14 @@ Independent review identified and prompted fixes for a direct batch-transfer wri
 
 ## Apple checks
 
-The project contains XCTest sources for SwiftData persistence/reopen/rollback/save failure, strict input, optional actual ingredients, bulk reconciliation, image package safety, plus native navigation/logging/accessibility UI flows. **These have not run yet.** Source inspection is not a passing test count.
+Run [46292230412](https://github.com/MeezaUni/openMeal/actions/runs/46292230412), Xcode26.2/iPhone16Pro simulator: native build succeeds. **12 XCTest integration tests pass, 0 failures/skips** (persistence/reopen/rollback/save failure, strict/exact input, optional actual ingredients, reconciliation, image package safety and containers). **3 UI tests executed:2 pass,1 fails two assertions**. Five-tab ingredient/water/Settings and large-text navigation pass. The validation/recovery test finds its error but its visibility check and corrected-save assertion fail. The error inset is being moved inside editor navigation content and UI queries scoped to the visible editor; the rerun remains required.
 
-Native build, SwiftData tests, UI tests, simulator screenshots, permissions/backgrounding, signed/unsigned archives, IPA installation and HealthKit physical-device behavior remain unverified until actual evidence is recorded. See KNOWN_LIMITATIONS.md for scope gaps beyond the initial implementation.
+Actual light/dark app screenshots and Settings/large-text attachments have been retrieved and inspected. Permissions/backgrounding, signed/unsigned archives, IPA installation and HealthKit physical-device behavior remain unverified. See KNOWN_LIMITATIONS.md for remaining scope gaps.
 
 ## Publication and CI
 
 The user explicitly authorized committing/pushing `codex/native-foundation` and subsequent CI fixes after reviewing the publication request, including opt-in pantry/exam fixtures in the existing public repository. No deployment or release publication is included. Initial commit 24df912 was pushed. Native validation run [46290146223](https://github.com/MeezaUni/openMeal/actions/runs/46290146223) passed macOS domain/schema checks, then failed the app simulator build because Debug compiled x86_64 while the package was built for active arm64 only. Debug now selects the active architecture; a rerun is required.
 
-The latest local suite adds eight named-container conservation/idempotency/undo tests and document regressions for undone waste/purchases in weekly context, unique dated targets and valid measurement units. Native test sources now include 11 persistence/input/container tests and three UI flows; execution remains pending.
+Run [46291584135](https://github.com/MeezaUni/openMeal/actions/runs/46291584135) passed all68 macOS domain tests and the example checks, then exposed `self used before all stored properties initialized` in the observable SwiftData adapter. Startup now loads and validates local values before assigning its stored properties. The corrected run [46292230412](https://github.com/MeezaUni/openMeal/actions/runs/46292230412) is in progress on8ac0b7b.
+
+The latest local suite adds eight named-container conservation/idempotency/undo tests and document regressions for undone waste/purchases in weekly context, unique dated targets and valid measurement units. Native test sources now include12 persistence/input/container tests and three UI flows; execution remains pending.
