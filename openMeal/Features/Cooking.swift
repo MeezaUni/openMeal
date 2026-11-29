@@ -54,7 +54,7 @@ struct CookingView: View {
                     if let safety = recipe.safety { Section("Safety") { Text(safety) } }
                     Section("Preparation result") { NumericField(title: "Prepared portions", text: $portions); NumericField(title: "Total prepared weight, g (optional)", text: $yield); TextField("Storage", text: $storage); TextField("Use by YYYY-MM-DD (optional)", text: $useBy); Button("Commit preparation", systemImage: "checkmark") { confirm = true }.fontWeight(.semibold) }
                 }
-            }.operationErrors().navigationTitle(recipe.name).toolbar { ToolbarItem(placement: .cancellationAction) { Button(prepared ? "Done" : "Close") { dismiss() } } }
+            }.operationErrors().keyboardDismissal().navigationTitle(recipe.name).toolbar { ToolbarItem(placement: .cancellationAction) { Button(prepared ? "Done" : "Close") { dismiss() } } }
                 .confirmationDialog("Deduct actual ingredients and save this preparation?", isPresented: $confirm, titleVisibility: .visible) { Button("Save preparation") { commitPreparation() }; Button("Cancel", role: .cancel) {} } message: { Text("Insufficient or unknown inventory requires reconciliation. No nutrition is logged until consumption.") }
         }.onAppear {
             if actual.isEmpty {
@@ -157,7 +157,7 @@ struct BatchDetail: View {
                     } }
                 }
                 Section("History") { ForEach(store.state.transactions.filter { $0.batchID == id }) { TransactionRow(transaction: $0) } }
-            }.navigationTitle(batch.name)
+            }.keyboardDismissal().navigationTitle(batch.name)
                 .sheet(isPresented: $creatingContainer) { NativeContainerEditor(batchID: id) }
                 .confirmationDialog("Log consumption?", isPresented: $consuming, titleVisibility: .visible) { Button("Confirm consumption") {
                     if store.commit({ state in

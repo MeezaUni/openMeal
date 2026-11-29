@@ -1,6 +1,6 @@
 # Installation guide
 
-The source requires an actual macOS/Xcode build before installation. The current Windows session has not verified native compilation or installed this app on an iPhone. The app is not yet an initial-personal-use release until the native CI, signing and device acceptance checks pass.
+The native app builds and launches through macOS/Xcode CI, with all12 native persistence/input tests passing. Expanded UI validation is still in progress. It has not been installed on an iPhone; signing and device acceptance remain required before a personal-use release. See VALIDATION_REPORT.md for current artifacts and results.
 
 ## Mac simulator
 
@@ -19,7 +19,7 @@ The source requires an actual macOS/Xcode build before installation. The current
 
 ## GitHub Actions on a Windows development machine
 
-Publishing to GitHub is not automatic. Review the independent repository and authorize pushing the branch before running remote CI. After an authorized push, open Actions > Native validation. Download `simulator-tests-and-screenshots`; open the xcresult on a Mac to inspect tests and screenshot attachments. A passing Linux `swift test` alone does not establish a passing native build.
+The user has authorized publishing codex/native-foundation and CI fixes. Open Actions > Native validation for each pushed commit. Download `simulator-tests-and-screenshots`; open the xcresult on a Mac, or inspect its exported test summary, attachments and light/dark screenshots. A passing Linux `swift test` alone does not establish a passing native build.
 
 For an unsigned device package, dispatch Manual unsigned device archive. Its IPA is **not installable**. It is only a device executable package intended for a separate signing process; its existence does not establish a valid HealthKit capability.
 
@@ -48,6 +48,6 @@ Use Import & export > Save photo-inclusive backup for a `.openmealbackup` packag
 
 Preview backup restoration first, inspect record counts, then explicitly confirm replacement. Restore replaces the current database; create a backup first if you need the current data. The package is size/path/image checked before database replacement. New photos use new disk names so a failed restore cannot overwrite current photos. Corrupt or absent images are surfaced; no database reset is performed. Photo files and private exports are never sent to a server by openMeal.
 
-Missing photo files display category/SF Symbol fallbacks. Current photo storage retains unreferenced assets after cancelled edit forms or replacement to avoid accidentally deleting valuable originals; automatic orphan cleanup and a storage-management interface are not implemented. Removing the app may remove its local database/photos; keep external backups. There is no backend recovery service.
+Missing photo files display category/SF Symbol fallbacks. Settings > Manage local photos shows storage and retained images. Unused photos from cancelled forms remain until you explicitly review and confirm cleanup. Current records, archived items, historical/undo snapshots and shared file aliases protect referenced photos. Removing the app may remove its local database/photos; keep external backups. There is no backend recovery service.
 
 If the database cannot open, the app displays a recovery error and retains the database. It does not silently replace it with an empty store. In-app restoration of an already-corrupt SwiftData container is not yet implemented; preserve the device/app data and a prior backup before attempting manual recovery with Xcode/support tools.

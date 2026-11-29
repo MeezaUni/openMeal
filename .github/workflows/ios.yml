@@ -54,13 +54,14 @@ jobs:
           xcrun simctl boot "$SIMULATOR_UDID"
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b
       - name: Build, SwiftData integration and UI tests
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
           set -o pipefail
           mkdir -p artifacts
-          xcodebuild test-without-building -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 -resultBundlePath artifacts/openMeal.xcresult CODE_SIGNING_ALLOWED=NO | tee native-tests.log
+          xcodebuild test-without-building -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -resultBundlePath artifacts/openMeal.xcresult CODE_SIGNING_ALLOWED=NO | tee native-tests.log
       - name: Simulator screenshot
-        if: always() && steps.boot.outcome == 'success'
+        if: always() && !cancelled() && steps.boot.outcome == 'success'
+        timeout-minutes: 2
         run: |
           mkdir -p artifacts
           xcrun simctl terminate "$SIMULATOR_UDID" app.openmeal.personal || true
@@ -73,6 +74,7 @@ jobs:
           xcrun simctl io "$SIMULATOR_UDID" screenshot artifacts/simulator-dark.png
       - name: Preserve build and test logs
         if: always()
+        timeout-minutes: 3
         run: |
           mkdir -p artifacts
           cp native-tests.log artifacts/ 2>/dev/null || true

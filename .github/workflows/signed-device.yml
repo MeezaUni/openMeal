@@ -1,8 +1,5 @@
 name: Manual signed device IPA
 on:
-  push:
-    branches: ['codex/**', main]
-    paths: ['.github/workflows/signed-device.yml']
   workflow_dispatch:
     inputs:
       healthkit:

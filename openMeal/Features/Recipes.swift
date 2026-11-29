@@ -5,13 +5,21 @@ struct RecipeList: View {
     @Environment(AppStore.self) private var store
     @State private var add = false
     @State private var search = ""
+    @State private var showArchived = false
+    @State private var favoritesOnly = false
+    private var recipes: [Recipe] {
+        store.state.recipes.filter { recipe in
+            (showArchived || !recipe.archived) && (!favoritesOnly || recipe.favorite) && (search.isEmpty || ([recipe.name, recipe.cuisine, recipe.category] + recipe.tags).contains { $0.localizedCaseInsensitiveContains(search) })
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
     var body: some View {
         List {
-            ForEach(store.state.recipes.filter { !$0.archived && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) }) { recipe in NavigationLink { RecipeDetail(id: recipe.id) } label: {
+            ForEach(recipes) { recipe in NavigationLink { RecipeDetail(id: recipe.id) } label: {
                 HStack { FoodImage(imageID: recipe.imageID, symbol: "fork.knife").frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 8)); VStack(alignment: .leading) { Text(recipe.name); Text("\(recipe.prepMinutes + recipe.cookMinutes) min · \(Format.number(recipe.servings)) servings").font(.caption).foregroundStyle(.secondary) }; if recipe.favorite { Image(systemName: "star.fill").foregroundStyle(.secondary).accessibilityLabel("Favorite") } }
             } }
             if store.state.recipes.isEmpty { ContentUnavailableView("No recipes yet", systemImage: "book.closed", description: Text("Create a recipe from your ingredient catalogue.")) }
-        }.navigationTitle("Recipes").searchable(text: $search).toolbar { Button("Add recipe", systemImage: "plus") { add = true } }.sheet(isPresented: $add) { RecipeEditor(recipe: .init(name: "")) }
+            else if recipes.isEmpty { Text("No recipes match these filters.").foregroundStyle(.secondary) }
+        }.navigationTitle("Recipes").searchable(text: $search).toolbar { Menu { Toggle("Include archived", isOn: $showArchived); Toggle("Favorites only", isOn: $favoritesOnly) } label: { Label("Filter recipes", systemImage: "line.3.horizontal.decrease") }; Button("Add recipe", systemImage: "plus") { add = true } }.sheet(isPresented: $add) { RecipeEditor(recipe: .init(name: "")) }
     }
 }
 

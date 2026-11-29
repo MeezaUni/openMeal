@@ -1,9 +1,6 @@
 name: Manual unsigned device archive
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/**', main]
-    paths: ['.github/workflows/unsigned-device.yml']
 permissions:
   contents: read
 jobs:

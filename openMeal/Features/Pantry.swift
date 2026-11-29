@@ -6,22 +6,63 @@ struct PantryView: View {
     @Environment(AppStore.self) private var store
     @State private var search = ""
     @State private var add = false
+    @State private var category = ""
+    @State private var storage = ""
+    @State private var showArchived = false
+    @State private var hideEmpty = false
+    @State private var sort = "name"
+    private func visibleIngredients(_ lotsByIngredient: [String: [InventoryLot]]) -> [IngredientDefinition] {
+        let expiryDates = lotsByIngredient.mapValues { $0.filter { ($0.remainingQuantity ?? 1) > 0 }.compactMap(\.expiryDate).min() ?? "9999-12-31" }
+        return store.state.ingredients.filter { ingredient in
+            let lots = lotsByIngredient[ingredient.id] ?? []
+            let matches = search.isEmpty || ([ingredient.name, ingredient.brand ?? "", ingredient.barcode ?? ""] + ingredient.aliases).contains { $0.localizedCaseInsensitiveContains(search) }
+            return (showArchived || !ingredient.archived) && matches && (category.isEmpty || ingredient.category == category) && (storage.isEmpty || lots.contains { $0.storage == storage }) && (!hideEmpty || lots.contains { ($0.remainingQuantity ?? 1) > 0 })
+        }.sorted { left, right in
+            if sort == "category", left.category != right.category { return left.category.localizedStandardCompare(right.category) == .orderedAscending }
+            if sort == "expiry" {
+                let a = expiryDates[left.id] ?? "9999-12-31", b = expiryDates[right.id] ?? "9999-12-31"
+                if a != b { return a < b }
+            }
+            return left.name == right.name ? left.id < right.id : left.name.localizedStandardCompare(right.name) == .orderedAscending
+        }
+    }
+    private func stockDescription(_ lots: [InventoryLot]) -> String {
+        guard !lots.isEmpty else { return "No stock" }
+        let groups = Dictionary(grouping: lots, by: \.unit)
+        return groups.keys.sorted { $0.rawValue < $1.rawValue }.map { unit in
+            let records = groups[unit] ?? []
+            let known = records.compactMap(\.remainingQuantity)
+            let total = known.isEmpty ? "Unknown" : Format.number(known.reduce(0, +))
+            return total + " " + unit.rawValue + (records.contains { $0.confidence == .estimated } ? " estimated" : "") + (!known.isEmpty && known.count < records.count ? " + unknown" : "")
+        }.joined(separator: " · ")
+    }
     var body: some View {
-        List {
+        let lotsByIngredient = Dictionary(grouping: store.state.lots.filter { $0.status == "available" }, by: \.ingredientID)
+        let ingredients = visibleIngredients(lotsByIngredient)
+        return List {
             Section { NavigationLink("Prepared food", destination: BatchList()); NavigationLink("Shopping", destination: ShoppingView()); NavigationLink("Reconcile pantry", destination: BulkReconciliationView()); NavigationLink("Inventory history", destination: LedgerView()) }
             Section("Ingredients") {
-                ForEach(store.state.ingredients.filter { !$0.archived && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) }) { ingredient in
+                ForEach(ingredients) { ingredient in
                     NavigationLink { IngredientDetail(id: ingredient.id) } label: {
                         HStack {
                             FoodImage(imageID: ingredient.imageID, symbol: "carrot").frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8))
-                            VStack(alignment: .leading) { Text(ingredient.name); Text(ingredient.category).font(.caption).foregroundStyle(.secondary) }
+                            VStack(alignment: .leading, spacing: 4) { Text(ingredient.name); Text(ingredient.category + " · " + stockDescription(lotsByIngredient[ingredient.id] ?? [])).font(.caption).foregroundStyle(.secondary) }
                         }.frame(minHeight: 48)
                     }
                 }
                 if store.state.ingredients.isEmpty { ContentUnavailableView("Your pantry is empty", systemImage: "cabinet", description: Text("Add ingredient definitions, then record what you have.")) }
+                else if ingredients.isEmpty { Text("No ingredients match these filters.").foregroundStyle(.secondary) }
             }
         }.navigationTitle("Pantry").searchable(text: $search)
-            .toolbar { Button("Add ingredient", systemImage: "plus") { add = true } }
+            .toolbar {
+                Menu {
+                    Picker("Category", selection: $category) { Text("All categories").tag(""); ForEach(Array(Set(store.state.ingredients.map(\.category))).sorted(), id: \.self) { Text($0).tag($0) } }
+                    Picker("Storage", selection: $storage) { Text("All locations").tag(""); ForEach(Array(Set(store.state.lots.map(\.storage))).sorted(), id: \.self) { Text($0).tag($0) } }
+                    Picker("Sort", selection: $sort) { Text("Name").tag("name"); Text("Category").tag("category"); Text("Earliest use by").tag("expiry") }
+                    Toggle("Include archived", isOn: $showArchived); Toggle("Hide empty stock", isOn: $hideEmpty)
+                } label: { Label("Filter pantry", systemImage: "line.3.horizontal.decrease") }
+                Button("Add ingredient", systemImage: "plus") { add = true }
+            }
             .sheet(isPresented: $add) { IngredientEditor(ingredient: IngredientDefinition(name: "")) }
     }
 }
@@ -169,7 +210,7 @@ struct LotDetail: View {
                     Button("Mark frozen") { store.commit { state in try InventoryEngine.transfer(state: &state, lotID: id, batchID: nil, storage: "Freezer", operationID: freezeID, frozenDate: Format.date(.now, zone: state.settings.timeZone)) } }
                 }
                 Section("History") { ForEach(store.state.transactions.filter { $0.lotID == id }) { TransactionRow(transaction: $0) } }
-            }.navigationTitle(store.ingredient(lot.ingredientID)?.name ?? "Lot")
+            }.keyboardDismissal().navigationTitle(store.ingredient(lot.ingredientID)?.name ?? "Lot")
                 .onChange(of: waste) { _, _ in wasteID = UUID().uuidString }
                 .onChange(of: measured) { _, _ in reconcileID = UUID().uuidString }
                 .onChange(of: reason) { _, _ in reconcileID = UUID().uuidString }
@@ -212,7 +253,7 @@ struct BulkReconciliationView: View {
                 }
             }
             Button("Review and save adjustments") { confirm = true }.disabled(!measured.values.contains(where: { !$0.isEmpty }))
-        }.navigationTitle("Reconcile pantry")
+        }.keyboardDismissal().navigationTitle("Reconcile pantry")
             .onAppear { for lot in store.state.lots where operationIDs[lot.id] == nil { operationIDs[lot.id] = UUID().uuidString } }
             .confirmationDialog("Save all entered measured quantities?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Save reconciliation") { if store.commit({ try BulkReconciler.apply(state: &$0, measured: measured, reason: reason, operationIDs: operationIDs) }) { dismiss() } }

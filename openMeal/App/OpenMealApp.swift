@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import OpenMealCore
+import UIKit
 
 @main struct OpenMealApp: App {
     @State private var store: AppStore?
@@ -83,7 +84,7 @@ struct SheetFrame<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            content().operationErrors().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            content().operationErrors().keyboardDismissal().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).fontWeight(.semibold) } }
         }
     }
@@ -110,6 +111,14 @@ struct OperationErrors: ViewModifier {
 }
 extension View {
     func operationErrors() -> some View { modifier(OperationErrors()) }
+    func keyboardDismissal() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+            }
+        }
+    }
 }
 
 struct NutritionSummary: View {

@@ -21,8 +21,11 @@ import OpenMealCore
         Set([HKQuantityType.quantityType(forIdentifier: .bodyMass)!, HKQuantityType.quantityType(forIdentifier: .dietaryEnergyConsumed)!, HKQuantityType.quantityType(forIdentifier: .dietaryProtein)!, HKQuantityType.quantityType(forIdentifier: .dietaryCarbohydrates)!, HKQuantityType.quantityType(forIdentifier: .dietaryFatTotal)!, HKQuantityType.quantityType(forIdentifier: .dietaryWater)!])
     }
     func authorize() async throws {
+        try await store().requestAuthorization(toShare: types, read: [])
+    }
+    func authorizeWeightRead() async throws {
         let bodyMass = HKQuantityType.quantityType(forIdentifier: .bodyMass)!
-        try await store().requestAuthorization(toShare: types, read: [bodyMass])
+        try await store().requestAuthorization(toShare: [], read: [bodyMass])
     }
     func latestWeight() async throws -> (date: Date, kilograms: Double)? {
         let hk = try store()

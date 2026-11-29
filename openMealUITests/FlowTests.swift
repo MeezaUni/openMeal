@@ -1,6 +1,24 @@
 import XCTest
 
 @MainActor final class FlowTests: XCTestCase {
+    func testImportPreviewShowsScheduleBeforeExplicitConfirmation() throws {
+        continueAfterFailure = false
+        let fixtureURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cooking-fixture", withExtension: "json"))
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]
+        app.launchEnvironment["OPENMEAL_UI_TEST_PREVIEW"] = try String(contentsOf: fixtureURL, encoding: .utf8)
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Plan"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Plan"].tap(); app.buttons["Import & export"].tap()
+        let schedule = app.buttons["Meal schedule (1)"]
+        reveal(schedule, in: app); schedule.tap()
+        XCTAssertTrue(app.staticTexts["Eggs"].firstMatch.waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Plan-import-preview"; screenshot.lifetime = .keepAlways; add(screenshot)
+        let confirm = app.buttons["Confirm import"]
+        reveal(confirm, in: app); confirm.tap()
+        XCTAssertFalse(app.buttons["Confirm import"].exists)
+        app.buttons["Done"].tap(); app.tabBars.buttons["Pantry"].tap()
+        XCTAssertTrue(app.staticTexts["Eggs"].firstMatch.waitForExistence(timeout: 5))
+    }
     func testActualPreparationAndPartialEatingNeverDeductRawFoodTwice() throws {
         continueAfterFailure = false
         let fixtureURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cooking-fixture", withExtension: "json"))
@@ -19,12 +37,14 @@ import XCTest
         XCTAssertTrue(actual.waitForExistence(timeout: 5)); actual.tap(); actual.typeText(XCUIKeyboardKey.delete.rawValue + "3")
         let portions = app.textFields["Prepared portions"]
         reveal(portions, in: app); portions.tap(); portions.typeText(XCUIKeyboardKey.delete.rawValue + "2")
+        app.buttons["Done typing"].firstMatch.tap()
         reveal(app.buttons["Commit preparation"], in: app); app.buttons["Commit preparation"].tap()
         app.buttons["Save preparation"].tap()
         XCTAssertTrue(app.staticTexts["Preparation saved"].waitForExistence(timeout: 5))
         app.buttons["Log consumption / store leftovers"].tap()
         let consumed = app.textFields["Consumed portions"]
         reveal(consumed, in: app); consumed.tap(); consumed.typeText("0.5")
+        app.buttons["Done typing"].firstMatch.tap()
         reveal(app.buttons["Log consumed food"], in: app); app.buttons["Log consumed food"].tap()
         app.buttons["Confirm consumption"].tap()
         app.swipeDown()
@@ -40,7 +60,13 @@ import XCTest
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Raw-stock-after-partial-eating"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<6 { if element.exists && element.isHittable { return }; app.swipeUp() }
+        for _ in 0..<10 {
+            if element.exists && element.isHittable { return }
+            let above = element.exists && element.frame.height > 0 && element.frame.midY < app.frame.midY
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.4 : 0.65))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.65 : 0.4))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
         XCTAssertTrue(element.isHittable, "Expected control to be reachable: \(element)")
     }
     func testInvalidIngredientSaveShowsErrorAndPreservesDraft() {

@@ -10,6 +10,7 @@ struct DocumentsView: View {
     @State private var exporting = false
     @State private var input: Data?
     @State private var preview: ImportPreview?
+    @State private var importedEnvelope: DocumentEnvelope?
     @State private var restoreState: StoreState?
     @State private var photoRestore: PhotoBackup.Validated?
     @State private var confirmRestore = false
@@ -29,7 +30,7 @@ struct DocumentsView: View {
     @State private var showShare = false
     var body: some View {
         Form {
-            Section("Plan import") { Button("Choose JSON plan or catalogue", systemImage: "square.and.arrow.down") { importing = true }; Text("Import is previewed and validated before a single atomic save.").font(.caption).foregroundStyle(.secondary) }
+            Section("Plan import") { Button("Choose JSON plan or catalogue", systemImage: "square.and.arrow.down") { input = nil; preview = nil; importedEnvelope = nil; importing = true }; Text("Import is previewed and validated before a single atomic save.").font(.caption).foregroundStyle(.secondary) }
             if let preview {
                 Section("Import preview") {
                     LabeledContent("Document", value: preview.documentID); LabeledContent("Revision", value: "\(preview.revision)")
@@ -40,8 +41,9 @@ struct DocumentsView: View {
                     ForEach(preview.errors, id: \.self) { Text($0).foregroundStyle(.red) }
                     ForEach(preview.historicalImpact, id: \.self) { Text($0).font(.footnote) }
                     ForEach(preview.shortages) { need in Text("Shortage: \(need.name), \(Format.number(need.shortage)) \(need.unit.rawValue)") }
-                    Button("Confirm import") { if let input, store.commit({ state in _ = try PlanImporter.apply(data: input, state: &state) }) { self.input = nil; self.preview = nil } }.disabled(!preview.errors.isEmpty)
-                    Button("Discard preview", role: .cancel) { self.input = nil; self.preview = nil }
+                    if let importedEnvelope { ImportDetails(envelope: importedEnvelope, nutrition: preview.nutrition) }
+                    Button("Confirm import") { if let input, store.commit({ state in _ = try PlanImporter.apply(data: input, state: &state) }) { self.input = nil; self.preview = nil; importedEnvelope = nil } }.disabled(!preview.errors.isEmpty)
+                    Button("Discard preview", role: .cancel) { self.input = nil; self.preview = nil; importedEnvelope = nil }
                 }
             }
             Section("Portable data exports") {
@@ -70,7 +72,7 @@ struct DocumentsView: View {
             }
         }.navigationTitle("Import & export").toolbar { Button("Done") { dismiss() } }.operationErrors()
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-                read(result) { url in let data = try boundedRead(url); let preview = try PlanImporter.preview(data: data, state: store.state); input = data; self.preview = preview }
+                read(result) { url in try previewImport(boundedRead(url)) }
             }
             .fileImporter(isPresented: $restoring, allowedContentTypes: [.json, .openMealBackup]) { result in
                 read(result) { url in
@@ -87,6 +89,18 @@ struct DocumentsView: View {
             .confirmationDialog("Replace all current openMeal data?", isPresented: $confirmRestore, titleVisibility: .visible) { Button("Replace with validated backup", role: .destructive) { do { if let photoRestore { try PhotoBackup.restore(photoRestore, store: store) } else if let restoreState { try store.restore(restoreState) }; self.photoRestore = nil; self.restoreState = nil } catch { store.error = error.localizedDescription } }; Button("Cancel", role: .cancel) {} } message: { Text("Create a backup first if you need to preserve the current database. Restoration replaces rather than merges.") }
             .sheet(isPresented: Binding(get: { exportPreview != nil }, set: { if !$0 { exportPreview = nil } })) { NavigationStack { ScrollView { Text(exportPreview ?? "").font(.system(.caption, design: .monospaced)).textSelection(.enabled).padding() }.navigationTitle("Context preview").toolbar { Button("Done") { exportPreview = nil } } } }
             .sheet(isPresented: $showShare, onDismiss: { if let shareURL { try? FileManager.default.removeItem(at: shareURL) }; shareURL = nil }) { if let shareURL { ShareSheet(urls: [shareURL]) } }
+            .onAppear {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--ui-testing"), input == nil, let fixture = ProcessInfo.processInfo.environment["OPENMEAL_UI_TEST_PREVIEW"] {
+                    do { try previewImport(Data(fixture.utf8)) } catch { store.error = error.localizedDescription }
+                }
+                #endif
+            }
+    }
+    private func previewImport(_ data: Data) throws {
+        let candidate = try PlanImporter.preview(data: data, state: store.state)
+        let envelope = try CoreJSON.decoder().decode(DocumentEnvelope.self, from: data)
+        input = data; preview = candidate; importedEnvelope = envelope
     }
     private func boundedRead(_ url: URL) throws -> Data { let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0; guard size <= 25_000_000 else { throw DomainError("JSON file exceeds 25 MB.") }; let data = try Data(contentsOf: url); guard data.count <= 25_000_000 else { throw DomainError("JSON file exceeds 25 MB.") }; return data }
     private func read(_ result: Result<URL, Error>, action: (URL) throws -> Void) { do { let url = try result.get(); let access = url.startAccessingSecurityScopedResource(); defer { if access { url.stopAccessingSecurityScopedResource() } }; try action(url) } catch { store.error = error.localizedDescription } }
@@ -97,5 +111,53 @@ struct DocumentsView: View {
     private func savePortable(_ name: String, data: () throws -> Data) {
         do { document = ExportDocument(data: try data()); exportType = .json; filename = name; exporting = true }
         catch { store.error = error.localizedDescription }
+    }
+}
+
+private struct ImportDetails: View {
+    let envelope: DocumentEnvelope
+    let nutrition: [String: NutritionEstimate]
+    var body: some View {
+        if let plan = envelope.payload.plan {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plan.name).font(.headline)
+                Text("\(plan.startDate)–\(plan.endDate) · \(plan.timeZone)").font(.caption).foregroundStyle(.secondary)
+            }
+            if !plan.targets.isEmpty {
+                DisclosureGroup("Nutrition targets") {
+                    ForEach(Array(plan.targets.enumerated()), id: \.offset) { _, target in
+                        Text(target.date ?? "Default daily target").font(.headline)
+                        NutritionSummary(nutrition: .init(values: target.values))
+                        if let water = target.waterML { LabeledContent("Water", value: "\(Format.number(water)) ml") }
+                    }
+                }
+            }
+        }
+        if !envelope.payload.meals.isEmpty {
+            DisclosureGroup("Meal schedule (\(envelope.payload.meals.count))") {
+                ForEach(envelope.payload.meals.sorted { ($0.date, $0.time, $0.id) < ($1.date, $1.time, $1.id) }) { meal in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(meal.name).font(.headline)
+                        Text("\(meal.date) \(meal.time) · \(meal.timeZone) · \(Format.number(meal.servings)) servings").font(.caption).foregroundStyle(.secondary)
+                        if let estimate = nutrition[meal.id] { DisclosureGroup("Nutrition estimate") { NutritionSummary(nutrition: estimate) } }
+                    }
+                }
+            }
+        }
+        if !envelope.payload.ingredients.isEmpty {
+            DisclosureGroup("Ingredient definitions (\(envelope.payload.ingredients.count))") {
+                ForEach(envelope.payload.ingredients) { ingredient in
+                    VStack(alignment: .leading, spacing: 4) { Text(ingredient.name); Text("Per \(Format.number(ingredient.referenceQuantity)) \(ingredient.referenceUnit.rawValue) · \(ingredient.basis.rawValue)").font(.caption).foregroundStyle(.secondary); if let source = ingredient.source { Text(source).font(.caption) } }
+                }
+            }
+        }
+        if !envelope.payload.lots.isEmpty {
+            DisclosureGroup("Pantry lots (\(envelope.payload.lots.count))") {
+                ForEach(envelope.payload.lots) { lot in
+                    let name = envelope.payload.ingredients.first { $0.id == lot.ingredientID }?.name ?? lot.ingredientID
+                    VStack(alignment: .leading, spacing: 4) { Text(name); Text("\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue) · \(lot.confidence.rawValue) · \(lot.storage)").font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+        }
     }
 }

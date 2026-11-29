@@ -34,6 +34,8 @@ Plan → Batch preparation exposes imported batch requirements. Open one to scal
 
 For a later scheduled meal, choose **Use prepared batch** and select matching prepared food. Alternatively, open a batch and choose a **Destination meal** when logging consumption. Select unplanned consumption if it is not attached to a scheduled meal. Assignment itself does not deduct food; actual consumption deducts prepared stock and never deducts raw ingredients again. A meal can be completed while the larger batch still has leftovers.
 
+Use **Separate into named container** to move measured weight or portions into another box. The transfer preserves total prepared stock and nutrition. Several matching containers can contribute to one scheduled meal; its original preparation link remains intact and each actual log retains its source container. Use **Eat from another prepared container** from the meal when needed.
+
 Waste or food given away uses **Record waste / food given away**. It removes the indicated prepared amount without adding your consumed calories. Lots support raw-food waste as well. Storage transfer, freezing and defrosting metadata are recorded together so they can be reversed safely.
 
 ## Shopping, reconciliation and corrections
@@ -59,6 +61,8 @@ Stats separates planned and recorded intake, shows known daily nutrients/water, 
 5. Import, review and activate it. Resolve conflicts explicitly; completed meals and inventory history remain protected.
 
 Context excludes photographs by default. Weight, waist, spending, activity, profile and notes are independent opt-ins. Review the exported file before sending it to another service. The app itself does not contact ChatGPT or any AI API.
+
+Portable exports can also save an ingredient catalogue, current pantry balances or recipes. These include definitions and notes, omit local photos, and can be imported into an empty installation. Pantry export does not transfer accounting history or create purchase records; use a complete backup for that purpose.
 
 ## Backups and permissions
 

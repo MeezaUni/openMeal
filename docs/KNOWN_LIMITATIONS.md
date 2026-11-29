@@ -4,7 +4,7 @@
 
 - Xcode26.2 successfully builds and launches the default app in an iPhone16Pro simulator. All12 native persistence/input tests pass; one of3 UI tests failed validation/recovery assertions and is being rerun after a layout correction. The expanded cooking UI test and optional HealthKit compilation remain pending.
 - Actual light/dark screenshots have been inspected and large-text navigation passes. Full workflow coverage, VoiceOver, Reduce Motion and device behavior remain acceptance gates.
-- No signed or unsigned device build has been generated yet, and no installable IPA, provisioning compatibility, iPhone installation or real-device behavior is claimed.
+- An unsigned arm64/iPhoneOS archive and IPA were produced successfully by run46295918184, including a separate successful optional-HealthKit compile. No installable signed IPA, provisioning compatibility, iPhone installation or real-device behavior is claimed.
 - HealthKit behavior and entitlements require a correctly provisioned physical-device test. The default build deliberately runs without capability access. Local tracking is independent of HealthKit.
 - The reviewed branch has been published under explicit user authorization; routine CI fixes are authorized. No signing secrets, deployment or release publication were authorized.
 
@@ -23,4 +23,4 @@
 
 See PROGRESS.md and VALIDATION_REPORT.md for exact current evidence. A green domain suite is not a declaration that all 13 product phases are complete.
 
-An original app icon asset catalogue is now included, but App Store-upload readiness is not claimed. Manual barcode entry works; barcode scanning is not implemented. Corrupt startup stores are retained, but a dedicated in-app recovery/restore screen at startup is not yet provided.
+An original app icon asset catalogue is included, but App Store-upload readiness is not claimed. Manual barcode entry works; barcode scanning is not implemented. Corrupt startup stores are retained, but a dedicated in-app recovery/restore screen at startup is not yet provided. Settings now provides image browsing and explicit unused-photo cleanup; historical/undo references and shared filenames are protected by tested reference indexing. Untracked files left after a filesystem deletion failure may remain until app-data removal.
