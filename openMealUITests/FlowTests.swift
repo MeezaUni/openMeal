@@ -50,15 +50,17 @@ import XCTest
         reveal(app.buttons["Log consumed food"], in: app); app.buttons["Log consumed food"].tap()
         app.buttons["Confirm consumption"].tap()
         app.swipeDown()
-        XCTAssertTrue(app.staticTexts["1.5"].waitForExistence(timeout: 5), "Only the half portion eaten is removed from prepared food")
+        let remaining = app.descendants(matching: .any).matching(identifier: "batch-remaining-portions").firstMatch
+        XCTAssertTrue(remaining.waitForExistence(timeout: 5))
+        XCTAssertEqual(remaining.value as? String, "1.5", "Only the half portion eaten is removed from prepared food")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Done"].tap()
         app.tabBars.buttons["Log"].tap()
         XCTAssertTrue(app.staticTexts["Eggs"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Pantry"].tap(); app.staticTexts["Eggs"].firstMatch.tap()
-        let balance = app.staticTexts["3 count · exact"]
+        let balance = app.descendants(matching: .any).matching(identifier: "pantry-lot-ui-eggs-lot").firstMatch
         reveal(balance, in: app)
-        XCTAssertTrue(balance.exists, "Preparation used 3 of 6 eggs; eating did not deduct another 3")
+        XCTAssertEqual(balance.value as? String, "3 count, exact", "Preparation used 3 of 6 eggs; eating did not deduct another 3")
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Raw-stock-after-partial-eating"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {

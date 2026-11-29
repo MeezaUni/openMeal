@@ -138,7 +138,12 @@ struct BatchDetail: View {
     var body: some View {
         if let batch = store.batch(id) {
             Form {
-                Section("Remaining") { LabeledContent("Portions", value: Format.number(batch.remainingPortions)); if let weight = batch.remainingQuantity { LabeledContent("Weight", value: "\(Format.number(weight)) \(batch.unit.rawValue)") }; LabeledContent("Storage", value: batch.storage); LabeledContent("Use by", value: batch.useByDate ?? "Not set"); NutritionSummary(nutrition: batch.nutrition); Text("Nutrition above describes the original complete batch.").font(.caption) }
+                Section("Remaining") {
+                    LabeledContent("Portions", value: Format.number(batch.remainingPortions))
+                        .accessibilityElement(children: .ignore).accessibilityLabel("Remaining portions").accessibilityValue(Format.number(batch.remainingPortions)).accessibilityIdentifier("batch-remaining-portions")
+                    if let weight = batch.remainingQuantity { LabeledContent("Weight", value: "\(Format.number(weight)) \(batch.unit.rawValue)") }
+                    LabeledContent("Storage", value: batch.storage); LabeledContent("Use by", value: batch.useByDate ?? "Not set"); NutritionSummary(nutrition: batch.nutrition); Text("Nutrition above describes the original complete batch.").font(.caption)
+                }
                 Section("Actual ingredients used") {
                     ForEach(batch.actualIngredients) { line in LabeledContent(store.ingredient(line.ingredientID)?.name ?? line.ingredientID, value: "\(Format.number(line.quantity)) \(line.unit.rawValue) · \(line.basis.rawValue)") }
                     if let recipe = batch.recipeSnapshot { NavigationLink("Recipe saved with this batch") { RecipeDetail(id: recipe.id, snapshot: recipe) } }

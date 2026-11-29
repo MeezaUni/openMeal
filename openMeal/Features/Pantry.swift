@@ -124,6 +124,7 @@ struct IngredientDetail: View {
     let id: String
     @State private var edit = false
     @State private var purchase = false
+    @State private var openingStock = false
     var body: some View {
         if let item = store.ingredient(id) {
             List {
@@ -132,12 +133,15 @@ struct IngredientDetail: View {
                 Section("Inventory lots") {
                     ForEach(store.state.lots.filter { $0.ingredientID == id }) { lot in NavigationLink { LotDetail(id: lot.id) } label: {
                         VStack(alignment: .leading, spacing: 4) { Text("\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue) · \(lot.confidence.rawValue)"); Text("\(lot.storage) · Use by \(lot.expiryDate ?? "not set")").font(.caption).foregroundStyle(.secondary) }
-                    } }
+                    }.accessibilityLabel("\(item.name), \(lot.storage), use by \(lot.expiryDate ?? "not set")")
+                        .accessibilityValue("\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue), \(lot.confidence.rawValue)").accessibilityIdentifier("pantry-lot-\(lot.id)") }
                     Button("Record purchase", systemImage: "cart.badge.plus") { purchase = true }
+                    Button("Add existing stock", systemImage: "shippingbox") { openingStock = true }
                 }
             }.navigationTitle(item.name).toolbar { Button("Edit") { edit = true } }
                 .sheet(isPresented: $edit) { IngredientEditor(ingredient: item) }
                 .sheet(isPresented: $purchase) { PurchaseEditor(ingredientID: id) }
+                .sheet(isPresented: $openingStock) { PurchaseEditor(ingredientID: id, isExistingStock: true) }
         }
     }
 }
@@ -147,8 +151,11 @@ struct PurchaseEditor: View {
     @Environment(\.dismiss) private var dismiss
     let ingredientID: String
     var shoppingID: String? = nil
+    var isExistingStock = false
     @State private var amount = ""
     @State private var price = ""
+    @State private var currency = ""
+    @State private var purchaseDate = ""
     @State private var storage = "Refrigerator"
     @State private var expiry = ""
     @State private var notes = ""
@@ -158,26 +165,38 @@ struct PurchaseEditor: View {
     @State private var lotID = UUID().uuidString
     @State private var initialized = false
     var body: some View {
-        SheetFrame(title: "Record purchase", save: save) {
+        SheetFrame(title: isExistingStock ? "Add existing stock" : "Record purchase", save: save) {
             Form {
                 Text(store.ingredient(ingredientID)?.name ?? "Ingredient").font(.headline)
-                NumericField(title: "Quantity", text: $amount); UnitPicker(unit: $unit)
+                NumericField(title: isExistingStock ? "Remaining quantity" : "Quantity", text: $amount).disabled(confidence == .unknown); UnitPicker(unit: $unit)
                 Picker("Confidence", selection: $confidence) { ForEach(QuantityConfidence.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                NumericField(title: "Total price (\(store.state.settings.currency))", text: $price)
+                TextField("Purchase YYYY-MM-DD (optional)", text: $purchaseDate).keyboardType(.numbersAndPunctuation)
+                NumericField(title: "Total price (optional)", text: $price)
+                TextField("Currency", text: $currency).textInputAutocapitalization(.characters).autocorrectionDisabled()
                 TextField("Storage", text: $storage); TextField("Use by YYYY-MM-DD (optional)", text: $expiry); TextField("Notes", text: $notes)
-                Text("Unknown stock cannot be allocated until reconciled. A purchase creates its own lot and ledger entry.").font(.footnote).foregroundStyle(.secondary)
+                Text(isExistingStock ? "Record what remains. Leave unknown dates and price blank. Existing stock creates a balance adjustment, not a purchase." : "A purchase creates its own lot and ledger entry. Leave the date blank if unknown.").font(.footnote).foregroundStyle(.secondary)
+                if confidence == .unknown { Text("Unknown stock cannot be allocated until reconciled.").font(.footnote).foregroundStyle(.secondary) }
             }
         }.onAppear {
             guard !initialized else { return }; initialized = true
             unit = store.ingredient(ingredientID)?.defaultUnit ?? .g
+            currency = store.state.settings.currency
+            purchaseDate = isExistingStock ? "" : Format.date(.now, zone: store.state.settings.timeZone)
             if let shoppingID, let item = store.state.shopping.first(where: { $0.id == shoppingID }) { amount = Format.input(item.quantity); unit = item.unit }
         }
     }
     private func save() {
         if store.commit({ state in
             let quantity = confidence == .unknown ? nil : try Format.decimal(amount)
-            let lot = try InventoryLot(id: lotID, ingredientID: ingredientID, originalQuantity: quantity, remainingQuantity: quantity, unit: unit, confidence: confidence, purchaseDate: Format.date(.now, zone: state.settings.timeZone), price: Format.optional(price), currency: state.settings.currency, storage: Format.nonempty(storage, field: "Storage"), expiryDate: expiry.isEmpty ? nil : expiry, notes: notes)
-            try InventoryEngine.purchase(state: &state, lot: lot, operationID: operationID)
+            let date = purchaseDate.trimmingCharacters(in: .whitespacesAndNewlines)
+            let expiryDate = expiry.trimmingCharacters(in: .whitespacesAndNewlines)
+            let code = try Format.nonempty(currency, field: "Currency").uppercased()
+            if !date.isEmpty { try DateRules.validateDate(date) }
+            if !expiryDate.isEmpty { try DateRules.validateDate(expiryDate) }
+            guard code.range(of: "^[A-Z]{3}$", options: .regularExpression) != nil else { throw DomainError("Enter a three-letter currency code.") }
+            let lot = try InventoryLot(id: lotID, ingredientID: ingredientID, originalQuantity: isExistingStock ? nil : quantity, remainingQuantity: quantity, unit: unit, confidence: confidence, purchaseDate: date.isEmpty ? nil : date, price: Format.optional(price), currency: code, storage: Format.nonempty(storage, field: "Storage"), expiryDate: expiryDate.isEmpty ? nil : expiryDate, notes: notes)
+            if isExistingStock { try InventoryEngine.addOpeningBalance(state: &state, lot: lot, operationID: operationID) }
+            else { try InventoryEngine.purchase(state: &state, lot: lot, operationID: operationID) }
             if let shoppingID, let i = state.shopping.firstIndex(where: { $0.id == shoppingID }) { state.shopping[i].purchased = true }
         }) { dismiss() }
     }
@@ -196,10 +215,17 @@ struct LotDetail: View {
     @State private var transferID = UUID().uuidString
     @State private var freezeID = UUID().uuidString
     @State private var unknownID = UUID().uuidString
+    @State private var editDetails = false
     var body: some View {
         if let lot = store.state.lots.first(where: { $0.id == id }) {
             Form {
                 Section("Stock") { LabeledContent("Remaining", value: "\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue)"); LabeledContent("Confidence", value: lot.confidence.rawValue); LabeledContent("Storage", value: lot.storage); LabeledContent("Use by", value: lot.expiryDate ?? "Not set"); if lot.confidence != .unknown { Button("Mark quantity unknown") { store.commit { try InventoryEngine.markUnknown(state: &$0, lotID: id, reason: "Quantity needs weighing", operationID: unknownID) } } } }
+                DisclosureGroup("Purchase details") {
+                    LabeledContent("Purchase date", value: lot.purchaseDate ?? "Unknown")
+                    LabeledContent("Originally recorded", value: "\(Format.number(lot.originalQuantity)) \(lot.unit.rawValue)")
+                    LabeledContent("Total price", value: lot.price.map { Format.number($0) + " " + lot.currency } ?? "Unknown")
+                    if let notes = lot.notes, !notes.isEmpty { Text(notes).font(.subheadline) }
+                }
                 Section("Reconcile measured stock") { NumericField(title: "Actual remaining quantity", text: $measured); TextField("Reason", text: $reason); Button("Record reconciliation") { if store.commit({ try InventoryEngine.reconcile(state: &$0, lotID: id, actualQuantity: Format.decimal(measured, allowZero: true), reason: reason, operationID: reconcileID) }) { measured = "" } } }
                 Section("Waste & spoilage") { NumericField(title: "Quantity removed", text: $waste); Toggle("Spoiled food", isOn: $spoiled); Button(spoiled ? "Record spoilage" : "Record waste", role: .destructive) { if store.commit({ try InventoryEngine.waste(state: &$0, batchID: nil, lotID: id, quantity: Format.decimal(waste), unit: lot.unit, operationID: wasteID, isSpoilage: spoiled) }) { waste = "" } } }
                 Section("Storage") {
@@ -212,6 +238,8 @@ struct LotDetail: View {
                 }
                 Section("History") { ForEach(store.state.transactions.filter { $0.lotID == id }) { TransactionRow(transaction: $0) } }
             }.keyboardDismissal().navigationTitle(store.ingredient(lot.ingredientID)?.name ?? "Lot")
+                .toolbar { Button("Edit lot details") { editDetails = true } }
+                .sheet(isPresented: $editDetails) { LotMetadataEditor(id: id) }
                 .onChange(of: waste) { _, _ in wasteID = UUID().uuidString }
                 .onChange(of: spoiled) { _, _ in wasteID = UUID().uuidString }
                 .onChange(of: measured) { _, _ in reconcileID = UUID().uuidString }
@@ -220,6 +248,49 @@ struct LotDetail: View {
                 .onChange(of: lot.confidence) { _, confidence in if confidence != .unknown { unknownID = UUID().uuidString } }
                 .onChange(of: lot.storage) { _, location in if location != "Freezer" { freezeID = UUID().uuidString } }
         }
+    }
+}
+
+struct LotMetadataEditor: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let id: String
+    @State private var purchaseDate = ""
+    @State private var expiryDate = ""
+    @State private var price = ""
+    @State private var currency = ""
+    @State private var notes = ""
+    @State private var initialized = false
+    @State private var operationID = UUID().uuidString
+    var body: some View {
+        SheetFrame(title: "Lot details", save: save) {
+            Form {
+                if let lot = store.state.lots.first(where: { $0.id == id }) {
+                    Section("Current stock") {
+                        Text(store.ingredient(lot.ingredientID)?.name ?? "Ingredient").font(.headline)
+                        LabeledContent("Remaining", value: "\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue)")
+                        Text("Use reconciliation to correct quantities. These fields update dates, price and notes.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Section("Dates & purchase") {
+                        TextField("Purchase YYYY-MM-DD (optional)", text: $purchaseDate).keyboardType(.numbersAndPunctuation)
+                        TextField("Use by YYYY-MM-DD (optional)", text: $expiryDate).keyboardType(.numbersAndPunctuation)
+                        NumericField(title: "Total purchase price (optional)", text: $price)
+                        TextField("Currency", text: $currency).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        Text("Leave dates and price blank when unknown.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Section { TextField("Notes", text: $notes, axis: .vertical) }
+                } else { Text("This inventory lot no longer exists.").foregroundStyle(.secondary) }
+            }
+        }.onAppear {
+            guard !initialized else { return }; initialized = true
+            if let lot = store.state.lots.first(where: { $0.id == id }) { purchaseDate = lot.purchaseDate ?? ""; expiryDate = lot.expiryDate ?? ""; price = Format.input(lot.price); currency = lot.currency; notes = lot.notes ?? "" }
+        }
+    }
+    private func optionalText(_ value: String) -> String? { let text = value.trimmingCharacters(in: .whitespacesAndNewlines); return text.isEmpty ? nil : text }
+    private func save() {
+        if store.commit({ state in
+            try InventoryEngine.updateLotDetails(state: &state, lotID: id, purchaseDate: optionalText(purchaseDate), expiryDate: optionalText(expiryDate), price: Format.optional(price), currency: Format.nonempty(currency, field: "Currency").uppercased(), notes: optionalText(notes), operationID: operationID)
+        }) { dismiss() }
     }
 }
 

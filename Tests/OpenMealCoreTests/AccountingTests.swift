@@ -2,6 +2,63 @@ import XCTest
 @testable import OpenMealCore
 
 final class AccountingTests: XCTestCase {
+    func testOpeningStockPreservesUnknownsWithoutInventingPurchases() throws {
+        var s = StoreState(); s.ingredients = [.init(id: "food", name: "Food")]
+        let lot = InventoryLot(id: "existing", ingredientID: "food", confidence: .unknown)
+        try InventoryEngine.addOpeningBalance(state: &s, lot: lot, operationID: "opening")
+        XCTAssertNil(s.lots[0].remainingQuantity); XCTAssertNil(s.lots[0].originalQuantity)
+        XCTAssertNil(s.lots[0].purchaseDate); XCTAssertNil(s.lots[0].price)
+        XCTAssertEqual(s.transactions.count, 1); XCTAssertEqual(s.transactions[0].kind, .adjustment)
+        XCTAssertTrue(s.transactions[0].reason.contains("unknown"))
+        s = try DocumentExporter.restore(data: DocumentExporter.backup(state: s))
+        let once = s
+        try InventoryEngine.addOpeningBalance(state: &s, lot: lot, operationID: "opening")
+        XCTAssertEqual(s, once)
+        var changed = lot; changed.notes = "Different"
+        XCTAssertThrowsError(try InventoryEngine.addOpeningBalance(state: &s, lot: changed, operationID: "opening"))
+        XCTAssertEqual(s, once)
+        try InventoryEngine.reverse(state: &s, operationID: "opening", reversalID: "undo-opening")
+        XCTAssertTrue(s.lots.isEmpty)
+    }
+    func testOpeningStockUndoCannotEraseSubsequentPreparation() throws {
+        var s = StoreState(); s.ingredients = [.init(id: "food", name: "Food")]
+        let lot = InventoryLot(id: "existing", ingredientID: "food", originalQuantity: 500, remainingQuantity: 300, confidence: .estimated)
+        try InventoryEngine.addOpeningBalance(state: &s, lot: lot, operationID: "opening")
+        XCTAssertEqual(s.transactions[0].quantity, 300)
+        try InventoryEngine.prepare(state: &s, batch: .init(id: "batch", name: "Food", actualIngredients: [.init(ingredientID: "food", quantity: 100)]), operationID: "prepare")
+        let used = s
+        XCTAssertThrowsError(try InventoryEngine.reverse(state: &s, operationID: "opening", reversalID: "undo-opening"))
+        XCTAssertEqual(s, used); XCTAssertEqual(s.lots[0].remainingQuantity, 200)
+        try InventoryEngine.reverse(state: &s, operationID: "prepare", reversalID: "undo-prepare")
+        try InventoryEngine.reverse(state: &s, operationID: "opening", reversalID: "undo-opening")
+        XCTAssertTrue(s.lots.isEmpty)
+    }
+    func testLotDetailCorrectionPreservesCurrentStockAndSupportsRetryAndUndo() throws {
+        var state=StoreState();state.ingredients=[.init(id:"food",name:"Food")]
+        try InventoryEngine.purchase(state:&state,lot:.init(id:"lot",ingredientID:"food",originalQuantity:500,remainingQuantity:500,confidence:.exact),operationID:"buy")
+        try InventoryEngine.prepare(state:&state,batch:.init(id:"batch",name:"Food",actualIngredients:[.init(ingredientID:"food",quantity:200)]),operationID:"prepare")
+        func correct(_ state:inout StoreState,price:Decimal=100) throws { try InventoryEngine.updateLotDetails(state:&state,lotID:"lot",purchaseDate:"2026-12-01",expiryDate:"2026-12-04",price:price,currency:"INR",notes:"From receipt",operationID:"details") }
+        try correct(&state)
+        XCTAssertEqual(state.lots[0].remainingQuantity,300);XCTAssertEqual(state.lots[0].originalQuantity,500)
+        XCTAssertEqual(state.lots[0].price,100);XCTAssertEqual(state.lots[0].expiryDate,"2026-12-04");XCTAssertEqual(state.transactions.last?.quantity,0)
+        let once=state;try correct(&state);XCTAssertEqual(state,once)
+        XCTAssertThrowsError(try correct(&state,price:101));XCTAssertEqual(state,once)
+        try InventoryEngine.reverse(state:&state,operationID:"details",reversalID:"undo-details")
+        XCTAssertNil(state.lots[0].price);XCTAssertNil(state.lots[0].expiryDate);XCTAssertEqual(state.lots[0].remainingQuantity,300)
+    }
+    func testUnknownStockAndLaterPreparationCannotBeOverwrittenByLotDetailEdits() throws {
+        var state=StoreState();state.ingredients=[.init(id:"food",name:"Food")]
+        try InventoryEngine.purchase(state:&state,lot:.init(id:"lot",ingredientID:"food",confidence:.unknown),operationID:"buy")
+        try InventoryEngine.updateLotDetails(state:&state,lotID:"lot",purchaseDate:nil,expiryDate:"2026-12-04",price:nil,currency:"AED",notes:nil,operationID:"details")
+        XCTAssertNil(state.lots[0].remainingQuantity);XCTAssertEqual(state.lots[0].confidence,.unknown);XCTAssertNil(state.lots[0].purchaseDate)
+        let before=state
+        XCTAssertThrowsError(try InventoryEngine.updateLotDetails(state:&state,lotID:"lot",purchaseDate:nil,expiryDate:"2026-02-30",price:nil,currency:"AED",notes:nil,operationID:"bad"));XCTAssertEqual(state,before)
+        try InventoryEngine.reconcile(state:&state,lotID:"lot",actualQuantity:500,reason:"Measured",operationID:"measure")
+        try InventoryEngine.prepare(state:&state,batch:.init(id:"batch",name:"Food",actualIngredients:[.init(ingredientID:"food",quantity:100)]),operationID:"prepare")
+        let used=state
+        XCTAssertThrowsError(try InventoryEngine.reverse(state:&state,operationID:"details",reversalID:"late-undo"));XCTAssertEqual(state,used)
+        XCTAssertEqual(state.lots[0].remainingQuantity,400)
+    }
     func testSpoilageKeepsIntakeSeparateAndSupportsRetriesAndReversal() throws {
         var state=StoreState();state.ingredients=[.init(id:"food",name:"Food")]
         try InventoryEngine.purchase(state:&state,lot:.init(id:"lot",ingredientID:"food",originalQuantity:1000,remainingQuantity:1000,confidence:.exact),operationID:"buy")

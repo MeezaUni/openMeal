@@ -102,6 +102,18 @@ public enum InventoryEngine {
             next.transactions.append(.init(operationID: operationID, kind: .adjustment, ingredientID: next.lots[index].ingredientID, lotID: lotID, quantity: 0, unit: next.lots[index].unit, reason: "Quantity marked unknown: " + reason))
         }
     }
+    /// Existing pantry stock is a balance adjustment, never a fabricated purchase.
+    public static func addOpeningBalance(state: inout StoreState, lot: InventoryLot, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("openingBalance", lot)) { next in
+            guard !next.lots.contains(where: { $0.id == lot.id }) else { throw DomainError("Lot ID already exists") }
+            guard next.ingredients.contains(where: { $0.id == lot.ingredientID }) else { throw DomainError("Unknown ingredient") }
+            if let date = lot.purchaseDate { try DateRules.validateDate(date) }
+            if let date = lot.expiryDate { try DateRules.validateDate(date) }
+            guard lot.currency.range(of: "^[A-Z]{3}$", options: .regularExpression) != nil else { throw DomainError("Currency must be a three-letter code such as INR or AED") }
+            next.lots.append(lot)
+            next.transactions.append(.init(operationID: operationID, kind: .adjustment, ingredientID: lot.ingredientID, lotID: lot.id, quantity: lot.remainingQuantity ?? 0, unit: lot.unit, reason: lot.remainingQuantity == nil ? "Opening pantry balance; quantity unknown" : "Opening pantry balance"))
+        }
+    }
     public static func purchase(state: inout StoreState, lot: InventoryLot, operationID: String) throws {
         try mutate(&state, operationID: operationID, fingerprint: try fingerprint("purchase", lot)) { next in
             guard !next.lots.contains(where: { $0.id == lot.id }) else { throw DomainError("Lot ID already exists") }
@@ -203,6 +215,21 @@ public enum InventoryEngine {
         for index in first..<state.transactions.count {
             state.transactions[index].kind = .spoilage
             state.transactions[index].reason = state.transactions[index].lotID == nil ? "Prepared food spoilage" : "Raw ingredient spoilage"
+        }
+    }
+
+    public static func updateLotDetails(state: inout StoreState, lotID: String, purchaseDate: String?, expiryDate: String?, price: Decimal?, currency: String, notes: String?, operationID: String) throws {
+        let input: [String?] = [lotID,purchaseDate,expiryDate,price.map { $0.description },currency,notes]
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("lotDetails", input)) { next in
+            guard let index = next.lots.firstIndex(where: { $0.id == lotID }) else { throw DomainError("Inventory lot no longer exists") }
+            if let purchaseDate { try DateRules.validateDate(purchaseDate) }
+            if let expiryDate { try DateRules.validateDate(expiryDate) }
+            if let price { try DecimalRules.nonnegative(price, "Purchase price") }
+            guard currency.range(of: "^[A-Z]{3}$", options: .regularExpression) != nil else { throw DomainError("Currency must be a three-letter code such as INR or AED") }
+            next.lots[index].purchaseDate = purchaseDate; next.lots[index].expiryDate = expiryDate
+            next.lots[index].price = price; next.lots[index].currency = currency; next.lots[index].notes = notes
+            let lot = next.lots[index]
+            next.transactions.append(.init(operationID: operationID, kind: .adjustment, ingredientID: lot.ingredientID, lotID: lotID, quantity: 0, unit: lot.unit, reason: "Lot dates, price or notes corrected"))
         }
     }
 

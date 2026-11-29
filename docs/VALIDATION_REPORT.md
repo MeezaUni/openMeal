@@ -1,11 +1,11 @@
 # Validation evidence
 
-Status: native app builds and launches, all12 Apple persistence/input integration tests pass, and an unsigned device archive/IPA has been generated. Expanded UI validation is still running. This is not yet a signed, device-tested personal-use release.
+Status: native app builds and launches, all12 Apple persistence/input integration tests pass, and an unsigned device archive/IPA has been generated. The latest completed simulator run has16/17 native tests passing; a grounded accessibility-query fix awaits a rerun. This is not yet a signed, device-tested personal-use release.
 
 ## Local checks — November30, 2026 (Asia/Kolkata)
 
 - Windows11; official Swift6.2.4 Linux Docker image `swift:6.2.4-noble`, digest `sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f`.
-- Stable copied source/fixture snapshot: **83 tests executed,83 passed,0 failures,0 skips**. Accounting29, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping3. Actual output is retained locally in ignored `build/core-tests.log`.
+- Stable copied source/fixture snapshot: **87 tests executed,87 passed,0 failures,0 skips**. Accounting33, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping3. Actual output is retained locally in ignored `build/core-tests.log`.
 - Python3.14/jsonschema4.26.0: all8 examples and2 synthetic UI fixtures validate against7 Draft2020-12 schemas. Swift tests additionally import the examples and both UI fixtures using the real parser.
 - Deterministic Xcode project generation and native Swift frontend syntax parsing pass. Syntax parsing is not Apple SDK type checking.
 - An earlier snapshot omitted the examples directory and failed that fixture test; the corrected snapshot includes all fixtures and passes. No product fix was inferred from that environment error.
@@ -43,3 +43,10 @@ The user explicitly authorized committing/pushing codex/native-foundation and CI
 Run46297884597 (2ff37fc) completed: all78 macOS core tests pass, the expanded native code builds, and **17 native tests execute:16 pass,1 fails,0 skip**. All12 integration and4/5 UI tests pass, including explicit import schedule review/confirmation. The cooking test attempted a drag starting over the open decimal keyboard before reaching Prepared portions. Its recording shows the edited3 eggs and visible Done typing action; the helper now uses that action before scrolling. The longer cold-launch cooking case is individually bounded at240 seconds. Latest local83-test source adds mixed-currency spending, spoilage/reversal and archived-reminder regressions; it still needs its final native run.
 
 Latest local83-test run also verifies per-meal preview nutrition for an existing recipe:200g of a synthetic23g-protein/100g ingredient yields46g per two-serving recipe and69g for a three-serving meal. Missing fat remains unknown, and preview leaves state unchanged. The UI now uses this per-meal map rather than the recipe-keyed map.
+
+
+## Current source awaiting final Apple validation
+
+[Run46300052418](https://github.com/MeezaUni/openMeal/actions/runs/46300052418),79bc011:83 macOS core tests pass;17 native tests execute,16 pass,1 fails,0 skips. All12 integration tests and4/5 UI tests pass. The cooking recording confirms1.5 remaining portions after eating0.5 of2, with actual preparation3 eggs. Its standalone static-text query could not locate the combined accessibility row. Stable semantic labels/values/identifiers now retain numerical assertions for prepared and raw stock. The remaining navigation/raw-stock assertion still needs execution.
+
+Four new local tests (87 total) cover reversible metadata correction and existing pantry balances, including unknown preservation, backup/restore retries, changed-input conflicts and dependent-undo rejection. New native editors await Apple compilation/testing. [Unsigned run46300052632](https://github.com/MeezaUni/openMeal/actions/runs/46300052632) passes archive, optional-HealthKit compilation and packaging at79bc011; the final-source artifact must be regenerated.

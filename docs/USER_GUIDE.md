@@ -8,7 +8,9 @@ Open Today → Settings. Set your time zone, currency, appearance, equipment and
 
 Pantry → Add ingredient creates a reusable definition. Enter a source when supplying known nutrition; per-reference quantity/unit and raw/cooked basis must agree. Leave unknown nutrients blank. Set serving weight for count-to-mass conversion or density for mass-to-volume conversion only when known. Household conversion overrides can also be provided through documented JSON. Add a photo from Photos or the camera, or keep the category icon. A photo is not required to use an ingredient.
 
-Record each purchase as its own lot with actual amount/unit, confidence, storage and optional dates/price. Unknown quantities remain unknown. Never invent a use-by date or purchase date to complete a form. Weigh uncertain stock later using reconciliation. Marking a shopping item checked is separate from the explicit purchase operation.
+Use **Add existing stock** for food already in your pantry. Enter what remains; the original amount, purchase date and price can stay unknown. This records a reversible opening balance, without adding a purchase to spending history. Choose unknown confidence if you have not measured the quantity; reconcile it before cooking.
+
+Record each new purchase as its own lot with actual amount/unit, confidence, storage and optional dates/price. Purchase mode starts with today's date; clear it if unknown. Never invent a use-by date or purchase date to complete a form. Weigh uncertain stock later using reconciliation. Marking a shopping item checked is separate from the explicit purchase operation.
 
 ## Import and manually plan meals
 
@@ -79,3 +81,5 @@ Settings → Data management offers backup before a separately confirmed erase. 
 `examples/` contains opt-in fixtures, including the requested approximate pantry and December exam schedule. They are demonstration data, not a finalized diet prescription. Unknown branded nutrition, uncertain quantities and absent purchase/expiry dates remain unknown. Do not import all examples into your real database simply to try the interface; use a separate test installation or a backup first.
 
 Pantry filters search names, aliases, brands and barcodes; filter by category/storage, include archived ingredients, hide empty known stock, and sort by name/category/use-by date. Recipe filters expose archived items and favorites. Activating an archived plan unarchives it; archiving the active plan clears its selection and suppresses its meal/prep reminders. Independent tasks and running timers remain. Date pickers for planning, statistics and weekly export follow the profile time zone.
+
+Open a lot > Edit lot details to fill or correct its purchase/use-by dates, total price, currency and notes. Blank fields stay unknown. This records a reversible correction and preserves current quantity, even after preparation has used part of the lot. Quantity corrections remain a separate reconciliation action. Later dependent stock operations may need to be reversed before undoing an earlier correction.
