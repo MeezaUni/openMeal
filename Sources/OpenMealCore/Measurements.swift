@@ -5,10 +5,12 @@ public enum UnitConverter {
     public static func convert(_ amount: Decimal, from: MeasureUnit, to: MeasureUnit, ingredient: IngredientDefinition? = nil) throws -> Decimal {
         try DecimalRules.nonnegative(amount, "Quantity")
         if from == to { return amount }
-        var edges: [MeasureUnit: [(MeasureUnit, Decimal)]] = [:]
+        var edges: [MeasureUnit: [(unit: MeasureUnit, factor: Decimal, divide: Bool)]] = [:]
         func bridge(_ a: MeasureUnit, _ b: MeasureUnit, _ factor: Decimal) throws {
             try DecimalRules.positive(factor, "Conversion factor")
-            edges[a, default: []].append((b, factor)); edges[b, default: []].append((a, 1 / factor))
+            // Divide the quantity on reverse edges: precomputing 1/factor can
+            // turn an exact whole package (360g / 60g) into 5.999… pieces.
+            edges[a, default: []].append((b, factor, false)); edges[b, default: []].append((a, factor, true))
         }
         try bridge(.kg, .g, 1000); try bridge(.l, .ml, 1000)
         try bridge(.tsp, .ml, 5); try bridge(.tbsp, .ml, 15)
@@ -24,8 +26,8 @@ public enum UnitConverter {
         var queue: [(MeasureUnit, Decimal)] = [(from, amount)], visited: Set<MeasureUnit> = [from]
         while !queue.isEmpty {
             let (unit, value) = queue.removeFirst()
-            for (next, factor) in edges[unit, default: []] where !visited.contains(next) {
-                let converted = value * factor
+            for (next, factor, divide) in edges[unit, default: []] where !visited.contains(next) {
+                let converted = divide ? value / factor : value * factor
                 try DecimalRules.nonnegative(converted, "Converted quantity")
                 if next == to { return converted }
                 visited.insert(next); queue.append((next, converted))

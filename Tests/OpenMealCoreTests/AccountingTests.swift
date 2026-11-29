@@ -2,6 +2,12 @@ import XCTest
 @testable import OpenMealCore
 
 final class AccountingTests: XCTestCase {
+    func testReverseUnitConversionDividesTheAmountWithoutRoundingAReciprocal() throws {
+        let ingredient = IngredientDefinition(id: "eggs", name: "Eggs", defaultUnit: .count, servingWeightGrams: 60)
+        XCTAssertEqual(try UnitConverter.convert(360, from: .g, to: .count, ingredient: ingredient), 6)
+        XCTAssertEqual(try UnitConverter.convert(Decimal(string: "0.36")!, from: .kg, to: .count, ingredient: ingredient), 6)
+        XCTAssertEqual(try UnitConverter.convert(9, from: .tsp, to: .tbsp), 3)
+    }
     func testOpeningStockPreservesUnknownsWithoutInventingPurchases() throws {
         var s = StoreState(); s.ingredients = [.init(id: "food", name: "Food")]
         let lot = InventoryLot(id: "existing", ingredientID: "food", confidence: .unknown)

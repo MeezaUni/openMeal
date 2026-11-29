@@ -2,6 +2,22 @@ import XCTest
 @testable import OpenMealCore
 
 final class ShoppingListTests: XCTestCase {
+    func testExactMassPackageNeverDoublesAWholeCountShortageOrItsPrice() throws {
+        var s = try fixture()
+        s.ingredients[0].defaultUnit = .count; s.ingredients[0].servingWeightGrams = 60
+        s.ingredients[0].shoppingPreference = .init(unit: .g, packageQuantity: 360, packagePrice: 80, currency: "INR")
+        s.recipes[0].ingredients[0].quantity = 6; s.recipes[0].ingredients[0].unit = .count
+        let now = try DateRules.instant(date: "2026-12-01", time: "08:00", timeZone: s.settings.timeZone)
+        let exact = try ShoppingListPlanner.preview(state: s, now: now)
+        XCTAssertEqual(exact.needs[0].shortage, 6); XCTAssertEqual(exact.needs[0].suggestedPurchase, 6)
+        XCTAssertEqual(exact.needs[0].estimatedPrice, 80)
+        s.recipes[0].ingredients[0].quantity = Decimal(string: "6.000000000000000000000000000001")!
+        let over = try ShoppingListPlanner.preview(state: s, now: now)
+        XCTAssertEqual(over.needs[0].suggestedPurchase, 12); XCTAssertEqual(over.needs[0].estimatedPrice, 160)
+        s.recipes[0].ingredients[0].quantity = 6
+        try ShoppingListPlanner.apply(state: &s, preview: ShoppingListPlanner.preview(state: s, now: now))
+        XCTAssertEqual(s.shopping[0].quantity, 6); XCTAssertTrue(s.lots.isEmpty); XCTAssertTrue(s.transactions.isEmpty)
+    }
     func testStapleReserveAndPackageSuggestionsIncludeUnscheduledIngredients() throws {
         var s = try fixture()
         s.ingredients[0].shoppingPreference = .init(unit: .g, minimumQuantity: 100, packageQuantity: 500, preferredStore: "Market", packagePrice: 80, currency: "INR")

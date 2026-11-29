@@ -23,3 +23,6 @@ Run46312327661 executes all13 integration and6 UI tests successfully, but its15-
 
 
 After consumption, target-aware scrolling toward the top reveals the virtualized Remaining portions row before asserting its value. A single full-screen swipe was intermittent: run46314468306 retained the batch but left that row offscreen. The test keeps the exact1.5 prepared-portion and3 raw-egg assertions. The shopping test targets the nested native UISwitch, checks value1, then enters reserve/package fields.
+
+
+Conversion/package boundaries test360g and0.36kg at60g per piece → exactly6 count, and9tsp → exactly3tbsp. A scheduled6-count shortage with a360g/80INR package must suggest6 count/80INR; a real quantity just above6 must suggest12 count/160INR. Reverse conversion divides by the recorded factor rather than multiplying by a pre-rounded reciprocal. No epsilon hides real shortages, and historical saved nutrition is not recomputed.
