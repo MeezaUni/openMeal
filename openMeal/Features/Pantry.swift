@@ -125,6 +125,7 @@ struct IngredientDetail: View {
     @State private var edit = false
     @State private var purchase = false
     @State private var openingStock = false
+    @State private var shoppingPreferences = false
     var body: some View {
         if let item = store.ingredient(id) {
             List {
@@ -138,11 +139,62 @@ struct IngredientDetail: View {
                     Button("Record purchase", systemImage: "cart.badge.plus") { purchase = true }
                     Button("Add existing stock", systemImage: "shippingbox") { openingStock = true }
                 }
+                Section { Button("Shopping preferences", systemImage: "cart") { shoppingPreferences = true } }
             }.navigationTitle(item.name).toolbar { Button("Edit") { edit = true } }
                 .sheet(isPresented: $edit) { IngredientEditor(ingredient: item) }
                 .sheet(isPresented: $purchase) { PurchaseEditor(ingredientID: id) }
                 .sheet(isPresented: $openingStock) { PurchaseEditor(ingredientID: id, isExistingStock: true) }
+                .sheet(isPresented: $shoppingPreferences) { ShoppingPreferenceEditor(ingredientID: id) }
         }
+    }
+}
+
+struct ShoppingPreferenceEditor: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let ingredientID: String
+    @State private var enabled = false
+    @State private var minimum = ""
+    @State private var package = ""
+    @State private var price = ""
+    @State private var currency = ""
+    @State private var shop = ""
+    @State private var unit = MeasureUnit.g
+    @State private var initialized = false
+    var body: some View {
+        SheetFrame(title: "Shopping preferences", save: save) {
+            Form {
+                Text(store.ingredient(ingredientID)?.name ?? "Ingredient").font(.headline)
+                Toggle("Use shopping preferences", isOn: $enabled)
+                if enabled {
+                    Section("Pantry reserve") {
+                        NumericField(title: "Minimum to keep (optional)", text: $minimum)
+                        UnitPicker(unit: $unit)
+                        Text("Reserve is added to upcoming meal requirements. Blank means no reserve; unknown stock needs reconciliation.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Section("Purchase suggestions") {
+                        NumericField(title: "Package size (optional)", text: $package)
+                        Text("Package size uses the unit above. Suggestions round up to whole packages; exact shortages stay visible.").font(.caption).foregroundStyle(.secondary)
+                        TextField("Preferred store (optional)", text: $shop)
+                        NumericField(title: "Price per package (optional)", text: $price)
+                        TextField("Currency", text: $currency).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    }
+                }
+            }
+        }.onAppear {
+            guard !initialized else { return }; initialized = true
+            unit = store.ingredient(ingredientID)?.defaultUnit ?? .g; currency = store.state.settings.currency
+            if let preference = store.ingredient(ingredientID)?.shoppingPreference {
+                enabled = true; unit = preference.unit; minimum = Format.input(preference.minimumQuantity); package = Format.input(preference.packageQuantity); price = Format.input(preference.packagePrice); shop = preference.preferredStore ?? ""; currency = preference.currency
+            }
+        }
+    }
+    private func save() {
+        if store.commit({ state in
+            guard let index = state.ingredients.firstIndex(where: { $0.id == ingredientID }) else { throw DomainError("Ingredient no longer exists.") }
+            let location = shop.trimmingCharacters(in: .whitespacesAndNewlines)
+            state.ingredients[index].shoppingPreference = enabled ? try ShoppingPreference(unit: unit, minimumQuantity: Format.optional(minimum), packageQuantity: Format.optional(package), preferredStore: location.isEmpty ? nil : location, packagePrice: Format.optional(price), currency: Format.nonempty(currency, field: "Currency").uppercased()) : nil
+        }) { dismiss() }
     }
 }
 
@@ -391,9 +443,16 @@ struct ShoppingView: View {
             .sheet(isPresented: Binding(get: { forecast != nil }, set: { if !$0 { forecast = nil } })) {
                 NavigationStack { if let forecast {
                     List {
-                        Section("\(forecast.from)–\(forecast.through)") { Text("\(forecast.mealCount) scheduled meals"); Text("Replaces \(forecast.replacedItemCount) unpurchased ingredient rows for these meals, including manual quantities. Purchased and unrelated items stay. Exact shortages can be adjusted to package sizes afterward.").font(.footnote) }
+                        Section("\(forecast.from)–\(forecast.through)") { Text("\(forecast.mealCount) scheduled meals"); Text("Includes configured pantry reserves. Replaces \(forecast.replacedItemCount) unpurchased rows for these ingredients and staples, including manual quantities. Purchased and unrelated items stay.").font(.footnote) }
                         Section("Required, available & shortage") {
-                            ForEach(forecast.needs) { need in VStack(alignment: .leading, spacing: 4) { Text(need.name).font(.headline); Text("Need \(Format.number(need.required)) · available \(Format.number(need.available)) · shortage \(Format.number(need.shortage)) \(need.unit.rawValue)").font(.subheadline); ForEach(need.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) } } }
+                            ForEach(forecast.needs) { need in VStack(alignment: .leading, spacing: 4) {
+                                Text(need.name).font(.headline)
+                                Text("Need \(Format.number(need.required)) · available \(Format.number(need.available)) · shortage \(Format.number(need.shortage)) \(need.unit.rawValue)").font(.subheadline)
+                                Text("Suggested purchase: \(Format.number(need.suggestedPurchase)) \(need.unit.rawValue)").font(.subheadline)
+                                if let shop = need.preferredStore { Text(shop).font(.caption) }
+                                if let price = need.estimatedPrice, let currency = need.currency { Text("Estimated price: \(Format.number(price)) \(currency)").font(.caption) }
+                                ForEach(need.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+                            } }
                             if forecast.needs.isEmpty { Text("Prepared food covers these meals, or no meals are scheduled.") }
                         }
                         Button("Replace reviewed items") { if store.commit({ try ShoppingListPlanner.apply(state: &$0, preview: forecast) }) { self.forecast = nil } }

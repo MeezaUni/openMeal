@@ -76,3 +76,12 @@ Within each plan, nutrition target `date` values must be unique. At most one tar
 Body measurement v1 records support exactly `kind: "weight", unit: "kg"` and `kind: "waist", unit: "cm"`. Both values are case-sensitive, and `value` must be a positive decimal. Unsupported kinds, pounds or mismatched units reject backup restoration; they are never silently interpreted as kg/cm. Weekly context exports include these records only when their corresponding privacy option is enabled.
 
 Weekly context waste/spoilage and purchase lists contain active operations only: transactions whose operation receipt has no `reversedBy`. Undo keeps both the original ledger entry and its reversal in a full backup; neither changes historical audit data simply to filter an export.
+
+
+## Optional shopping preferences
+
+IngredientDefinition optionally carries `shoppingPreference`: required `unit` and three-letter `currency`; optional nonnegative `minimumQuantity`, positive `packageQuantity`, `preferredStore` and nonnegative `packagePrice`. A package price requires a package size. Quantities use the preference unit, which must explicitly convert to the ingredient default unit. Missing/null preferences preserve the previous v1 behavior; existing documents/backups remain valid.
+
+The native seven-day shopping preview adds the configured reserve to upcoming raw ingredient demand (after prepared food offsets meals), then subtracts known pantry stock. Reserve-only ingredients are included even without scheduled meals; archived standalone staples are excluded. A shortage of350g with500g packages suggests500g. Packages round up with Decimal arithmetic. Estimated prices remain in their own currency and never become purchases. Expense-private context omits package prices. `ShoppingNeed` has optional `preferredStore`, `estimatedPrice` and `currency`; its existing `shortage` and `suggestedPurchase` remain distinct. Explicitly confirming the reviewed list changes shopping rows only.
+
+`examples/shopping-preferences.json` is a separate opt-in, fictional reserve/package/store/price example with a unique ingredient ID and unknown nutrition; it does not supply stock.

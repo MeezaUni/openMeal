@@ -122,4 +122,27 @@ import XCTest
         XCTAssertTrue(app.buttons["Settings"].exists)
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Today-AccessibilityXXXL"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
+    func testShoppingReserveEditorAndPackagePreviewWithoutScheduledMeals() {
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Pantry"].waitForExistence(timeout: 10)); app.tabBars.buttons["Pantry"].tap()
+        app.buttons["Add ingredient"].tap(); app.textFields["Name"].tap(); app.textFields["Name"].typeText("Rice")
+        app.navigationBars["Ingredient"].buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Rice"].waitForExistence(timeout: 5)); app.staticTexts["Rice"].tap()
+        reveal(app.buttons["Shopping preferences"], in: app); app.buttons["Shopping preferences"].tap()
+        app.switches["Use shopping preferences"].tap()
+        let minimum = app.textFields["Minimum to keep (optional)"]
+        reveal(minimum, in: app); minimum.tap(); minimum.typeText("350")
+        let package = app.textFields["Package size (optional)"]
+        reveal(package, in: app); package.tap(); package.typeText("500")
+        let save = app.navigationBars["Shopping preferences"].buttons["Save"]
+        reveal(save, in: app); save.tap()
+        XCTAssertTrue(app.navigationBars["Rice"].waitForExistence(timeout: 5))
+        app.navigationBars["Rice"].buttons.element(boundBy: 0).tap()
+        app.buttons["Shopping"].tap(); app.buttons["Review next 7 days' shortages"].tap()
+        XCTAssertTrue(app.staticTexts["Suggested purchase: 500 g"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Need 350 · available 0 · shortage 350 g"].exists)
+        reveal(app.buttons["Replace reviewed items"], in: app); app.buttons["Replace reviewed items"].tap()
+        XCTAssertTrue(app.staticTexts["500 g"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Shopping-package-suggestion"; screenshot.lifetime = .keepAlways; add(screenshot)
+    }
 }

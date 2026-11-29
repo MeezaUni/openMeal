@@ -32,6 +32,19 @@ public struct NutritionEstimate: Codable, Equatable, Sendable {
     public var isComplete: Bool { values.calories != nil && values.protein != nil && values.carbohydrates != nil && values.fat != nil && warnings.isEmpty }
 }
 
+public struct ShoppingPreference: Codable, Equatable, Sendable {
+    /// Minimum reserve and package size both use this explicit unit.
+    public var unit: MeasureUnit
+    public var minimumQuantity: Decimal?
+    public var packageQuantity: Decimal?
+    public var preferredStore: String?
+    public var packagePrice: Decimal?
+    public var currency: String
+    public init(unit: MeasureUnit, minimumQuantity: Decimal? = nil, packageQuantity: Decimal? = nil, preferredStore: String? = nil, packagePrice: Decimal? = nil, currency: String = "INR") {
+        self.unit=unit; self.minimumQuantity=minimumQuantity; self.packageQuantity=packageQuantity; self.preferredStore=preferredStore; self.packagePrice=packagePrice; self.currency=currency
+    }
+}
+
 public struct IngredientDefinition: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
@@ -51,8 +64,10 @@ public struct IngredientDefinition: Codable, Equatable, Identifiable, Sendable {
     public var source: String?
     public var notes: String?
     public var archived: Bool
-    public init(id: String = UUID().uuidString, name: String, aliases: [String] = [], category: String = "Other", defaultUnit: MeasureUnit = .g, brand: String? = nil, barcode: String? = nil, imageID: String? = nil, nutrition: NutritionValues = .init(), referenceQuantity: Decimal = 100, referenceUnit: MeasureUnit = .g, basis: NutritionBasis = .raw, servingWeightGrams: Decimal? = nil, densityGramsPerML: Decimal? = nil, conversions: [String:Decimal] = [:], source: String? = nil, notes: String? = nil, archived: Bool = false) {
+    public var shoppingPreference: ShoppingPreference?
+    public init(id: String = UUID().uuidString, name: String, aliases: [String] = [], category: String = "Other", defaultUnit: MeasureUnit = .g, brand: String? = nil, barcode: String? = nil, imageID: String? = nil, nutrition: NutritionValues = .init(), referenceQuantity: Decimal = 100, referenceUnit: MeasureUnit = .g, basis: NutritionBasis = .raw, servingWeightGrams: Decimal? = nil, densityGramsPerML: Decimal? = nil, conversions: [String:Decimal] = [:], source: String? = nil, notes: String? = nil, archived: Bool = false, shoppingPreference: ShoppingPreference? = nil) {
         self.id=id; self.name=name; self.aliases=aliases; self.category=category; self.defaultUnit=defaultUnit; self.brand=brand; self.barcode=barcode; self.imageID=imageID; self.nutrition=nutrition; self.referenceQuantity=referenceQuantity; self.referenceUnit=referenceUnit; self.basis=basis; self.servingWeightGrams=servingWeightGrams; self.densityGramsPerML=densityGramsPerML; self.conversions=conversions; self.source=source; self.notes=notes; self.archived=archived
+        self.shoppingPreference=shoppingPreference
     }
 }
 

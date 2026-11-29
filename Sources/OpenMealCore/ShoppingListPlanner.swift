@@ -22,8 +22,8 @@ public enum ShoppingListPlanner {
         let eligiblePlans=Set(state.plans.filter { !$0.archived && (state.settings.activePlanID == nil || $0.id == state.settings.activePlanID) }.map(\.id))
         let meals=state.meals.filter { eligiblePlans.contains($0.planID) && $0.date >= from && $0.date <= through && ![.skipped,.consumed].contains($0.status) }
         let recipes=Set(meals.map(\.recipeID))
-        let ingredients=Set(state.recipes.filter{recipes.contains($0.id)}.flatMap(\.ingredients).filter{!$0.optional}.map(\.ingredientID))
-        return try ShoppingForecast(from:from,through:through,mealCount:meals.count,needs:PlanningEngine.shoppingNeeds(state:state,meals:meals),replacedItemCount:state.shopping.filter{!$0.purchased && $0.ingredientID.map(ingredients.contains) == true}.count,ingredientIDs:ingredients,source:CoreJSON.encoder().encode(state))
+        let ingredients=Set(state.recipes.filter{recipes.contains($0.id)}.flatMap(\.ingredients).filter{!$0.optional}.map(\.ingredientID)).union(state.ingredients.filter{!$0.archived && $0.shoppingPreference?.minimumQuantity != nil}.map(\.id))
+        return try ShoppingForecast(from:from,through:through,mealCount:meals.count,needs:PlanningEngine.shoppingNeeds(state:state,meals:meals,includePantryPreferences:true),replacedItemCount:state.shopping.filter{!$0.purchased && $0.ingredientID.map(ingredients.contains) == true}.count,ingredientIDs:ingredients,source:CoreJSON.encoder().encode(state))
     }
 
     /// Applies only the explicitly reviewed replacement. Other items and purchased
@@ -36,7 +36,8 @@ public enum ShoppingListPlanner {
         for need in preview.needs where need.shortage > 0 {
             let ingredient=state.ingredients.first{$0.id==need.ingredientID}
             var item=existing.first{$0.ingredientID==need.ingredientID} ?? ShoppingListItem(ingredientID:need.ingredientID,name:need.name,quantity:need.shortage,unit:need.unit,category:ingredient?.category ?? "Other")
-            item.quantity=need.shortage;item.unit=need.unit
+            item.quantity=need.suggestedPurchase;item.unit=need.unit
+            if item.store == nil { item.store = need.preferredStore }
             next.shopping.append(item)
         }
         try PlanImporter.validateState(next)

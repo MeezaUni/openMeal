@@ -5,8 +5,8 @@ Status: native app builds and launches, all12 Apple persistence/input integratio
 ## Local checks — November30, 2026 (Asia/Kolkata)
 
 - Windows11; official Swift6.2.4 Linux Docker image `swift:6.2.4-noble`, digest `sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f`.
-- Stable copied source/fixture snapshot: **87 tests executed,87 passed,0 failures,0 skips**. Accounting33, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping3. Actual output is retained locally in ignored `build/core-tests.log`.
-- Python3.14/jsonschema4.26.0: all8 examples and2 synthetic UI fixtures validate against7 Draft2020-12 schemas. Swift tests additionally import the examples and both UI fixtures using the real parser.
+- Stable copied source/fixture snapshot: **90 tests executed,90 passed,0 failures,0 skips**. Accounting33, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping6. Actual output is retained locally in ignored `build/core-tests.log`.
+- Python3.14/jsonschema4.26.0: all9 examples and2 synthetic UI fixtures validate against7 Draft2020-12 schemas. Swift tests additionally import the examples and both UI fixtures using the real parser.
 - Deterministic Xcode project generation and native Swift frontend syntax parsing pass. Syntax parsing is not Apple SDK type checking.
 - An earlier snapshot omitted the examples directory and failed that fixture test; the corrected snapshot includes all fixtures and passes. No product fix was inferred from that environment error.
 
@@ -50,3 +50,6 @@ Latest local83-test run also verifies per-meal preview nutrition for an existing
 [Run46300052418](https://github.com/MeezaUni/openMeal/actions/runs/46300052418),79bc011:83 macOS core tests pass;17 native tests execute,16 pass,1 fails,0 skips. All12 integration tests and4/5 UI tests pass. The cooking recording confirms1.5 remaining portions after eating0.5 of2, with actual preparation3 eggs. Its standalone static-text query could not locate the combined accessibility row. Stable semantic labels/values/identifiers now retain numerical assertions for prepared and raw stock. The remaining navigation/raw-stock assertion still needs execution.
 
 Four new local tests (87 total) cover reversible metadata correction and existing pantry balances, including unknown preservation, backup/restore retries, changed-input conflicts and dependent-undo rejection. New native editors await Apple compilation/testing. [Unsigned run46300052632](https://github.com/MeezaUni/openMeal/actions/runs/46300052632) passes archive, optional-HealthKit compilation and packaging at79bc011; the final-source artifact must be regenerated.
+
+
+Latest local source adds3 shopping preference regressions (90 total). Optional reserve/package/store/price metadata round-trips through backup; package rounding uses Decimal, and unknown stock remains flagged. Nine examples plus2 UI fixtures validate7 schemas. The native suite now authors13 integration and6 UI tests, including persistence/reload of an opening balance and an editor→350g shortage→500g suggestion→apply flow; those new Apple tests have not run yet.

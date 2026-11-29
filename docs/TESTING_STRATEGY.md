@@ -8,7 +8,7 @@ Test Decimal conversions and unresolved density/count/basis; unknown nutrients; 
 
 ## Native contracts
 
-In-memory SwiftData tests verify durable save-before-publish, relaunch, malformed-store handling, failed commit rollback, restore preview/confirmation and image package round trips. UI tests exercise five tabs, ingredient purchase, recipe/manual plan, import preview, cooking prepare separate from consume, partial consumption, settings and charts. Capture actual simulator screenshots (light/dark/large text). Check VoiceOver, Reduce Motion, denial of permissions and background timers. Do not label source-level inspection as runtime accessibility verification.
+In-memory SwiftData tests verify durable save-before-publish, relaunch, malformed-store handling, failed commit rollback, restore preview/confirmation and image package round trips. The current UI suite exercises five tabs, ingredient/water entry, Settings, import review/confirmation, actual cooking/partial consumption, validation recovery, accessibility-XXXL navigation and pantry-reserve/package suggestions. Purchase/rollback and trend calculations are covered by Apple integration tests; a full manual recipe/plan, shopping purchase, chart editing and Files/restore UI scenario remains an acceptance gate. Capture actual simulator screenshots (light/dark/large text). Check VoiceOver, Reduce Motion, denial of permissions and background timers. Do not label source-level inspection as runtime accessibility verification.
 
 ## Required integrated scenario
 

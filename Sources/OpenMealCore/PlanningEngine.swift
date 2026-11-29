@@ -46,11 +46,14 @@ public struct ShoppingNeed: Codable, Equatable, Identifiable, Sendable {
     public var suggestedPurchase: Decimal
     public var unit: MeasureUnit
     public var warnings: [String]
+    public var preferredStore: String?
+    public var estimatedPrice: Decimal?
+    public var currency: String?
     public init(ingredientID: String, name: String, required: Decimal, available: Decimal, shortage: Decimal, suggestedPurchase: Decimal? = nil, unit: MeasureUnit, warnings: [String] = []) { self.ingredientID=ingredientID; self.name=name; self.required=required; self.available=available; self.shortage=shortage; self.suggestedPurchase=suggestedPurchase ?? shortage; self.unit=unit; self.warnings=warnings }
 }
 
 public enum PlanningEngine {
-    public static func shoppingNeeds(state: StoreState, meals: [ScheduledMeal]) throws -> [ShoppingNeed] {
+    public static func shoppingNeeds(state: StoreState, meals: [ScheduledMeal], includePantryPreferences: Bool = false) throws -> [ShoppingNeed] {
         var required=[String:Decimal](), latest=[String:String](), warnings=[String:[String]]()
         guard Set(state.batches.map(\.id)).count==state.batches.count else { throw DomainError("Duplicate prepared-batch IDs.") }
         var portionPool=Dictionary(uniqueKeysWithValues:state.batches.map{($0.id,$0.remainingPortions)})
@@ -78,6 +81,13 @@ public enum PlanningEngine {
                 latest[ingredient.id]=max(latest[ingredient.id] ?? meal.date,meal.date)
             }
         }
+        if includePantryPreferences {
+            for ingredient in state.ingredients where !ingredient.archived {
+                if let preference = ingredient.shoppingPreference, let reserve = preference.minimumQuantity {
+                    required[ingredient.id,default:0] += try UnitConverter.convert(reserve,from:preference.unit,to:ingredient.defaultUnit,ingredient:ingredient)
+                }
+            }
+        }
         return try required.keys.sorted().map { id in
             guard let ingredient=state.ingredients.first(where:{$0.id==id}) else { throw DomainError("Missing ingredient \(id).") }
             var available=Decimal(0)
@@ -88,7 +98,19 @@ public enum PlanningEngine {
                 if let expiry=lot.expiryDate,expiry<(latest[id] ?? "") { warnings[id,default:[]].append("A lot expires before a selected meal; verify use-by dates. Stock has not been discarded.") }
             }
             let need=required[id] ?? 0
-            return ShoppingNeed(ingredientID:id,name:ingredient.name,required:need,available:available,shortage:max(0,need-available),unit:ingredient.defaultUnit,warnings:Array(Set(warnings[id] ?? [])).sorted())
+            var result = ShoppingNeed(ingredientID:id,name:ingredient.name,required:need,available:available,shortage:max(0,need-available),unit:ingredient.defaultUnit,warnings:Array(Set(warnings[id] ?? [])).sorted())
+            if includePantryPreferences, let preference = ingredient.shoppingPreference {
+                result.preferredStore = preference.preferredStore
+                if let package = preference.packageQuantity {
+                    let size = try UnitConverter.convert(package,from:preference.unit,to:ingredient.defaultUnit,ingredient:ingredient)
+                    try DecimalRules.positive(size,"Purchase package size")
+                    var count = result.shortage / size, rounded = Decimal(0)
+                    NSDecimalRound(&rounded,&count,0,.up)
+                    result.suggestedPurchase = rounded * size
+                    if let price = preference.packagePrice { result.estimatedPrice = rounded * price; result.currency = preference.currency }
+                }
+            }
+            return result
         }.sorted{$0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending}
     }
 }

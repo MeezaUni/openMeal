@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "documentType": "ingredientCatalogue",
+  "documentID": "demo-shopping-preferences",
+  "revision": 1,
+  "createdAt": "2026-11-29T00:00:00Z",
+  "source": "Optional demonstration; review before import",
+  "compatibility": {
+    "minimumReaderVersion": 1
+  },
+  "payload": {
+    "ingredients": [
+      {
+        "id": "demo-staple-rice",
+        "name": "Demonstration rice reserve",
+        "aliases": [],
+        "category": "Grains",
+        "defaultUnit": "g",
+        "nutrition": {},
+        "referenceQuantity": 100,
+        "referenceUnit": "g",
+        "basis": "raw",
+        "conversions": {},
+        "archived": false,
+        "notes": "Optional fictional shopping settings; replace with your own reserve, package and price. No stock or nutrition is supplied.",
+        "shoppingPreference": {
+          "unit": "g",
+          "minimumQuantity": 1000,
+          "packageQuantity": 500,
+          "preferredStore": "Demonstration market",
+          "packagePrice": 80,
+          "currency": "INR"
+        }
+      }
+    ]
+  }
+}

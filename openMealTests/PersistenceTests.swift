@@ -114,6 +114,21 @@ import OpenMealCore
         XCTAssertEqual(failing.state.settings.displayName, "Original")
         XCTAssertEqual(try AppStore(container: container).state.settings.displayName, "Original")
     }
+    func testExistingStockAndShoppingPreferencesSurviveNativeStoreReload() throws {
+        let container = try AppStore.container(inMemory: true)
+        let store = try AppStore(container: container)
+        try store.transaction { state in
+            state.ingredients = [.init(id: "rice", name: "Rice", shoppingPreference: .init(unit: .g, minimumQuantity: 350, packageQuantity: 500, preferredStore: "Market"))]
+            try InventoryEngine.addOpeningBalance(state: &state, lot: .init(id: "lot", ingredientID: "rice", remainingQuantity: 100, confidence: .estimated), operationID: "opening")
+        }
+        let reloaded = try AppStore(container: container)
+        XCTAssertNil(reloaded.state.lots[0].originalQuantity); XCTAssertNil(reloaded.state.lots[0].purchaseDate)
+        XCTAssertNil(reloaded.state.lots[0].price); XCTAssertEqual(reloaded.state.lots[0].remainingQuantity, 100)
+        let preview = try ShoppingListPlanner.preview(state: reloaded.state)
+        XCTAssertEqual(preview.needs[0].shortage, 250); XCTAssertEqual(preview.needs[0].suggestedPurchase, 500)
+        XCTAssertEqual(preview.needs[0].preferredStore, "Market")
+        XCTAssertFalse(reloaded.state.transactions.contains { $0.kind == .purchase })
+    }
     func testNamedContainerDraftPersistsOnceWithoutRawDeductionOrConsumption() throws {
         let container = try AppStore.container(inMemory: true)
         let store = try AppStore(container: container)

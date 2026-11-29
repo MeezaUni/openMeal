@@ -315,6 +315,16 @@
         },
         "archived": {
           "type": "boolean"
+        },
+        "shoppingPreference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShoppingPreference"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -2361,6 +2371,40 @@
             "maxLength": 100000
           },
           "maxItems": 100000
+        },
+        "preferredStore": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimatedPrice": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -2765,6 +2809,95 @@
         "payload"
       ],
       "additionalProperties": true
+    },
+    "ShoppingPreference": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "minimumQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "packageQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preferredStore": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "packagePrice": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": [
+        "unit",
+        "currency"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "packagePrice"
+            ],
+            "properties": {
+              "packagePrice": {
+                "type": "number"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "packageQuantity"
+            ],
+            "properties": {
+              "packageQuantity": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

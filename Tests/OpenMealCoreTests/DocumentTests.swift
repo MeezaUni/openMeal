@@ -95,7 +95,7 @@ extension DocumentTests {
  func testEveryExampleDecodesAndValidatesWithRealEngine() throws {
   let directory=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("examples")
   let files=try FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil).filter{$0.pathExtension == "json"}
-  XCTAssertEqual(files.count,8)
+  XCTAssertEqual(files.count,9)
   for file in files {
    let data=try Data(contentsOf:file)
    do {
