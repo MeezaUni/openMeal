@@ -1,6 +1,6 @@
 # openMeal project summary
 
-openMeal is an independent native iPhone app for offline pantry tracking, date-specific meal planning, cooking, prepared food and nutrition records. It uses Swift6, SwiftUI, SwiftData, Charts and Foundation, targets iOS18+, and has no backend, account, embedded AI, telemetry or runtime third-party libraries. Production starts empty; all demonstration content is explicitly opt-in.
+openMeal is an independent native iPhone app for offline pantry tracking, date-specific meal planning, cooking, prepared food and nutrition records. It uses Swift 6, SwiftUI, SwiftData, Charts and Foundation, targets iOS 18+, and has no backend, account, embedded AI, telemetry or runtime third-party libraries. Production starts empty; all demonstration content is explicitly opt-in.
 
 ## Implemented workflows
 
@@ -42,4 +42,4 @@ CHATGPT_HANDOFF.md and JSON_SCHEMA.md describe generation without source access.
 
 ## Delivery status
 
-All90 Foundation tests and all11 JSON documents pass locally. Xcode builds/launches the app, the unsigned arm64/iPhoneOS archive and optional-HealthKit compilation pass, and the19-test simulator rerun is pending after a grounded test-toggle correction. Consult VALIDATION_REPORT.md for actual final results, source SHA, run links, artifact hash and unverified gates. The unsigned IPA requires suitable Apple signing before installation. No signed export, physical iPhone test or release publication is claimed.
+All 92 Foundation tests and all 11 JSON documents pass locally; the final macOS domain suite and Apple target compilation also pass. The final-source simulator workflow passes all 19 cases (13 integration +6 UI). Independent review confirmed both package-conversion boundary defects resolved. Final source 3350c07 native validation, unsigned device archive and optional-HealthKit compilation pass. Consult VALIDATION_REPORT.md for current counts, source SHA, run links, artifact hash and unverified gates. The unsigned IPA requires suitable Apple signing before installation. No signed export, physical iPhone test or release publication is claimed.
