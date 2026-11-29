@@ -40,9 +40,9 @@ struct RootView: View {
             Tab("Pantry", systemImage: "cabinet", value: 3) { NavigationStack { PantryView() } }
             Tab("Stats", systemImage: "chart.xyaxis.line", value: 4) { NavigationStack { StatsView() } }
         }
-        .tint(Color(red: 0.27, green: 0.48, blue: 0.36))
+        .tint(MealStyle.accent)
         .preferredColorScheme(store.state.settings.appearance == "dark" ? .dark : store.state.settings.appearance == "light" ? .light : nil)
-        .alert("Could not save", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
+        .operationErrors()
         .task { await NativeNotifications.shared.refresh(state: store.state) }
         .onChange(of: store.state) { _, state in Task { await NativeNotifications.shared.refresh(state: state) } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await NativeNotifications.shared.refresh(state: store.state) } } }
@@ -51,7 +51,7 @@ struct RootView: View {
             if route == "plan" { tab = 1 } else if route == "pantry" { tab = 3 } else if route == "log" { tab = 2 } else if route == "today" { tab = 0 } else { notificationRoute = NotificationRoute(id: route) }
             NativeNotifications.shared.route = nil
         }
-        .sheet(item: $notificationRoute) { route in NavigationStack { NotificationDestination(route: route.id).toolbar { Button("Done") { notificationRoute = nil } } } }
+        .sheet(item: $notificationRoute) { route in NavigationStack { NotificationDestination(route: route.id).toolbar { Button("Done") { notificationRoute = nil } } }.operationErrors() }
     }
 }
 
@@ -75,8 +75,31 @@ struct SheetFrame<Content: View>: View {
         NavigationStack {
             content().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).fontWeight(.semibold) } }
+        }.operationErrors()
+    }
+}
+
+struct OperationErrorBanner: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        if let message = store.error {
+            HStack(alignment: .top, spacing: MealStyle.rowSpacing) {
+                Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red).accessibilityHidden(true).padding(.top, 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Could not complete action").font(.subheadline.weight(.semibold))
+                    Text(message).font(.subheadline).fixedSize(horizontal: false, vertical: true).accessibilityLabel("Error. " + message).accessibilityIdentifier("operation-error-message")
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Button { store.error = nil } label: { Image(systemName: "xmark").frame(minWidth: MealStyle.minimumControlSize, minHeight: MealStyle.minimumControlSize) }.buttonStyle(.borderless).accessibilityLabel("Dismiss error")
+            }.padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8).background(Color(.secondarySystemGroupedBackground)).accessibilityElement(children: .contain)
         }
     }
+}
+
+struct OperationErrors: ViewModifier {
+    func body(content: Content) -> some View { content.safeAreaInset(edge: .top, spacing: 0) { OperationErrorBanner() } }
+}
+extension View {
+    func operationErrors() -> some View { modifier(OperationErrors()) }
 }
 
 struct NutritionSummary: View {
@@ -107,8 +130,8 @@ struct MealRow: View {
     @Environment(AppStore.self) private var store
     let meal: ScheduledMeal
     var body: some View {
-        HStack(spacing: 12) {
-            FoodImage(imageID: store.recipe(meal.recipeID)?.imageID, symbol: "fork.knife").frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 10))
+        HStack(spacing: MealStyle.rowSpacing) {
+            FoodImage(imageID: store.recipe(meal.recipeID)?.imageID, symbol: "fork.knife").frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: MealStyle.thumbnailRadius))
             VStack(alignment: .leading, spacing: 4) {
                 Text(meal.name).font(.body.weight(.medium))
                 Text("\(meal.time) · \(meal.timeZone) · \(Format.number(meal.servings)) servings").font(.caption).foregroundStyle(.secondary)

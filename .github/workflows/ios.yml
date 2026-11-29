@@ -42,7 +42,13 @@ jobs:
           udid=subprocess.check_output(['xcrun','simctl','create','openMeal-CI',model['identifier'],runtime],text=True).strip()
           with open(os.environ['GITHUB_ENV'],'a') as f: f.write('SIMULATOR_UDID='+udid+'\n')
           PY
+      - name: Compile app and native test bundles before booting
+        run: |
+          set -o pipefail
+          mkdir -p artifacts
+          xcodebuild build-for-testing -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native CODE_SIGNING_ALLOWED=NO | tee native-build.log
       - name: Boot selected simulator
+        timeout-minutes: 10
         run: |
           xcrun simctl boot "$SIMULATOR_UDID"
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b
@@ -50,13 +56,14 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts
-          xcodebuild test -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -parallel-testing-enabled NO -resultBundlePath artifacts/openMeal.xcresult CODE_SIGNING_ALLOWED=NO | tee native-tests.log
+          xcodebuild test-without-building -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native -parallel-testing-enabled NO -resultBundlePath artifacts/openMeal.xcresult CODE_SIGNING_ALLOWED=NO | tee native-tests.log
       - name: Simulator screenshot
         if: always()
         run: |
           mkdir -p artifacts
           xcrun simctl io "$SIMULATOR_UDID" screenshot artifacts/simulator.png || true
           cp native-tests.log artifacts/ 2>/dev/null || true
+          cp native-build.log artifacts/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

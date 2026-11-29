@@ -106,4 +106,25 @@ import OpenMealCore
         XCTAssertEqual(failing.state.settings.displayName, "Original")
         XCTAssertEqual(try AppStore(container: container).state.settings.displayName, "Original")
     }
+    func testNamedContainerDraftPersistsOnceWithoutRawDeductionOrConsumption() throws {
+        let container = try AppStore.container(inMemory: true)
+        let store = try AppStore(container: container)
+        try store.transaction { state in
+            state.ingredients = [.init(id: "food", name: "Synthetic food", nutrition: .init(calories: 100, protein: 20, carbohydrates: 0, fat: 2), source: "Synthetic test fixture")]
+            try InventoryEngine.purchase(state: &state, lot: .init(id: "lot", ingredientID: "food", originalQuantity: 1000, remainingQuantity: 1000, confidence: .exact), operationID: "purchase")
+            let line = RecipeIngredient(ingredientID: "food", quantity: 200)
+            try InventoryEngine.prepare(state: &state, batch: .init(id: "batch", name: "Prepared food", actualIngredients: [line], originalPortions: 2, remainingPortions: 2, preparedQuantity: 200, remainingQuantity: 200, nutrition: NutritionEngine.estimate([line], ingredients: state.ingredients)), operationID: "prepare")
+        }
+        let before = store.state
+        XCTAssertThrowsError(try store.transaction { try NativeContainerDraft.apply(state: &$0, batchID: "batch", containerID: "container", name: "Lunch box", amount: "12abc", byWeight: true, storage: "Freezer", operationID: "split") })
+        XCTAssertEqual(store.state, before)
+        for _ in 0..<2 { try store.transaction { try NativeContainerDraft.apply(state: &$0, batchID: "batch", containerID: "container", name: "Lunch box", amount: "75", byWeight: true, storage: "Freezer", operationID: "split") } }
+        let reloaded = try AppStore(container: container)
+        XCTAssertEqual(reloaded.state.batches.count, 2)
+        XCTAssertEqual(reloaded.state.lots.first?.remainingQuantity, 800)
+        XCTAssertTrue(reloaded.state.consumptions.isEmpty)
+        XCTAssertEqual(reloaded.state.batches.first(where: { $0.id == "container" })?.name, "Lunch box")
+        XCTAssertEqual(reloaded.state.batches.first(where: { $0.id == "container" })?.remainingQuantity, 75)
+        XCTAssertEqual(reloaded.state.batches.first(where: { $0.id == "batch" })?.remainingQuantity, 125)
+    }
 }

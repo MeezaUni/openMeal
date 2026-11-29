@@ -65,30 +65,42 @@ import OpenMealCore
             }
             guard samples.count == record.1.count else { skipped += 1; continue }
             if !samples.isEmpty { try await hk.save(samples) }
-            let currentIDs = Set(samples.map { $0.uuid })
-            let previousIDs = Set((previous?.sampleIDs.dropFirst().compactMap(UUID.init(uuidString:)) ?? []).filter { !currentIDs.contains($0) })
-            if !previousIDs.isEmpty {
-                for type in types {
-                    let source = HKQuery.predicateForObjects(from: HKSource.default())
-                    let objects = HKQuery.predicateForObjects(with: previousIDs)
-                    _ = try await hk.deleteObjects(of: type, predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [source, objects]))
+            let retainedTypes = Set(record.1.map { $0.0.rawValue })
+            // A retried save may be deduplicated by HealthKit, retaining a different UUID
+            // from this process's object. Delete omitted types by exact stable sync ID.
+            // Retained types are replaced only through the same sync ID and version.
+            let previousTypes = Self.fingerprintTypes(previous?.sampleIDs.first)
+            for type in types where !retainedTypes.contains(type.identifier) {
+                guard hk.authorizationStatus(for: type) == .sharingAuthorized else {
+                    if previousTypes.contains(type.identifier) { throw DomainError("A removed Health value could not be deleted because its write permission was revoked. Reauthorize it or manage that record in Health, then retry.") }
+                    continue
                 }
+                _ = try await hk.deleteObjects(of: type, predicate: Self.ownedSamplePredicate(recordID: id, typeID: type.identifier))
             }
             try app.transaction { state in state.healthSync.removeAll { $0.id == id }; state.healthSync.append(.init(id: id, revision: revision, sampleIDs: [fingerprint] + samples.map { $0.uuid.uuidString })) }
             updated += 1
         }
-        // Delete only samples created by this application, using its stored sample UUIDs.
+        // Whole-record deletion also survives deduplicated retry UUIDs.
         for old in app.state.healthSync where desired[old.id] == nil {
-            let ids = old.sampleIDs.dropFirst().compactMap(UUID.init(uuidString:))
-            if !ids.isEmpty {
-                for type in types {
-                    let source = HKQuery.predicateForObjects(from: HKSource.default())
-                    let objects = HKQuery.predicateForObjects(with: Set(ids))
-                    try await hk.deleteObjects(of: type, predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [source, objects]))
+            let previousTypes = Self.fingerprintTypes(old.sampleIDs.first)
+            for type in types {
+                guard hk.authorizationStatus(for: type) == .sharingAuthorized else {
+                    if previousTypes.contains(type.identifier) { throw DomainError("An owned Health record could not be removed because its write permission was revoked. Reauthorize it or manage the record in Health, then retry.") }
+                    continue
                 }
+                _ = try await hk.deleteObjects(of: type, predicate: Self.ownedSamplePredicate(recordID: old.id, typeID: type.identifier))
             }
             try app.transaction { $0.healthSync.removeAll { $0.id == old.id } }
         }
         return "Updated \(updated) records; \(unchanged) unchanged; \(skipped) skipped due to write permissions. Health may limit readable data."
+    }
+    private static func ownedSamplePredicate(recordID: String, typeID: String) -> NSPredicate {
+        let source = HKQuery.predicateForObjects(from: HKSource.default())
+        let sync = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: ["openmeal.\(recordID).\(typeID)"])
+        return NSCompoundPredicate(andPredicateWithSubpredicates: [source, sync])
+    }
+    private static func fingerprintTypes(_ fingerprint: String?) -> Set<String> {
+        guard let fingerprint, let data = Data(base64Encoded: fingerprint), let fields = try? CoreJSON.decoder().decode([String].self, from: data) else { return [] }
+        return Set(fields.compactMap { $0.hasPrefix("timestamp:") ? nil : $0.split(separator: ":", maxSplits: 1).first.map(String.init) })
     }
 }

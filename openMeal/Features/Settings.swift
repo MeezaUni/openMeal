@@ -52,7 +52,7 @@ struct SettingsView: View {
                 Button("Erase all app data…", role: .destructive) { eraseData = true }
                 Text("Erasing removes local records and photos. Samples already shared with Apple Health remain managed in Health.").font(.caption).foregroundStyle(.secondary)
             }
-        }.navigationTitle("Settings").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } } }
+        }.navigationTitle("Settings").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } } }.operationErrors()
             .task { await updatePermission() }
             .alert("Erase all local openMeal data?", isPresented: $eraseData) {
                 TextField("Type ERASE to confirm", text: $eraseConfirmation)

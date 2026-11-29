@@ -66,3 +66,9 @@ The demonstration backup/context fixtures include a prepared tandoori batch prod
 ## Prepared requirement linkage
 
 PreparedBatch has optional `requirementID` identifying the imported BatchRequirement fulfilled by actual preparation. It is accounting metadata, separate from user notes. One live batch may fulfill each requirement. Repeated preparation with a different operation ID is rejected; reversing preparation permits a new preparation. A later plan revision cannot remove or rewrite a requirement that already produced prepared stock. Existing backups without this optional property remain valid.
+
+Within each plan, nutrition target `date` values must be unique. At most one target may omit/null `date` as the default; a dated target can override that default. Different plans can use the same dates. Duplicate dates/defaults reject the entire import or restore instead of relying on array order.
+
+Body measurement v1 records support exactly `kind: "weight", unit: "kg"` and `kind: "waist", unit: "cm"`. Both values are case-sensitive, and `value` must be a positive decimal. Unsupported kinds, pounds or mismatched units reject backup restoration; they are never silently interpreted as kg/cm. Weekly context exports include these records only when their corresponding privacy option is enabled.
+
+Weekly context waste/spoilage and purchase lists contain active operations only: transactions whose operation receipt has no `reversedBy`. Undo keeps both the original ledger entry and its reversal in a full backup; neither changes historical audit data simply to filter an export.

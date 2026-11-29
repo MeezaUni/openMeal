@@ -62,7 +62,7 @@ struct DocumentsView: View {
                     Button("Cancel restoration", role: .cancel) { restoreState = nil; photoRestore = nil }
                 }
             }
-        }.navigationTitle("Import & export").toolbar { Button("Done") { dismiss() } }
+        }.navigationTitle("Import & export").toolbar { Button("Done") { dismiss() } }.operationErrors()
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
                 read(result) { url in let data = try boundedRead(url); let preview = try PlanImporter.preview(data: data, state: store.state); input = data; self.preview = preview }
             }

@@ -47,7 +47,7 @@ struct CookingView: View {
                             Text(current.text).font(.title2).fixedSize(horizontal: false, vertical: true)
                             if let temperature = current.temperatureC { Label("\(Format.number(temperature)) °C", systemImage: "thermometer.medium") }
                             if let seconds = current.timerSeconds { Button("Start \(seconds) second timer", systemImage: "timer") { store.commit { $0.timers.append(CookingTimer(title: "\(recipe.name) · Step \(step + 1)", duration: TimeInterval(seconds))) } } }
-                            HStack { Button("Previous") { step -= 1 }.disabled(step == 0); Spacer(); Button("Next") { step += 1 }.disabled(step == recipe.steps.count - 1) }.frame(minHeight: 44)
+                            HStack { Button("Previous") { step -= 1 }.disabled(step == 0).frame(minWidth: 44, minHeight: 44); Spacer(); Button("Next") { step += 1 }.disabled(step == recipe.steps.count - 1).frame(minWidth: 44, minHeight: 44) }.buttonStyle(.borderless)
                         }
                     }
                     TimerList()
@@ -56,7 +56,7 @@ struct CookingView: View {
                 }
             }.navigationTitle(recipe.name).toolbar { ToolbarItem(placement: .cancellationAction) { Button(prepared ? "Done" : "Close") { dismiss() } } }
                 .confirmationDialog("Deduct actual ingredients and save this preparation?", isPresented: $confirm, titleVisibility: .visible) { Button("Save preparation") { commitPreparation() }; Button("Cancel", role: .cancel) {} } message: { Text("Insufficient or unknown inventory requires reconciliation. No nutrition is logged until consumption.") }
-        }.onAppear {
+        }.operationErrors().onAppear {
             if actual.isEmpty {
                 let servings = requestedServings ?? mealID.flatMap { store.meal($0)?.servings } ?? recipe.servings
                 let scale = servings / recipe.servings
@@ -133,6 +133,7 @@ struct BatchDetail: View {
     @State private var defrostID = UUID().uuidString
     @State private var consuming = false
     @State private var wasting = false
+    @State private var creatingContainer = false
     var body: some View {
         if let batch = store.batch(id) {
             Form {
@@ -148,6 +149,7 @@ struct BatchDetail: View {
                 }
                 Section("Waste / shared food") { NumericField(title: byWeight ? "Quantity in \(batch.unit.rawValue)" : "Portions", text: $wasted); Button("Record waste / food given away", role: .destructive) { wasting = true }; Text("Food removed here does not count as consumed nutrition.").font(.caption).foregroundStyle(.secondary) }
                 Section("Storage") {
+                    Button("Separate into named container", systemImage: "shippingbox") { creatingContainer = true }.disabled(batch.remainingPortions <= 0 || batch.status != "available")
                     TextField("New storage location", text: $destination)
                     Button("Transfer") { if store.commit({ try InventoryEngine.transfer(state: &$0, lotID: nil, batchID: id, storage: destination, operationID: transferID) }) { destination = "" } }
                     Button("Mark defrosted") { store.commit { state in
@@ -156,6 +158,7 @@ struct BatchDetail: View {
                 }
                 Section("History") { ForEach(store.state.transactions.filter { $0.batchID == id }) { TransactionRow(transaction: $0) } }
             }.navigationTitle(batch.name)
+                .sheet(isPresented: $creatingContainer) { NativeContainerEditor(batchID: id) }
                 .confirmationDialog("Log consumption?", isPresented: $consuming, titleVisibility: .visible) { Button("Confirm consumption") {
                     if store.commit({ state in
                         if !selectedMeal.isEmpty, state.meals.first(where: { $0.id == selectedMeal })?.batchID != id { try InventoryEngine.assignBatch(state: &state, batchID: id, mealID: selectedMeal, operationID: consumeID + "-assign") }
@@ -167,5 +170,61 @@ struct BatchDetail: View {
                     if store.commit({ state in if byWeight { try InventoryEngine.waste(state: &state, batchID: id, lotID: nil, quantity: Format.decimal(wasted), unit: batch.unit, operationID: wasteID) } else { try InventoryEngine.wastePortions(state: &state, batchID: id, portions: Format.decimal(wasted), operationID: wasteID) } }) { wasteID = UUID().uuidString; wasted = "" }
                 } }
         }
+    }
+}
+
+enum NativeContainerDraft {
+    static func apply(state: inout StoreState, batchID: String, containerID: String, name: String, amount: String, byWeight: Bool, storage: String, operationID: String) throws {
+        let containerName = try Format.nonempty(name, field: "Container name")
+        let location = try Format.nonempty(storage, field: "Storage")
+        let quantity = try Format.decimal(amount)
+        if byWeight {
+            try InventoryEngine.splitBatchWeight(state: &state, batchID: batchID, containerID: containerID, name: containerName, quantity: quantity, storage: location, operationID: operationID)
+        } else {
+            try InventoryEngine.splitBatch(state: &state, batchID: batchID, containerID: containerID, name: containerName, portions: quantity, storage: location, operationID: operationID)
+        }
+    }
+}
+
+struct NativeContainerEditor: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let batchID: String
+    @State private var name = ""
+    @State private var amount = ""
+    @State private var storage = ""
+    @State private var byWeight = false
+    @State private var initialized = false
+    @State private var confirm = false
+    @State private var containerID = UUID().uuidString
+    @State private var operationID = UUID().uuidString
+    var body: some View {
+        SheetFrame(title: "Separate container", save: { confirm = true }) {
+            Form {
+                if let batch = store.batch(batchID) {
+                    Section("Available prepared food") {
+                        Text(batch.name).font(.headline)
+                        LabeledContent("Portions", value: Format.number(batch.remainingPortions))
+                        if let quantity = batch.remainingQuantity { LabeledContent("Quantity", value: "\(Format.number(quantity)) \(batch.unit.rawValue)") }
+                    }
+                    Section("New container") {
+                        TextField("Container name", text: $name)
+                        TextField("Storage location", text: $storage)
+                        if batch.preparedQuantity != nil { Toggle("Measure by weight", isOn: $byWeight) }
+                        NumericField(title: byWeight ? "Quantity (\(batch.unit.rawValue))" : "Portions", text: $amount)
+                        Text("The selected prepared food moves out of this batch. Log consumption separately when you eat it.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else { Text("This batch no longer exists. Close this form and choose an available batch.").foregroundStyle(.secondary) }
+            }
+        }.onAppear {
+            guard !initialized else { return }; initialized = true
+            if let batch = store.batch(batchID) { name = batch.name + " container"; storage = batch.storage }
+        }
+        .confirmationDialog("Move prepared food into this container?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Create container") {
+                if store.commit({ try NativeContainerDraft.apply(state: &$0, batchID: batchID, containerID: containerID, name: name, amount: amount, byWeight: byWeight, storage: storage, operationID: operationID) }) { dismiss() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("\(name) · \(amount) \(byWeight ? (store.batch(batchID)?.unit.rawValue ?? "") : "portions") · \(storage)") }
     }
 }

@@ -1080,7 +1080,8 @@
           "items": {
             "$ref": "#/$defs/NutritionTarget"
           },
-          "maxItems": 100000
+          "maxItems": 100000,
+          "$comment": "Target dates must be unique within each plan, including at most one omitted/null default date. Enforced by domain validation."
         },
         "archived": {
           "type": "boolean"
@@ -1640,7 +1641,10 @@
         },
         "kind": {
           "type": "string",
-          "maxLength": 100000
+          "enum": [
+            "weight",
+            "waist"
+          ]
         },
         "value": {
           "type": "number",
@@ -1649,7 +1653,10 @@
         },
         "unit": {
           "type": "string",
-          "maxLength": 100000
+          "enum": [
+            "kg",
+            "cm"
+          ]
         }
       },
       "required": [
@@ -1659,7 +1666,29 @@
         "value",
         "unit"
       ],
-      "additionalProperties": true
+      "additionalProperties": true,
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "weight"
+            },
+            "unit": {
+              "const": "kg"
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "waist"
+            },
+            "unit": {
+              "const": "cm"
+            }
+          }
+        }
+      ]
     },
     "WaterLog": {
       "type": "object",

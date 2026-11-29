@@ -2,7 +2,7 @@
 
 Branch: codex/native-foundation. Remote was empty. User has now authorized commit/push and CI fixes, including the opt-in demo fixtures in the existing public repository. Application not yet ready for personal use.
 
-## Phase 0 â€” inspection and architecture
+## Phase 0 — inspection and architecture
 
 Inspected openGym TabBar.jsx, index.css, Plan.jsx/sheets import flow and AGPL-3.0 license read-only. No code/assets copied. Found MeezaUni/Erhu-iOS (without-animated-art branch): ios.yml builds unsigned device application, ad-hoc embeds widget entitlements, packages IPA for external re-signing; this does not validate HealthKit capability. publish-beta.yml publishes artifacts, which openMeal will not do automatically. Windows has Git/GitHub CLI (authenticated), WSL Ubuntu26.04, Docker, Python3.14, Node24; no host Swift/Xcode. Swift6.2.4 Docker compiler is being pulled for domain tests. GitHub macOS26 runner documentation lists Xcode26.2 with simulator runtimes. Selected iOS18 floor and a pure Swift core with atomic SwiftData adapter. Contracts/design/accounting/test strategy established in docs. Phase0 supporting docs are being finalized during implementation.
 
@@ -12,15 +12,15 @@ No native build/simulator launch/device installation/HealthKit test has run. Git
 
 ## Current evidence and continuation
 
-All core source and native feature source, deterministic Xcode project, three CI workflows, seven schemas/eight examples and operational docs are present. Most recent actual stable Docker Swift6.2.4 run: **56/56 tests pass**, no failures/skips; Python8 example validations pass. Review defects were reproduced and corrected. No Apple build or device run has occurred yet. Root is preparing the authorized first push and will follow native CI to completion; do not stop at source generation.
+All core source and native feature source, deterministic Xcode project, three CI workflows, seven schemas/eight examples and operational docs are present. Most recent actual stable Docker Swift6.2.4 run: **68/68 tests pass**, no failures/skips; Python8 example validations pass. Review defects were reproduced and corrected. The first native CI app build failed its simulator architecture configuration; no successful app build or device run is claimed yet. Root is preparing the authorized first push and will follow native CI to completion; do not stop at source generation.
 
 | Phase | Implemented / files | Actual verification / remaining acceptance |
 |---|---|---|
 | 0 Inspection/architecture | Independent cloned repo; docs/architecture, models, decisions, design and test contracts; Erhu/openGym inspected read-only | Inspection and architecture complete. Initial signing constraints documented. |
-| 1 Native foundation/CI | openMeal/, openMeal.xcodeproj, scripts/generate_project.py, three workflows | Native syntax/project checks pass; Xcode build/launch/persistence/UI acceptance pending first authorized CI. |
+| 1 Native foundation/CI | openMeal/, openMeal.xcodeproj, scripts/generate_project.py, three workflows | Native syntax/project checks pass; Xcode build/launch/persistence/UI acceptance pending next native CI. |
 | 2 Pantry/accounting | Models, Measurements, InventoryEngine; Pantry native forms/photos/bulk reconciliation | Accounting27 core tests pass; SwiftData/UI/photo checks pending Apple runner. |
 | 3 Recipes/nutrition | Decimal conversion/nutrition engine, recipe snapshots, native recipe editor | Known/unknown/raw-cooked/scale tests pass; rich metadata editor gaps in KNOWN_LIMITATIONS. |
-| 4 Plans/JSON | PlanDocuments, seven schemas/eight fixtures, native preview/manual dated planning | Documents14 tests pass; all8 examples validate in schemas and Swift; native Files/preview UI pending. |
+| 4 Plans/JSON | PlanDocuments, seven schemas/eight fixtures, native preview/manual dated planning | Documents18, Container8 tests pass; all8 examples validate in schemas and Swift; native Files/preview UI pending. |
 | 5 Today/cooking | Native Today/details/cooking; timestamp timers, actual editing, separate preparation/consumption | Core/E2E tests pass; optional actual-input Apple test unrun; native foreground/background checks pending. |
 | 6 Batches/shopping | Partial/weighed food, unique requirement preparation, meal assignment, forecasts/purchases | BatchAssignment4 + accounting/E2E tests pass; named container/portion catalogue gap recorded. |
 | 7 Logs/statistics | External-food receipts, water/measurements, Charts/custom range/trends/averages source | Statistics core tests pass; native chart/rendering tests pending. |

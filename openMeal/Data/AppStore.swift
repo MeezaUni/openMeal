@@ -17,7 +17,7 @@ import OpenMealCore
     private let saveContext: (ModelContext) throws -> Void
     private var snapshot: Snapshot?
     static func container(inMemory: Bool = false) throws -> ModelContainer {
-        try ModelContainer(for: Snapshot.self, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
+        try ModelContainer(for: Snapshot.self, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none))
     }
     init(container: ModelContainer, saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }) throws {
         context = ModelContext(container)
@@ -50,6 +50,7 @@ import OpenMealCore
             throw error
         }
         state = staged
+        error = nil
     }
     func restore(_ replacement: StoreState) throws { try transaction { $0 = replacement } }
     func ingredient(_ id: String) -> IngredientDefinition? { state.ingredients.first { $0.id == id } }

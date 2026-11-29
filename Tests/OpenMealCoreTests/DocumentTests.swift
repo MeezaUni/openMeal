@@ -146,3 +146,58 @@ extension DocumentTests {
   XCTAssertEqual(restored.consumptions[0].ingredientsSnapshot[0].unit,.ml)
  }
 }
+
+extension DocumentTests {
+ func testContextExcludesUndoneWasteAndPreservesBackupLedger() throws {
+  var s=StoreState(); s.ingredients=[.init(id:"a",name:"A")]
+  try InventoryEngine.purchase(state:&s,lot:.init(id:"lot",ingredientID:"a",originalQuantity:200,remainingQuantity:200,confidence:.exact),operationID:"buy")
+  try InventoryEngine.waste(state:&s,batchID:nil,lotID:"lot",quantity:20,unit:.g,operationID:"undone-waste")
+  try InventoryEngine.reverse(state:&s,operationID:"undone-waste",reversalID:"undo-waste")
+  try InventoryEngine.waste(state:&s,batchID:nil,lotID:"lot",quantity:10,unit:.g,operationID:"active-waste")
+  let exported=try DocumentExporter.weeklyContext(state:s,from:"2026-01-01",through:"2026-12-31",privacy:.init())
+  let context=try XCTUnwrap(CoreJSON.decoder().decode(DocumentEnvelope.self,from:exported).payload.context)
+  XCTAssertEqual(context.waste.map(\.operationID),["active-waste"])
+  let restored=try DocumentExporter.restore(data:DocumentExporter.backup(state:s))
+  XCTAssertTrue(restored.transactions.contains{$0.operationID == "undone-waste"})
+  XCTAssertTrue(restored.transactions.contains{$0.operationID == "undo-waste"})
+  XCTAssertEqual(restored.lots[0].remainingQuantity,190)
+ }
+ func testContextExcludesUndonePurchaseAndPreservesBackupLedger() throws {
+  var s=StoreState(); s.ingredients=[.init(id:"a",name:"A")]
+  try InventoryEngine.purchase(state:&s,lot:.init(id:"undone-lot",ingredientID:"a",originalQuantity:100,remainingQuantity:100,confidence:.exact,purchaseDate:"2026-11-29",price:30),operationID:"undone-buy")
+  try InventoryEngine.reverse(state:&s,operationID:"undone-buy",reversalID:"undo-buy")
+  try InventoryEngine.purchase(state:&s,lot:.init(id:"active-lot",ingredientID:"a",originalQuantity:100,remainingQuantity:100,confidence:.exact,purchaseDate:"2026-11-29",price:20),operationID:"active-buy")
+  let exported=try DocumentExporter.weeklyContext(state:s,from:"2026-01-01",through:"2026-12-31",privacy:.init(includeExpenses:true))
+  let context=try XCTUnwrap(CoreJSON.decoder().decode(DocumentEnvelope.self,from:exported).payload.context)
+  XCTAssertEqual(context.purchases.map(\.operationID),["active-buy"])
+  XCTAssertEqual(context.grocerySpending,20)
+  let restored=try DocumentExporter.restore(data:DocumentExporter.backup(state:s))
+  XCTAssertTrue(restored.transactions.contains{$0.operationID == "undone-buy"})
+  XCTAssertTrue(restored.transactions.contains{$0.operationID == "undo-buy"})
+ }
+ func testPlanTargetsRequireUniqueDatesAndOneDefaultPerPlan() throws {
+  var s=StoreState()
+  var plan=MealPlan(id:"p",name:"Week",startDate:"2026-12-01",endDate:"2026-12-07",targets:[.init(date:"2026-12-01",values:.init(calories:2000)),.init(date:"2026-12-01",values:.init(calories:1800))])
+  s.plans=[plan]
+  XCTAssertThrowsError(try PlanImporter.validateState(s))
+  plan.targets=[.init(values:.init(calories:2000)),.init(values:.init(calories:1800))];s.plans=[plan]
+  XCTAssertThrowsError(try PlanImporter.validateState(s))
+  plan.targets=[.init(values:.init(calories:2000)),.init(date:"2026-12-01",values:.init(calories:1800))];s.plans=[plan]
+  XCTAssertNoThrow(try PlanImporter.validateState(s))
+  var second=plan;second.id="p2";s.plans.append(second)
+  XCTAssertNoThrow(try PlanImporter.validateState(s))
+ }
+}
+
+extension DocumentTests {
+ func testMeasurementsRejectUnsupportedKindUnitPairsBeforeRestore() throws {
+  for (kind,unit) in [("weight","lb"),("weight","cm"),("waist","kg"),("neck","cm"),("Weight","kg")] {
+   var s=StoreState();s.measurements=[.init(id:"m",date:"2026-12-01",kind:kind,value:80,unit:unit)]
+   let data=try CoreJSON.encoder().encode(DocumentEnvelope(documentType:.backup,documentID:"invalid-measurement",payload:.init(state:s)))
+   XCTAssertThrowsError(try DocumentExporter.restore(data:data),"Unsupported pair \(kind)/\(unit)")
+  }
+  var valid=StoreState();valid.measurements=[.init(id:"weight",date:"2026-12-01",kind:"weight",value:80,unit:"kg"),.init(id:"waist",date:"2026-12-01",kind:"waist",value:90,unit:"cm")]
+  let restored=try DocumentExporter.restore(data:DocumentExporter.backup(state:valid))
+  XCTAssertEqual(restored.measurements,valid.measurements)
+ }
+}

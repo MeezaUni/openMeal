@@ -130,3 +130,5 @@ The following is a complete minimal valid example. You can copy its exact struct
   }
 }
 ```
+
+Use at most one nutrition target for each date within a plan, and at most one omitted/null date as its default target. Duplicate dates/defaults are rejected. When reading optional body measurements in context, v1 supports exact `weight`/`kg` and `waist`/`cm` kind/unit pairs; never reinterpret pounds or an unknown kind as one of those measurements. Context waste and purchases exclude undone operations; full backups retain the reversal audit trail.

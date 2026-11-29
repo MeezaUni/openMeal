@@ -2,6 +2,51 @@ import Foundation
 
 /// All mutations stage a value copy, validate it, then publish it once.
 public enum InventoryEngine {
+    /// Moves prepared portions into a separately named container without using raw stock.
+    public static func splitBatch(state: inout StoreState, batchID: String, containerID: String, name: String, portions: Decimal, storage: String, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("splitBatch", [batchID, containerID, name, portions.description, storage])) { next in
+            try splitPrepared(&next, batchID: batchID, containerID: containerID, name: name, portions: portions, quantity: nil, storage: storage, operationID: operationID)
+        }
+    }
+    /// `quantity` uses the parent's recorded yield unit; no mass/count conversion is inferred.
+    public static func splitBatchWeight(state: inout StoreState, batchID: String, containerID: String, name: String, quantity: Decimal, storage: String, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("splitBatchWeight", [batchID, containerID, name, quantity.description, storage])) { next in
+            try DecimalRules.positive(quantity, "Container quantity")
+            guard let parent = next.batches.first(where: { $0.id == batchID }), let original = parent.preparedQuantity else { throw DomainError("Record the prepared yield before splitting by weight") }
+            try splitPrepared(&next, batchID: batchID, containerID: containerID, name: name, portions: quantity * parent.originalPortions / original, quantity: quantity, storage: storage, operationID: operationID)
+        }
+    }
+    private static func splitPrepared(_ state: inout StoreState, batchID: String, containerID: String, name: String, portions requestedPortions: Decimal, quantity: Decimal?, storage: String, operationID: String) throws {
+        try DecimalRules.positive(requestedPortions, "Container portions")
+        guard !containerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !storage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("Container ID, name and storage are required") }
+        guard !state.batches.contains(where: { $0.id == containerID }), !state.receipts.contains(where: { $0.undo?.batchesAfter.contains(where: { $0.id == containerID }) == true }) else { throw DomainError("Container ID already has prepared food history") }
+        guard let index = state.batches.firstIndex(where: { $0.id == batchID }) else { throw DomainError("Unknown prepared batch") }
+        let parent = state.batches[index]
+        let portions = quantity != nil && quantity == parent.remainingQuantity ? parent.remainingPortions : requestedPortions
+        guard parent.status == "available", portions > 0, portions <= parent.remainingPortions else { throw DomainError("Not enough prepared portions for this container") }
+        let movedQuantity = quantity ?? (portions == parent.remainingPortions ? parent.remainingQuantity : parent.preparedQuantity.map { $0 * portions / parent.originalPortions })
+        if let movedQuantity {
+            try DecimalRules.positive(movedQuantity, "Container yield")
+            guard let available = parent.remainingQuantity, movedQuantity <= available else { throw DomainError("Container quantity exceeds remaining prepared yield") }
+        }
+        state.batches[index].remainingPortions -= portions
+        if let movedQuantity, let remaining = parent.remainingQuantity { state.batches[index].remainingQuantity = remaining - movedQuantity }
+        if state.batches[index].remainingPortions == 0 { state.batches[index].status = "transferred"; if parent.remainingQuantity != nil { state.batches[index].remainingQuantity = 0 } }
+        // Keep the parent's original snapshot intact. The child carries only its
+        // transferred share, using measured yield directly when it was supplied.
+        let numerator = quantity ?? portions, denominator = quantity == nil ? parent.originalPortions : parent.preparedQuantity!
+        var child = parent
+        child.id = containerID; child.name = name.trimmingCharacters(in: .whitespacesAndNewlines); child.storage = storage.trimmingCharacters(in: .whitespacesAndNewlines)
+        child.originalPortions = portions; child.remainingPortions = portions; child.preparedQuantity = movedQuantity; child.remainingQuantity = movedQuantity
+        child.actualIngredients = parent.actualIngredients.map { line in var result = line; if numerator != denominator { result.quantity = line.quantity * numerator / denominator }; return result }
+        child.nutrition = numerator == denominator ? parent.nutrition : NutritionEngine.scale(parent.nutrition, numerator: numerator, denominator: denominator)
+        child.status = "available"; child.mealID = nil; child.requirementID = nil
+        state.batches.append(child)
+        let moved = movedQuantity ?? portions, unit = movedQuantity == nil ? MeasureUnit.count : parent.unit
+        let reason = "Split prepared food from \(batchID) into \(containerID)"
+        state.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: batchID, quantity: -moved, unit: unit, reason: reason))
+        state.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: containerID, quantity: moved, unit: unit, reason: reason))
+    }
     /// Explicitly attach already-prepared stock to a dated meal. This is an allocation link,
     /// not preparation or consumption; the batch can serve several meals.
     public static func assignBatch(state: inout StoreState, batchID: String, mealID: String, operationID: String) throws {
@@ -208,8 +253,9 @@ public enum InventoryEngine {
             // Weighed intake scales directly by its yield, avoiding a repeating
             // portion ratio as an intermediate nutrition calculation.
             let numerator = quantity ?? portions, denominator = quantity == nil ? before.originalPortions : before.preparedQuantity!
-            let scaled = before.actualIngredients.map { line in var result = line; result.quantity = line.quantity * numerator / denominator; return result }
-            state.consumptions.append(.init(operationID: operationID, name: before.name, mealID: mealID, batchID: batchID, portions: portions, quantity: actualQuantity, unit: actualQuantity == nil ? nil : before.unit, nutrition: NutritionEngine.scale(before.nutrition, numerator: numerator, denominator: denominator), ingredientsSnapshot: scaled))
+            let scaled = before.actualIngredients.map { line in var result = line; if numerator != denominator { result.quantity = line.quantity * numerator / denominator }; return result }
+            let nutrition = numerator == denominator ? before.nutrition : NutritionEngine.scale(before.nutrition, numerator: numerator, denominator: denominator)
+            state.consumptions.append(.init(operationID: operationID, name: before.name, mealID: mealID, batchID: batchID, portions: portions, quantity: actualQuantity, unit: actualQuantity == nil ? nil : before.unit, nutrition: nutrition, ingredientsSnapshot: scaled))
             if let mealID {
                 guard let mealIndex = state.meals.firstIndex(where: { $0.id == mealID }), state.meals[mealIndex].batchID == batchID else { throw DomainError("Meal must be linked to this prepared batch") }
                 let consumed = state.consumptions.filter { $0.mealID == mealID && !$0.reversed }.reduce(Decimal.zero) { $0 + $1.portions }
@@ -281,9 +327,14 @@ public enum InventoryEngine {
             switch row.kind {
             case .purchase: guard row.quantity >= 0 else { throw DomainError("Purchase quantity cannot be negative") }
             case .preparation, .consumption, .waste, .spoilage: guard row.quantity < 0 else { throw DomainError("Usage ledger quantity must be negative") }
-            case .transfer: guard row.quantity == 0 else { throw DomainError("Storage transfer cannot change quantity") }
+            case .transfer: break // Nonzero container transfers must form a balanced pair below.
             case .adjustment, .reversal: break
             }
+        }
+        let containerTransfers = Set(state.transactions.filter { $0.kind == .transfer && $0.quantity != 0 }.map(\.operationID))
+        for operationID in containerTransfers {
+            let rows = state.transactions.filter { $0.operationID == operationID }
+            guard rows.count == 2, rows.allSatisfy({ $0.kind == .transfer && $0.lotID == nil && $0.batchID != nil && $0.quantity != 0 }), rows[0].batchID != rows[1].batchID, rows[0].unit == rows[1].unit, rows[0].quantity == -rows[1].quantity else { throw DomainError("Prepared container transfers require a balanced pair of ledger rows") }
         }
         for log in state.consumptions {
             try DecimalRules.positive(log.portions, "Consumed portions"); try DecimalRules.nutrition(log.nutrition.values)
