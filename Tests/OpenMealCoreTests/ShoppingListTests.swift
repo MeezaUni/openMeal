@@ -17,6 +17,11 @@ final class ShoppingListTests: XCTestCase {
         s.recipes[0].ingredients[0].quantity = 6
         try ShoppingListPlanner.apply(state: &s, preview: ShoppingListPlanner.preview(state: s, now: now))
         XCTAssertEqual(s.shopping[0].quantity, 6); XCTAssertTrue(s.lots.isEmpty); XCTAssertTrue(s.transactions.isEmpty)
+        s.shopping = []; s.ingredients[0].servingWeightGrams = nil; s.ingredients[0].densityGramsPerML = 3
+        s.ingredients[0].conversions = ["ml:count": 3]; s.ingredients[0].shoppingPreference?.packageQuantity = 1
+        s.recipes[0].ingredients[0].quantity = 1
+        let bridged = try ShoppingListPlanner.preview(state: s, now: now)
+        XCTAssertEqual(bridged.needs[0].suggestedPurchase, 1); XCTAssertEqual(bridged.needs[0].estimatedPrice, 80)
     }
     func testStapleReserveAndPackageSuggestionsIncludeUnscheduledIngredients() throws {
         var s = try fixture()

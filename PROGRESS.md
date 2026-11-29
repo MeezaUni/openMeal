@@ -65,3 +65,8 @@ Run46314468306 completes collection within the20-minute budget. All90 macOS core
 
 
 Independent read-only review confirms an important conversion-boundary defect: a360g package at60g/piece becomes5.999… count when conversion multiplies by a pre-rounded1/60 reciprocal, so a6-count shortage suggests two packages/160INR instead of one/80INR. Two new regressions fail with7 assertions before the fix. UnitConverter reverse edges now divide the amount by the original factor. All92 local tests pass (Accounting34, Shopping7; other suites unchanged), including exact360g/0.36kg→6 count,9tsp→3tbsp, one-package price80 and a genuine quantity just above6 that still needs two packages. All11 JSON files validate. No historical snapshots/schema changes. Precision fix awaits reviewer confirmation, push and final native/device rebuild.
+
+
+Run46316235135 at1953c0c is fully green:90 macOS core tests and19 native cases pass (13 integration +6 UI); xcodebuild reports TEST EXECUTE SUCCEEDED, and all collection/upload steps finish. The target-aware cooking reveal and shopping controls both pass.
+
+The initial reverse-division precision fix also needed to preserve factors across combined explicit bridges: with3g/ml and3 pieces/ml,1g must become exactly1 piece. Dividing an intermediate value then multiplying still leaves0.999… and doubles the price. Three new assertions fail before the path fix. UnitConverter now carries numerator/denominator through the chosen path and divides once at its destination. All92 local tests and11 JSON documents pass; explicit conversions, graph traversal and saved historical snapshots are preserved. The full precision fix is undergoing focused independent review before its final push/native/device builds.

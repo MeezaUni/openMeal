@@ -23,14 +23,22 @@ public enum UnitConverter {
                 try bridge(a, b, ingredient.conversions[key]!)
             }
         }
-        var queue: [(MeasureUnit, Decimal)] = [(from, amount)], visited: Set<MeasureUnit> = [from]
+        // Retain a ratio through the path so a reverse bridge followed by a
+        // forward bridge (1g / 3g-per-ml * 3 pieces-per-ml) stays exactly one.
+        var queue: [(MeasureUnit, Decimal, Decimal)] = [(from, amount, 1)], visited: Set<MeasureUnit> = [from]
         while !queue.isEmpty {
-            let (unit, value) = queue.removeFirst()
+            let (unit, numerator, denominator) = queue.removeFirst()
             for (next, factor, divide) in edges[unit, default: []] where !visited.contains(next) {
-                let converted = divide ? value / factor : value * factor
-                try DecimalRules.nonnegative(converted, "Converted quantity")
-                if next == to { return converted }
-                visited.insert(next); queue.append((next, converted))
+                let nextNumerator = divide ? numerator : numerator * factor
+                let nextDenominator = divide ? denominator * factor : denominator
+                try DecimalRules.nonnegative(nextNumerator, "Conversion numerator")
+                try DecimalRules.positive(nextDenominator, "Conversion denominator")
+                if next == to {
+                    let converted = nextNumerator / nextDenominator
+                    try DecimalRules.nonnegative(converted, "Converted quantity")
+                    return converted
+                }
+                visited.insert(next); queue.append((next, nextNumerator, nextDenominator))
             }
         }
         throw DomainError("An ingredient-specific conversion is required for \(from.rawValue) to \(to.rawValue)")

@@ -26,3 +26,6 @@ After consumption, target-aware scrolling toward the top reveals the virtualized
 
 
 Conversion/package boundaries test360g and0.36kg at60g per piece → exactly6 count, and9tsp → exactly3tbsp. A scheduled6-count shortage with a360g/80INR package must suggest6 count/80INR; a real quantity just above6 must suggest12 count/160INR. Reverse conversion divides by the recorded factor rather than multiplying by a pre-rounded reciprocal. No epsilon hides real shortages, and historical saved nutrition is not recomputed.
+
+
+An explicit chained bridge (3g/ml,3 pieces/ml) also checks1g → exactly1 piece and one package/80INR. Conversion carries numerator/denominator factors through the selected path and divides only at the destination, preventing intermediate reciprocal residue. The regression fails3 assertions before this extension and passes afterward. Full local suite:92 tests.

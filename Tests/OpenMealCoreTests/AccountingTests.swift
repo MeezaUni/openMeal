@@ -7,6 +7,8 @@ final class AccountingTests: XCTestCase {
         XCTAssertEqual(try UnitConverter.convert(360, from: .g, to: .count, ingredient: ingredient), 6)
         XCTAssertEqual(try UnitConverter.convert(Decimal(string: "0.36")!, from: .kg, to: .count, ingredient: ingredient), 6)
         XCTAssertEqual(try UnitConverter.convert(9, from: .tsp, to: .tbsp), 3)
+        let bridged = IngredientDefinition(id: "pieces", name: "Pieces", defaultUnit: .count, densityGramsPerML: 3, conversions: ["ml:count": 3])
+        XCTAssertEqual(try UnitConverter.convert(1, from: .g, to: .count, ingredient: bridged), 1)
     }
     func testOpeningStockPreservesUnknownsWithoutInventingPurchases() throws {
         var s = StoreState(); s.ingredients = [.init(id: "food", name: "Food")]
