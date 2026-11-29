@@ -17,3 +17,6 @@ Fresh aggregate → ingredients → dated plan import/shortage preview → purch
 Report exact environment, commands, executed/pass/fail/skip counts, CI URLs/artifact names if a run exists, and device-only checks not performed. Pending CI is not a success. A built app or unsigned IPA is not an installation test.
 
 UI execution is bounded through xcodebuild timeouts. The longer cooking flow allows240 seconds, including the initial cold simulator launch; other flows default to180 seconds. Apple documents per-test [executionTimeAllowance](https://developer.apple.com/documentation/xctest/xctestcase/executiontimeallowance) and its interaction with test-plan/CLI limits. This is a hang guard, not a performance claim. The scroll helper dismisses an open keyboard using the app's visible Done typing action before dragging content; it never swipes blindly over the numeric keyboard.
+
+
+Run46312327661 executes all13 integration and6 UI tests successfully, but its15-minute step expires during xcodebuild result finalization. The log shows about4m34s before integration tests start and9m24s of UI execution on that runner. The step now allows20 minutes for startup/execution/finalization, while individual test limits remain180 seconds (cooking240) and the job remains capped at40 minutes. This changes CI collection time, not test assertions or application behavior.

@@ -11,7 +11,7 @@ The native app builds and launches, and the last completed simulator run passes 
 | Project generation / native syntax / whitespace |Pass|79 deterministic project objects; syntax parsing does not establish SDK type checking|
 | Xcode26.2 native app + tests |17 executed,17 passed,0 failed,0 skipped|1bb03e9; [native46302645805](https://github.com/MeezaUni/openMeal/actions/runs/46302645805)|
 | Expanded Apple suite |19 executed;18 pass,1 UI case fails (2 assertions),0 skipped|e6beb18; [native46304174691](https://github.com/MeezaUni/openMeal/actions/runs/46304174691)|
-| Release device archive + optional HealthKit compile |Pass|e6beb18; [46304174982](https://github.com/MeezaUni/openMeal/actions/runs/46304174982)|
+| Release device archive + optional HealthKit compile |Pass|10bc473; [46312327673](https://github.com/MeezaUni/openMeal/actions/runs/46312327673)|
 | Signing, installation, physical HealthKit/notifications/camera |Not run|Requires suitable Apple provisioning and a physical iPhone|
 
 The official Linux image is swift:6.2.4-noble, digest sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f. Core suites:Accounting33, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping6. macOS CI independently reruns the same package before building Apple targets. No runtime third-party dependency is introduced by test tools.
@@ -38,8 +38,14 @@ Actual light/dark Today, Settings, large-text and error screenshots and cooking 
 
 ## Device packaging and remaining gates
 
-The manual unsigned workflow archives Release for arm64/iPhoneOS, separately compiles the optional HealthKit code without running or packaging it, and produces openMeal-UNSIGNED-NONINSTALLABLE.ipa. That package requires suitable signing before installation. Downloaded e6beb18 artifact:1,130,685 bytes, bundle app.openmeal.personal, version0.1.0(1), minimum iOS18.0, arm64/iPhoneOS. ZIP and Mach-O inspection finds no provisioning profile, signature resources or LC_CODE_SIGNATURE command. SHA256:`1203af788a8b14bbf1d29ddd9fa72aa7073429ca6044f04d0bdc09bd667b0a81`. Local path:`build/unsigned-e6beb18/openMeal-UNSIGNED-NONINSTALLABLE.ipa`. Artifact retention is7 days. These packaging checks do not establish installability.
+The manual unsigned workflow archives Release for arm64/iPhoneOS, separately compiles the optional HealthKit code without running or packaging it, and produces openMeal-UNSIGNED-NONINSTALLABLE.ipa. That package requires suitable signing before installation. Downloaded10bc473 artifact:1,130,685 bytes, bundle app.openmeal.personal, version0.1.0(1), minimum iOS18.0, arm64/iPhoneOS. ZIP and Mach-O inspection finds no provisioning profile, signature resources or LC_CODE_SIGNATURE command. SHA256:`be6b6525994d71b519c67101f29e6e591bd8c9a1bfb9ec3b87ae5fed45da60cb`. Local path:`build/unsigned-10bc473/openMeal-UNSIGNED-NONINSTALLABLE.ipa`. Artifact retention is7 days. These packaging checks do not establish installability.
 
 Files picker/import/export/restore UI, permission denial, background timers/notification delivery, camera, VoiceOver/Reduce Motion, larger-data performance and the complete native/device acceptance scenario remain unverified. See KNOWN_LIMITATIONS.md for the exact scope boundaries. No release or deployment was published, signing secrets were not configured, and the signed workflow was not dispatched.
 
 The user explicitly authorized committing/pushing codex/native-foundation and routine CI fixes, including opt-in pantry/exam fixtures. Public examples contain synthetic opt-in data with unknown nutrition where no label is supplied; they are never seeded into the production database.
+
+
+The grounded shopping-switch test fix is running in [46312327661](https://github.com/MeezaUni/openMeal/actions/runs/46312327661), source10bc473. Its new unsigned archive46312327673 passes and has been downloaded/inspected. The switch fix changes UI-test interaction only; application/core source is unchanged from e6beb18. Pending simulator tests are not counted as passing.
+
+
+Run46312327661 logs all19 native cases passing,0 failed (13 integration +6 UI), including the corrected nested-switch action and exact shopping quantities. The workflow itself fails: its15-minute step times out after XCTest passes, during result finalization. Startup consumes4m34s and the6 UI cases take9m24s. The step is now bounded at20 minutes; per-test limits/assertions are unchanged. A successful workflow rerun is still required; this timed-out run is not described as green CI.

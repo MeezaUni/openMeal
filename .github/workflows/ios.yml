@@ -54,7 +54,8 @@ jobs:
           xcrun simctl boot "$SIMULATOR_UDID"
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b
       - name: Build, SwiftData integration and UI tests
-        timeout-minutes: 15
+        # Cold simulator startup and xcresult finalization are outside each test's allowance.
+        timeout-minutes: 20
         run: |
           set -o pipefail
           mkdir -p artifacts

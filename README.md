@@ -23,7 +23,7 @@ The image used during development is `swift:6.2.4-noble`, digest `sha256:5766984
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [design system](docs/DESIGN_SYSTEM.md), [decisions](docs/DECISIONS.md).
+- [Project summary](docs/PROJECT_SUMMARY.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [design system](docs/DESIGN_SYSTEM.md), [decisions](docs/DECISIONS.md).
 - [JSON contract](docs/JSON_SCHEMA.md), [ChatGPT handoff](docs/CHATGPT_HANDOFF.md), machine-readable [schemas](schemas/) and opt-in [examples](examples/).
 - [User guide](docs/USER_GUIDE.md), [build/signing](docs/BUILD_AND_SIGNING.md), [installation](docs/INSTALLATION_GUIDE.md).
 - [Security](docs/SECURITY.md), [testing strategy](docs/TESTING_STRATEGY.md), [validation evidence](docs/VALIDATION_REPORT.md), [known limitations](docs/KNOWN_LIMITATIONS.md).
