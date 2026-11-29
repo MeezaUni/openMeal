@@ -124,6 +124,7 @@ struct BatchDetail: View {
     let id: String
     @State private var amount = ""
     @State private var wasted = ""
+    @State private var spoiled = false
     @State private var destination = ""
     @State private var byWeight = false
     @State private var consumeID = UUID().uuidString
@@ -138,6 +139,10 @@ struct BatchDetail: View {
         if let batch = store.batch(id) {
             Form {
                 Section("Remaining") { LabeledContent("Portions", value: Format.number(batch.remainingPortions)); if let weight = batch.remainingQuantity { LabeledContent("Weight", value: "\(Format.number(weight)) \(batch.unit.rawValue)") }; LabeledContent("Storage", value: batch.storage); LabeledContent("Use by", value: batch.useByDate ?? "Not set"); NutritionSummary(nutrition: batch.nutrition); Text("Nutrition above describes the original complete batch.").font(.caption) }
+                Section("Actual ingredients used") {
+                    ForEach(batch.actualIngredients) { line in LabeledContent(store.ingredient(line.ingredientID)?.name ?? line.ingredientID, value: "\(Format.number(line.quantity)) \(line.unit.rawValue) · \(line.basis.rawValue)") }
+                    if let recipe = batch.recipeSnapshot { NavigationLink("Recipe saved with this batch") { RecipeDetail(id: recipe.id, snapshot: recipe) } }
+                }
                 Section("Log consumption") {
                     if batch.preparedQuantity != nil { Toggle("Measure by weight", isOn: $byWeight) }
                     Picker("Destination meal", selection: $selectedMeal) {
@@ -147,7 +152,7 @@ struct BatchDetail: View {
                     NumericField(title: byWeight ? "Consumed \(batch.unit.rawValue)" : "Consumed portions", text: $amount)
                     Button("Log consumed food", systemImage: "fork.knife") { consuming = true }.disabled(batch.remainingPortions <= 0)
                 }
-                Section("Waste / shared food") { NumericField(title: byWeight ? "Quantity in \(batch.unit.rawValue)" : "Portions", text: $wasted); Button("Record waste / food given away", role: .destructive) { wasting = true }; Text("Food removed here does not count as consumed nutrition.").font(.caption).foregroundStyle(.secondary) }
+                Section("Waste / shared food") { NumericField(title: byWeight ? "Quantity in \(batch.unit.rawValue)" : "Portions", text: $wasted); Toggle("Spoiled food", isOn: $spoiled); Button(spoiled ? "Record spoilage" : "Record waste / food given away", role: .destructive) { wasting = true }; Text("Food removed here does not count as consumed nutrition.").font(.caption).foregroundStyle(.secondary) }
                 Section("Storage") {
                     Button("Separate into named container", systemImage: "shippingbox") { creatingContainer = true }.disabled(batch.remainingPortions <= 0 || batch.status != "available")
                     TextField("New storage location", text: $destination)
@@ -166,9 +171,10 @@ struct BatchDetail: View {
                 } }
                 .onAppear { if let mealID = batch.mealID, store.meal(mealID)?.status != .consumed { selectedMeal = mealID } }
                 .onChange(of: destination) { _, _ in transferID = UUID().uuidString }
+                .onChange(of: spoiled) { _, _ in wasteID = UUID().uuidString }
                 .onChange(of: batch.storage) { _, location in if location != "Refrigerator" { defrostID = UUID().uuidString } }
                 .confirmationDialog("Remove food without logging nutrition?", isPresented: $wasting, titleVisibility: .visible) { Button("Confirm removal", role: .destructive) {
-                    if store.commit({ state in if byWeight { try InventoryEngine.waste(state: &state, batchID: id, lotID: nil, quantity: Format.decimal(wasted), unit: batch.unit, operationID: wasteID) } else { try InventoryEngine.wastePortions(state: &state, batchID: id, portions: Format.decimal(wasted), operationID: wasteID) } }) { wasteID = UUID().uuidString; wasted = "" }
+                    if store.commit({ state in if byWeight { try InventoryEngine.waste(state: &state, batchID: id, lotID: nil, quantity: Format.decimal(wasted), unit: batch.unit, operationID: wasteID, isSpoilage: spoiled) } else { try InventoryEngine.wastePortions(state: &state, batchID: id, portions: Format.decimal(wasted), operationID: wasteID, isSpoilage: spoiled) } }) { wasteID = UUID().uuidString; wasted = "" }
                 } }
         }
     }

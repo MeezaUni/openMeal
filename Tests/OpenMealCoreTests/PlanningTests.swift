@@ -2,6 +2,23 @@ import XCTest
 @testable import OpenMealCore
 
 final class PlanningTests: XCTestCase {
+    func testArchivedPlansDoNotScheduleMealsOrTasksButStandaloneTasksAndTimersRemain() throws {
+        var state=StoreState()
+        state.plans=[.init(id:"archived",name:"Old plan",startDate:"2026-12-01",endDate:"2026-12-07",archived:true)]
+        state.settings.activePlanID="archived";state.settings.reminderCategories=["meal","prepare","timer"]
+        state.meals=[.init(id:"old-meal",planID:"archived",recipeID:"r",name:"Old meal",date:"2026-12-01",time:"12:00")]
+        state.tasks=[.init(id:"old-task",planID:"archived",title:"Old task",date:"2026-12-01",time:"11:00"),.init(id:"standalone",title:"Independent preparation",date:"2026-12-01",time:"11:00")]
+        let now=try DateRules.instant(date:"2026-12-01",time:"08:00",timeZone:state.settings.timeZone)
+        state.timers=[.init(id:"live-timer",title:"Cooking timer",duration:600,now:now)]
+        for active: String? in ["archived",nil] {
+            state.settings.activePlanID=active
+            let reminders=try ReminderPlanner.schedule(state:state,now:now)
+            XCTAssertFalse(reminders.contains{$0.id == "openmeal.meal.old-meal"})
+            XCTAssertFalse(reminders.contains{$0.id == "openmeal.task.old-task"})
+            XCTAssertTrue(reminders.contains{$0.id == "openmeal.task.standalone"})
+            XCTAssertTrue(reminders.contains{$0.id == "openmeal.timer.live-timer"})
+        }
+    }
     func testJSONTimestampsPreserveSubsecondHistoryExactly() throws {
         struct Timestamp: Codable, Equatable { let date: Date }
         for offset in [817_833_600.1234567,817_833_600.9876543,-978_307_200.25] {

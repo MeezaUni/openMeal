@@ -41,7 +41,7 @@ struct DocumentsView: View {
                     ForEach(preview.errors, id: \.self) { Text($0).foregroundStyle(.red) }
                     ForEach(preview.historicalImpact, id: \.self) { Text($0).font(.footnote) }
                     ForEach(preview.shortages) { need in Text("Shortage: \(need.name), \(Format.number(need.shortage)) \(need.unit.rawValue)") }
-                    if let importedEnvelope { ImportDetails(envelope: importedEnvelope, nutrition: preview.nutrition) }
+                    if let importedEnvelope { ImportDetails(envelope: importedEnvelope, nutrition: preview.mealNutrition) }
                     Button("Confirm import") { if let input, store.commit({ state in _ = try PlanImporter.apply(data: input, state: &state) }) { self.input = nil; self.preview = nil; importedEnvelope = nil } }.disabled(!preview.errors.isEmpty)
                     Button("Discard preview", role: .cancel) { self.input = nil; self.preview = nil; importedEnvelope = nil }
                 }
@@ -70,7 +70,7 @@ struct DocumentsView: View {
                     Button("Cancel restoration", role: .cancel) { restoreState = nil; photoRestore = nil }
                 }
             }
-        }.navigationTitle("Import & export").toolbar { Button("Done") { dismiss() } }.operationErrors()
+        }.environment(\.timeZone, TimeZone(identifier: store.state.settings.timeZone) ?? .current).navigationTitle("Import & export").toolbar { Button("Done") { dismiss() } }.operationErrors()
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
                 read(result) { url in try previewImport(boundedRead(url)) }
             }

@@ -5,7 +5,7 @@ Status: native app builds and launches, all12 Apple persistence/input integratio
 ## Local checks — November30, 2026 (Asia/Kolkata)
 
 - Windows11; official Swift6.2.4 Linux Docker image `swift:6.2.4-noble`, digest `sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f`.
-- Stable copied source/fixture snapshot: **78 tests executed,78 passed,0 failures,0 skips**. Accounting27, BatchAssignment5, Containers8, Documents22, EndToEnd1, Images2, Planning10, Shopping3. Actual output is retained locally in ignored `build/core-tests.log`.
+- Stable copied source/fixture snapshot: **83 tests executed,83 passed,0 failures,0 skips**. Accounting29, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping3. Actual output is retained locally in ignored `build/core-tests.log`.
 - Python3.14/jsonschema4.26.0: all8 examples and2 synthetic UI fixtures validate against7 Draft2020-12 schemas. Swift tests additionally import the examples and both UI fixtures using the real parser.
 - Deterministic Xcode project generation and native Swift frontend syntax parsing pass. Syntax parsing is not Apple SDK type checking.
 - An earlier snapshot omitted the examples directory and failed that fixture test; the corrected snapshot includes all fixtures and passes. No product fix was inferred from that environment error.
@@ -39,3 +39,7 @@ This IPA is not installable until appropriately signed. No signed export, physic
 Rerun the corrected cooking test and all5 UI flows on the final source, fixing observed failures before claiming a fully passing CI run. Verify Files import/export/restore UI, real permission/background behavior, VoiceOver/Reduce Motion and large-dataset performance. Documented scope gaps remain in KNOWN_LIMITATIONS.md. Signing credentials and physical-device testing are external requirements; no release/deployment has been published.
 
 The user explicitly authorized committing/pushing codex/native-foundation and CI fixes, including opt-in pantry/exam fixtures. Initial native CI failures were diagnosed as a simulator architecture mismatch and observable-store initialization order; both are fixed and subsequent native builds succeed. Automatic registration of the previously unindexed manual device workflows succeeded; signed execution remains gated to manual dispatch.
+
+Run46297884597 (2ff37fc) completed: all78 macOS core tests pass, the expanded native code builds, and **17 native tests execute:16 pass,1 fails,0 skip**. All12 integration and4/5 UI tests pass, including explicit import schedule review/confirmation. The cooking test attempted a drag starting over the open decimal keyboard before reaching Prepared portions. Its recording shows the edited3 eggs and visible Done typing action; the helper now uses that action before scrolling. The longer cold-launch cooking case is individually bounded at240 seconds. Latest local83-test source adds mixed-currency spending, spoilage/reversal and archived-reminder regressions; it still needs its final native run.
+
+Latest local83-test run also verifies per-meal preview nutrition for an existing recipe:200g of a synthetic23g-protein/100g ingredient yields46g per two-serving recipe and69g for a three-serving meal. Missing fat remains unknown, and preview leaves state unchanged. The UI now uses this per-meal map rather than the recipe-keyed map.

@@ -2,6 +2,31 @@ import XCTest
 @testable import OpenMealCore
 
 final class AccountingTests: XCTestCase {
+    func testSpoilageKeepsIntakeSeparateAndSupportsRetriesAndReversal() throws {
+        var state=StoreState();state.ingredients=[.init(id:"food",name:"Food")]
+        try InventoryEngine.purchase(state:&state,lot:.init(id:"lot",ingredientID:"food",originalQuantity:1000,remainingQuantity:1000,confidence:.exact),operationID:"buy")
+        try InventoryEngine.prepare(state:&state,batch:.init(id:"batch",name:"Food",actualIngredients:[.init(ingredientID:"food",quantity:200)],originalPortions:2,remainingPortions:2,preparedQuantity:400,remainingQuantity:400),operationID:"prepare")
+        try InventoryEngine.waste(state:&state,batchID:nil,lotID:"lot",quantity:50,unit:.g,operationID:"spoiled-raw",isSpoilage:true)
+        try InventoryEngine.waste(state:&state,batchID:"batch",lotID:nil,quantity:100,unit:.g,operationID:"spoiled-prepared",isSpoilage:true)
+        XCTAssertEqual(state.lots[0].remainingQuantity,750);XCTAssertEqual(state.batches[0].remainingPortions,Decimal(string:"1.5"));XCTAssertEqual(state.batches[0].remainingQuantity,300)
+        XCTAssertEqual(state.transactions.filter{$0.kind == .spoilage}.count,2);XCTAssertTrue(state.consumptions.isEmpty)
+        let once=state
+        try InventoryEngine.waste(state:&state,batchID:"batch",lotID:nil,quantity:100,unit:.g,operationID:"spoiled-prepared",isSpoilage:true)
+        XCTAssertEqual(state,once)
+        XCTAssertThrowsError(try InventoryEngine.waste(state:&state,batchID:"batch",lotID:nil,quantity:100,unit:.g,operationID:"spoiled-prepared"));XCTAssertEqual(state,once)
+        try InventoryEngine.reverse(state:&state,operationID:"spoiled-prepared",reversalID:"undo-prepared")
+        try InventoryEngine.reverse(state:&state,operationID:"spoiled-raw",reversalID:"undo-raw")
+        XCTAssertEqual(state.lots[0].remainingQuantity,800);XCTAssertEqual(state.batches[0].remainingQuantity,400)
+    }
+    func testUnweighedPreparedSpoilageUsesPortionsWithoutInventingWeight() throws {
+        var state=StoreState();state.ingredients=[.init(id:"food",name:"Food")]
+        try InventoryEngine.purchase(state:&state,lot:.init(id:"lot",ingredientID:"food",originalQuantity:500,remainingQuantity:500,confidence:.exact),operationID:"buy")
+        try InventoryEngine.prepare(state:&state,batch:.init(id:"batch",name:"Food",actualIngredients:[.init(ingredientID:"food",quantity:200)],originalPortions:2,remainingPortions:2),operationID:"prepare")
+        try InventoryEngine.wastePortions(state:&state,batchID:"batch",portions:Decimal(string:"0.5")!,operationID:"spoil",isSpoilage:true)
+        XCTAssertEqual(state.transactions.last?.kind,.spoilage);XCTAssertEqual(state.transactions.last?.unit,.count)
+        XCTAssertEqual(state.batches[0].remainingPortions,Decimal(string:"1.5"));XCTAssertNil(state.batches[0].remainingQuantity)
+        XCTAssertTrue(state.consumptions.isEmpty);XCTAssertEqual(state.lots[0].remainingQuantity,300)
+    }
     func state(_ quantity: Decimal? = 100) -> StoreState {
         var s = StoreState()
         s.ingredients = [IngredientDefinition(id: "rice", name: "Rice", nutrition: .init(calories: 100, protein: 23, carbohydrates: 10, fat: 2), source: "User label")]

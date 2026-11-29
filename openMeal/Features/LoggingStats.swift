@@ -28,6 +28,21 @@ struct LogView: View {
     }
 }
 
+private struct SpendingSummary: View {
+    let lots: [InventoryLot]
+    var body: some View {
+        let groups = Dictionary(grouping: lots, by: \.currency)
+        if groups.isEmpty { Text("No dated purchases in this period.").foregroundStyle(.secondary) }
+        ForEach(groups.keys.sorted(), id: \.self) { currency in
+            let records = groups[currency] ?? []
+            let prices = records.compactMap(\.price)
+            let unknown = records.count - prices.count
+            LabeledContent(unknown > 0 && !prices.isEmpty ? currency + " known subtotal" : currency, value: Format.number(prices.isEmpty ? nil : prices.reduce(0, +)))
+            if unknown > 0 { Text("\(unknown) purchases have no recorded price").font(.caption).foregroundStyle(.secondary) }
+        }
+    }
+}
+
 struct QuickLogEditor: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -105,13 +120,13 @@ struct StatsView: View {
             }
             Section("Weekly averages") { WeeklyAverages(days: summaries, zone: zone) }
             Section("Daily records") { ForEach(summaries, id: \.date) { day in VStack(alignment: .leading) { Text(day.date).font(.headline); NutritionSummary(nutrition: day.consumed); Text("Water \(Format.number(day.waterML)) ml").font(.caption) } } }
-            Section("Spending") { ForEach(Array(Set(store.state.lots.map(\.currency))).sorted(), id: \.self) { currency in let lots = store.state.lots.filter { $0.currency == currency && ($0.purchaseDate ?? "") >= from && ($0.purchaseDate ?? "") <= through }; let known = lots.compactMap(\.price); LabeledContent(currency, value: Format.number(known.reduce(0, +))); Text("\(lots.count - known.count) purchases have no recorded price").font(.caption).foregroundStyle(.secondary) } }
+            Section("Spending") { SpendingSummary(lots: store.state.lots.filter { ($0.purchaseDate ?? "") >= from && ($0.purchaseDate ?? "") <= through }) }
             Section("Food removed") {
                 ForEach(store.state.transactions.filter { transaction in
                     (transaction.kind == .waste || transaction.kind == .spoilage) && !store.state.receipts.contains(where: { $0.id == transaction.operationID && $0.reversedBy != nil }) && Format.date(transaction.timestamp, zone: zone) >= from && Format.date(transaction.timestamp, zone: zone) <= through
                 }) { row in Text("\(row.reason) · \(Format.number(row.quantity)) \(row.unit.rawValue)") }
             }
-        }.navigationTitle("Stats")
+        }.environment(\.timeZone, TimeZone(identifier: zone) ?? .current).navigationTitle("Stats")
     }
 }
 

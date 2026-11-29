@@ -60,9 +60,11 @@ public enum InventoryEngine {
             next.transactions.append(.init(operationID:operationID,kind:.transfer,batchID:batchID,quantity:0,unit:.count,reason:"Prepared food assigned to scheduled meal",mealID:mealID))
         }
     }
-    public static func wastePortions(state: inout StoreState, batchID: String, portions: Decimal, operationID: String) throws {
-        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("wastePortions", [batchID, portions.description])) { next in
+    public static func wastePortions(state: inout StoreState, batchID: String, portions: Decimal, operationID: String, isSpoilage: Bool = false) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint(isSpoilage ? "spoilPortions" : "wastePortions", [batchID, portions.description])) { next in
+            let first = next.transactions.count
             try useBatch(&next, batchID: batchID, portions: portions, quantity: nil, mealID: nil, operationID: operationID, waste: true)
+            if isSpoilage { classifySpoilage(&next, since: first) }
         }
     }
     public static func transfer(state: inout StoreState, lotID: String?, batchID: String?, storage: String, operationID: String, frozenDate: String? = nil, defrostedDate: String? = nil) throws {
@@ -171,8 +173,9 @@ public enum InventoryEngine {
         }
     }
 
-    public static func waste(state: inout StoreState, batchID: String?, lotID: String?, quantity: Decimal, unit: MeasureUnit, operationID: String) throws {
-        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("waste", [batchID ?? "", lotID ?? "", quantity.description, unit.rawValue])) { next in
+    public static func waste(state: inout StoreState, batchID: String?, lotID: String?, quantity: Decimal, unit: MeasureUnit, operationID: String, isSpoilage: Bool = false) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint(isSpoilage ? "spoil" : "waste", [batchID ?? "", lotID ?? "", quantity.description, unit.rawValue])) { next in
+            let first = next.transactions.count
             try DecimalRules.positive(quantity, "Waste quantity")
             guard (batchID == nil) != (lotID == nil) else { throw DomainError("Select exactly one lot or batch") }
             if let lotID {
@@ -192,6 +195,14 @@ public enum InventoryEngine {
                     try useBatch(&next, batchID: batchID, portions: quantity, quantity: nil, mealID: nil, operationID: operationID, waste: true)
                 }
             }
+            if isSpoilage { classifySpoilage(&next, since: first) }
+        }
+    }
+
+    private static func classifySpoilage(_ state: inout StoreState, since first: Int) {
+        for index in first..<state.transactions.count {
+            state.transactions[index].kind = .spoilage
+            state.transactions[index].reason = state.transactions[index].lotID == nil ? "Prepared food spoilage" : "Raw ingredient spoilage"
         }
     }
 

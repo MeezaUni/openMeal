@@ -33,6 +33,7 @@ public struct ImportPreview: Codable, Equatable, Sendable {
  public var documentID: String; public var documentType: DocumentType; public var revision: Int; public var isDuplicate: Bool = false
  public var addedPlans=0; public var updatedPlans=0; public var addedIngredients=0; public var updatedIngredients=0; public var addedRecipes=0; public var updatedRecipes=0; public var mealChanges=0; public var scheduleChanges=0
  public var warnings: [String] = []; public var errors: [String] = []; public var historicalImpact: [String] = []; public var nutrition: [String:NutritionEstimate] = [:]; public var shortages: [ShoppingNeed] = []
+ public var mealNutrition: [String:NutritionEstimate] = [:]
 }
 
 public enum PlanImporter {
@@ -159,6 +160,12 @@ public enum PlanImporter {
   }
   try validateState(next)
   for recipe in p.recipes { preview.nutrition[recipe.id]=try NutritionEngine.estimate(recipe.ingredients,ingredients:next.ingredients) }
+  var recipeNutrition=preview.nutrition
+  for meal in p.meals {
+   guard let recipe=next.recipes.first(where:{$0.id == meal.recipeID}) else { throw DomainError("Missing recipe for meal nutrition preview") }
+   if recipeNutrition[recipe.id] == nil { recipeNutrition[recipe.id]=try NutritionEngine.estimate(recipe.ingredients,ingredients:next.ingredients) }
+   if let estimate=recipeNutrition[recipe.id] { preview.mealNutrition[meal.id]=NutritionEngine.scale(estimate,numerator:meal.servings,denominator:recipe.servings) }
+  }
   preview.shortages=try PlanningEngine.shoppingNeeds(state:next,meals:p.meals)
   preview.warnings += missingImages(next)
   next.imports.removeAll{$0.id == d.documentID}; next.imports.append(.init(id:d.documentID,revision:d.revision,fingerprint:fingerprint,documentType:d.documentType.rawValue))
@@ -245,8 +252,12 @@ public enum DocumentExporter {
   for key in [\NutritionValues.calories,\.protein,\.carbohydrates,\.fat,\.fiber,\.sugar,\.sodium] { let ns=consumptions.map{$0.nutrition.values[keyPath:key]}; if !ns.isEmpty && ns.allSatisfy({$0 != nil}) {values[keyPath:key]=ns.compactMap{$0}.reduce(0,+)} }
   if !consumptions.isEmpty && !consumptions.allSatisfy({$0.nutrition.isComplete}) { warnings.append("Some consumption nutrition is incomplete") }
   let relevantPlans=s.plans.filter{$0.endDate >= from && $0.startDate <= through}
-  let datedExpenses=s.lots.filter{($0.purchaseDate ?? "") >= from && ($0.purchaseDate ?? "") <= through}.map(\.price)
-  let spending:Decimal? = privacy.includeExpenses && !datedExpenses.isEmpty && datedExpenses.allSatisfy({$0 != nil}) ? datedExpenses.compactMap{$0}.reduce(0,+) : nil
+  let expenseLots=s.lots.filter{($0.purchaseDate ?? "") >= from && ($0.purchaseDate ?? "") <= through}
+  let datedExpenses=expenseLots.map(\.price)
+  // A context total is denominated in the exported profile currency. Travel
+  // purchases remain individually visible, but no exchange rate is invented.
+  let compatibleCurrency=expenseLots.allSatisfy{$0.currency == s.settings.currency}
+  let spending:Decimal? = privacy.includeExpenses && compatibleCurrency && !datedExpenses.isEmpty && datedExpenses.allSatisfy({$0 != nil}) ? datedExpenses.compactMap{$0}.reduce(0,+) : nil
   // Export relevant preferences and targets, rather than private device/reminder/Health settings.
   var settings=ApplicationSettings(preferredFoods:s.settings.preferredFoods,dislikes:s.settings.dislikes,equipment:s.settings.equipment,timeZone:s.settings.timeZone,currency:s.settings.currency,targets:s.settings.targets)
   if privacy.includeProfile { settings.displayName=s.settings.displayName; settings.age=s.settings.age; settings.heightCM=s.settings.heightCM }

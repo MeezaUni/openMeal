@@ -12,6 +12,7 @@ import XCTest
         let schedule = app.buttons["Meal schedule (1)"]
         reveal(schedule, in: app); schedule.tap()
         XCTAssertTrue(app.staticTexts["Eggs"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Nutrition estimate"].firstMatch.exists, "Every imported meal should expose its scaled estimate, including unknown nutrients")
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Plan-import-preview"; screenshot.lifetime = .keepAlways; add(screenshot)
         let confirm = app.buttons["Confirm import"]
         reveal(confirm, in: app); confirm.tap()
@@ -21,6 +22,7 @@ import XCTest
     }
     func testActualPreparationAndPartialEatingNeverDeductRawFoodTwice() throws {
         continueAfterFailure = false
+        executionTimeAllowance = 240 // Includes the first cold simulator/app launch.
         let fixtureURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cooking-fixture", withExtension: "json"))
         let pantryURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "pantry-fixture", withExtension: "json"))
         let app = XCUIApplication()
@@ -60,6 +62,10 @@ import XCTest
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Raw-stock-after-partial-eating"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        if app.keyboards.firstMatch.exists {
+            guard let done = app.buttons.matching(identifier: "Done typing").allElementsBoundByIndex.first(where: { $0.isHittable }) else { XCTFail("An open numeric keyboard must provide Done typing"); return }
+            done.tap()
+        }
         for _ in 0..<10 {
             if element.exists && element.isHittable { return }
             let above = element.exists && element.frame.height > 0 && element.frame.midY < app.frame.midY

@@ -148,9 +148,13 @@ struct UnitPicker: View {
 struct MealRow: View {
     @Environment(AppStore.self) private var store
     let meal: ScheduledMeal
+    private var imageID: String? {
+        if let id = meal.batchID, let batch = store.batch(id) { return batch.imageID ?? batch.recipeSnapshot?.imageID }
+        return store.recipe(meal.recipeID)?.imageID
+    }
     var body: some View {
         HStack(spacing: MealStyle.rowSpacing) {
-            FoodImage(imageID: store.recipe(meal.recipeID)?.imageID, symbol: "fork.knife").frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: MealStyle.thumbnailRadius))
+            FoodImage(imageID: imageID, symbol: "fork.knife").frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: MealStyle.thumbnailRadius))
             VStack(alignment: .leading, spacing: 4) {
                 Text(meal.name).font(.body.weight(.medium))
                 Text("\(meal.time) · \(meal.timeZone) · \(Format.number(meal.servings)) servings").font(.caption).foregroundStyle(.secondary)

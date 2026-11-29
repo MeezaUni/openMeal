@@ -111,11 +111,14 @@ public enum ReminderPlanner {
             reminders.append(PlannedReminder(id:"openmeal.\(id)",title:title,body:body,fireDate:date,route:route,category:category))
         }
         let active=state.settings.activePlanID
-        for meal in state.meals where [.planned,.prepared,.preparing,.rescheduled,.partiallyConsumed].contains(meal.status) && (active==nil || meal.planID==active) {
+        let archived=Set(state.plans.filter(\.archived).map(\.id))
+        for meal in state.meals where [.planned,.prepared,.preparing,.rescheduled,.partiallyConsumed].contains(meal.status) && !archived.contains(meal.planID) && (active==nil || meal.planID==active) {
             let fire=try DateRules.instant(date:meal.date,time:meal.time,timeZone:meal.timeZone).addingTimeInterval(-Double(settings.reminderLeadMinutes)*60)
             add(id:"meal.\(meal.id)",title:meal.name,body:"Open your meal plan",date:fire,route:"meal:\(meal.id)",category:"meal",zone:meal.timeZone)
         }
-        for task in state.tasks where !task.completed && (active==nil || task.planID==nil || task.planID==active) {
+        for task in state.tasks where !task.completed {
+            let planID=task.planID ?? state.meals.first(where:{$0.id == task.mealID})?.planID
+            guard planID.map({!archived.contains($0) && (active==nil || $0==active)}) ?? true else { continue }
             let fire=try DateRules.instant(date:task.date,time:task.time,timeZone:task.timeZone).addingTimeInterval(-Double(settings.reminderLeadMinutes)*60)
             add(id:"task.\(task.id)",title:task.title,body:task.notes ?? "Preparation task",date:fire,route:task.mealID.map{"meal:\($0)"} ?? "today",category:task.kind,zone:task.timeZone)
         }

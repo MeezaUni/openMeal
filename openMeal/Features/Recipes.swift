@@ -26,12 +26,14 @@ struct RecipeList: View {
 struct RecipeDetail: View {
     @Environment(AppStore.self) private var store
     let id: String
+    var snapshot: Recipe? = nil
     @State private var edit = false
     @State private var cook = false
     @State private var schedule = false
     var body: some View {
-        if let recipe = store.recipe(id) {
+        if let recipe = snapshot ?? store.recipe(id) {
             List {
+                if snapshot != nil { Section { Text("Recipe saved with this preparation · revision \(recipe.revision)").font(.caption).foregroundStyle(.secondary); if store.recipe(id) != nil { NavigationLink("View current recipe") { RecipeDetail(id: id) } } } }
                 FoodImage(imageID: recipe.imageID, symbol: "fork.knife").frame(maxWidth: .infinity).frame(height: 180).listRowBackground(Color.clear)
                 if !recipe.description.isEmpty { Text(recipe.description) }
                 Section("Whole recipe estimate") { if let estimate = try? NutritionEngine.estimate(recipe.ingredients, ingredients: store.state.ingredients) { NutritionSummary(nutrition: estimate) }; LabeledContent("Servings", value: Format.number(recipe.servings)); Text("Prep \(recipe.prepMinutes) min · Cook \(recipe.cookMinutes) min · Marinate \(recipe.marinateMinutes) min"); Text(recipe.equipment.joined(separator: ", ")) }
@@ -39,8 +41,8 @@ struct RecipeDetail: View {
                 Section("Instructions") { ForEach(Array(recipe.steps.enumerated()), id: \.element.id) { index, step in VStack(alignment: .leading, spacing: 6) { Text("\(index + 1). \(step.text)"); if let temperature = step.temperatureC { Text("\(Format.number(temperature)) °C").font(.caption) }; if let seconds = step.timerSeconds { Text("Timer: \(seconds) seconds").font(.caption) } } } }
                 if let safety = recipe.safety { Section("Food safety") { Text(safety) } }
                 if let guidance = recipe.storageGuidance { Section("Storage") { Text(guidance) } }
-                Section { Button("Start cooking", systemImage: "frying.pan") { cook = true }; Button("Schedule meal", systemImage: "calendar.badge.plus") { schedule = true }; Button(recipe.favorite ? "Remove favorite" : "Favorite", systemImage: "star") { store.commit { state in if let i = state.recipes.firstIndex(where: { $0.id == id }) { state.recipes[i].favorite.toggle() } } }; Button("Duplicate", systemImage: "doc.on.doc") { store.commit { state in var copy = recipe; copy.id = UUID().uuidString; copy.revision = 1; copy.name += " copy"; state.recipes.append(copy) } } }
-            }.navigationTitle(recipe.name).toolbar { Button("Edit") { edit = true } }
+                if snapshot == nil { Section { Button("Start cooking", systemImage: "frying.pan") { cook = true }; Button("Schedule meal", systemImage: "calendar.badge.plus") { schedule = true }; Button(recipe.favorite ? "Remove favorite" : "Favorite", systemImage: "star") { store.commit { state in if let i = state.recipes.firstIndex(where: { $0.id == id }) { state.recipes[i].favorite.toggle() } } }; Button("Duplicate", systemImage: "doc.on.doc") { store.commit { state in var copy = recipe; copy.id = UUID().uuidString; copy.revision = 1; copy.name += " copy"; state.recipes.append(copy) } } } }
+            }.navigationTitle(recipe.name).toolbar { if snapshot == nil { Button("Edit") { edit = true } } }
                 .sheet(isPresented: $edit) { RecipeEditor(recipe: recipe) }
                 .sheet(isPresented: $schedule) { MealEditor(recipeID: id) }
                 .fullScreenCover(isPresented: $cook) { CookingView(recipe: recipe, mealID: nil) }

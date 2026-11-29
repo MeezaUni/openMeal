@@ -51,6 +51,30 @@ final class DocumentTests: XCTestCase {
 }
 
 extension DocumentTests {
+ func testPreviewScalesNutritionForMealsUsingExistingRecipesWithoutChangingState() throws {
+  var state=StoreState();state.ingredients=[.init(id:"food",name:"Food",nutrition:.init(calories:100,protein:23),source:"Synthetic test fixture")]
+  state.recipes=[.init(id:"r",name:"Recipe",servings:2,ingredients:[.init(ingredientID:"food",quantity:200)])]
+  let plan=MealPlan(id:"p",name:"Plan",startDate:"2026-12-01",endDate:"2026-12-07")
+  let meal=ScheduledMeal(id:"m",planID:"p",recipeID:"r",name:"Meal",date:"2026-12-01",time:"12:00",servings:3)
+  let data=try CoreJSON.encoder().encode(DocumentEnvelope(documentType:.mealPlan,documentID:"d",payload:.init(plan:plan,meals:[meal])))
+  let before=state;let preview=try PlanImporter.preview(data:data,state:state)
+  XCTAssertEqual(preview.mealNutrition["m"]?.values.protein,69);XCTAssertEqual(preview.mealNutrition["m"]?.values.calories,300)
+  XCTAssertNil(preview.mealNutrition["m"]?.values.fat);XCTAssertEqual(state,before)
+ }
+ func testWeeklySpendingNeverAddsDifferentCurrenciesOrRelabelsAnAmount() throws {
+  var state=StoreState();state.ingredients=[.init(id:"food",name:"Food")]
+  state.lots=[.init(id:"inr",ingredientID:"food",originalQuantity:100,remainingQuantity:100,confidence:.exact,purchaseDate:"2026-12-01",price:100,currency:"INR"),.init(id:"aed",ingredientID:"food",originalQuantity:100,remainingQuantity:100,confidence:.exact,purchaseDate:"2026-12-02",price:10,currency:"AED")]
+  func spending(_ state:StoreState) throws -> Decimal? {
+   try CoreJSON.decoder().decode(DocumentEnvelope.self,from:DocumentExporter.weeklyContext(state:state,from:"2026-12-01",through:"2026-12-07",privacy:.init(includeExpenses:true))).payload.context?.grocerySpending
+  }
+  XCTAssertNil(try spending(state),"INR and AED must not be summed as one currency")
+  state.lots.removeFirst()
+  XCTAssertNil(try spending(state),"An AED amount must not be labelled with the INR profile currency")
+  state.settings.currency="AED"
+  XCTAssertEqual(try spending(state),10)
+  state.lots[0].price=nil
+  XCTAssertNil(try spending(state),"Unknown prices stay unknown")
+ }
  func testCookingUIFixturesImportTogetherWithoutInventingPurchases() throws {
   let root=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("openMealUITests/Fixtures")
   var state=StoreState()

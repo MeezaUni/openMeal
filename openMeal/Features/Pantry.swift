@@ -189,6 +189,7 @@ struct LotDetail: View {
     @State private var measured = ""
     @State private var reason = ""
     @State private var waste = ""
+    @State private var spoiled = false
     @State private var storage = ""
     @State private var wasteID = UUID().uuidString
     @State private var reconcileID = UUID().uuidString
@@ -200,18 +201,19 @@ struct LotDetail: View {
             Form {
                 Section("Stock") { LabeledContent("Remaining", value: "\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue)"); LabeledContent("Confidence", value: lot.confidence.rawValue); LabeledContent("Storage", value: lot.storage); LabeledContent("Use by", value: lot.expiryDate ?? "Not set"); if lot.confidence != .unknown { Button("Mark quantity unknown") { store.commit { try InventoryEngine.markUnknown(state: &$0, lotID: id, reason: "Quantity needs weighing", operationID: unknownID) } } } }
                 Section("Reconcile measured stock") { NumericField(title: "Actual remaining quantity", text: $measured); TextField("Reason", text: $reason); Button("Record reconciliation") { if store.commit({ try InventoryEngine.reconcile(state: &$0, lotID: id, actualQuantity: Format.decimal(measured, allowZero: true), reason: reason, operationID: reconcileID) }) { measured = "" } } }
-                Section("Waste") { NumericField(title: "Quantity wasted", text: $waste); Button("Record waste", role: .destructive) { if store.commit({ try InventoryEngine.waste(state: &$0, batchID: nil, lotID: id, quantity: Format.decimal(waste), unit: lot.unit, operationID: wasteID) }) { waste = "" } } }
+                Section("Waste & spoilage") { NumericField(title: "Quantity removed", text: $waste); Toggle("Spoiled food", isOn: $spoiled); Button(spoiled ? "Record spoilage" : "Record waste", role: .destructive) { if store.commit({ try InventoryEngine.waste(state: &$0, batchID: nil, lotID: id, quantity: Format.decimal(waste), unit: lot.unit, operationID: wasteID, isSpoilage: spoiled) }) { waste = "" } } }
                 Section("Storage") {
                     TextField("New location", text: $storage)
                     Button("Transfer") { if store.commit({ state in
                         try InventoryEngine.transfer(state: &state, lotID: id, batchID: nil, storage: storage, operationID: transferID)
                     }) { storage = "" } }
-                    Button(lot.isOpened ? "Mark unopened" : "Mark opened") { store.commit { state in if let i = state.lots.firstIndex(where: { $0.id == id }) { state.lots[i].isOpened.toggle(); state.lots[i].openedDate = state.lots[i].isOpened ? Format.date(.now) : nil } } }
+                    Button(lot.isOpened ? "Mark unopened" : "Mark opened") { store.commit { state in if let i = state.lots.firstIndex(where: { $0.id == id }) { state.lots[i].isOpened.toggle(); state.lots[i].openedDate = state.lots[i].isOpened ? Format.date(.now, zone: state.settings.timeZone) : nil } } }
                     Button("Mark frozen") { store.commit { state in try InventoryEngine.transfer(state: &state, lotID: id, batchID: nil, storage: "Freezer", operationID: freezeID, frozenDate: Format.date(.now, zone: state.settings.timeZone)) } }
                 }
                 Section("History") { ForEach(store.state.transactions.filter { $0.lotID == id }) { TransactionRow(transaction: $0) } }
             }.keyboardDismissal().navigationTitle(store.ingredient(lot.ingredientID)?.name ?? "Lot")
                 .onChange(of: waste) { _, _ in wasteID = UUID().uuidString }
+                .onChange(of: spoiled) { _, _ in wasteID = UUID().uuidString }
                 .onChange(of: measured) { _, _ in reconcileID = UUID().uuidString }
                 .onChange(of: reason) { _, _ in reconcileID = UUID().uuidString }
                 .onChange(of: storage) { _, _ in transferID = UUID().uuidString }

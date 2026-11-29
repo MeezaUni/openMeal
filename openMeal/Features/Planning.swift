@@ -7,7 +7,9 @@ struct TodayView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let today = Format.date(context.date, zone: store.state.settings.timeZone)
-            let meals = store.state.meals.filter { meal in meal.date == today && (store.state.settings.activePlanID == nil || meal.planID == store.state.settings.activePlanID) && !store.state.plans.contains(where: { $0.id == meal.planID && $0.archived }) }.sorted { $0.time < $1.time }
+            let visiblePlans = Set(store.state.plans.filter { !$0.archived && (store.state.settings.activePlanID == nil || $0.id == store.state.settings.activePlanID) }.map(\.id))
+            let visibleMealIDs = Set(store.state.meals.filter { visiblePlans.contains($0.planID) }.map(\.id))
+            let meals = store.state.meals.filter { $0.date == today && visibleMealIDs.contains($0.id) }.sorted { $0.time < $1.time }
             List {
                 Section(today) {
                     if let summary = try? StatisticsEngine.dailyNutrition(state: store.state, from: today, through: today, timeZone: store.state.settings.timeZone).first {
@@ -20,7 +22,7 @@ struct TodayView: View {
                     ForEach(store.state.timers.filter { !$0.cancelled && $0.remaining(at: context.date) > 0 }) { timer in HStack { Image(systemName: "timer"); Text(timer.title); Spacer(); Text("\(Int(timer.remaining(at: context.date))) s").monospacedDigit() } }
                 }
                 Section("Meals") { ForEach(meals) { meal in NavigationLink { MealDetail(id: meal.id) } label: { MealRow(meal: meal) } }; if meals.isEmpty { Text("No meals scheduled for today.").foregroundStyle(.secondary); NavigationLink("Plan a meal", destination: PlanView()) } }
-                let tasks = store.state.tasks.filter { !$0.completed && $0.date <= today }
+                let tasks = store.state.tasks.filter { !$0.completed && $0.date <= today && ($0.planID.map(visiblePlans.contains) ?? $0.mealID.map(visibleMealIDs.contains) ?? true) }
                 if !tasks.isEmpty { Section("Preparation & defrosting") { ForEach(tasks) { task in Button { store.commit { state in if let i = state.tasks.firstIndex(where: { $0.id == task.id }) { state.tasks[i].completed = true } } } label: { Label("\(task.time) · \(task.title)", systemImage: "circle") }.tint(.primary) } } }
                 let events = store.state.events.filter { $0.date == today }.sorted { $0.startTime < $1.startTime }
                 if !events.isEmpty { Section("Your schedule") { ForEach(events) { event in VStack(alignment: .leading) { Text(event.title); Text("\(event.startTime)–\(event.endTime) · \(event.type)").font(.caption).foregroundStyle(.secondary) } } } }
@@ -71,36 +73,67 @@ struct PlanView: View {
     @State private var files = false
     var body: some View {
         let day = Format.date(date, zone: store.state.settings.timeZone)
+        let visiblePlans = Set(store.state.plans.filter { !$0.archived && (store.state.settings.activePlanID == nil || $0.id == store.state.settings.activePlanID) }.map(\.id))
+        let visibleMeals = store.state.meals.filter { visiblePlans.contains($0.planID) }
+        let visibleMealIDs = Set(visibleMeals.map(\.id))
+        let dayMeals = visibleMeals.filter { $0.date == day }
         List {
             Section {
-                DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical)
+                DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).environment(\.timeZone, TimeZone(identifier: store.state.settings.timeZone) ?? .current)
                 NavigationLink("Recipes", destination: RecipeList())
                 Button("Import & export", systemImage: "square.and.arrow.up.on.square") { files = true }
             }
             Section("Meals · \(day)") {
-                ForEach(store.state.meals.filter { $0.date == day }.sorted { $0.time < $1.time }) { meal in NavigationLink { MealDetail(id: meal.id) } label: { MealRow(meal: meal) } }
+                ForEach(dayMeals.sorted { $0.time < $1.time }) { meal in NavigationLink { MealDetail(id: meal.id) } label: { MealRow(meal: meal) } }
                 Button("Add meal", systemImage: "plus") { addMeal = true }
                 Button("Duplicate this day to tomorrow", systemImage: "doc.on.doc") { store.commit { state in
-                    let tomorrow = Format.date(date.addingTimeInterval(86400), zone: state.settings.timeZone)
-                    for source in state.meals.filter({ $0.date == day }) { var copy = source; copy.id = UUID().uuidString; copy.date = tomorrow; copy.status = .planned; copy.batchID = nil
+                    var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: state.settings.timeZone) ?? .current
+                    guard let nextDay = calendar.date(byAdding: .day, value: 1, to: date) else { throw DomainError("Could not calculate the next calendar day.") }
+                    let tomorrow = Format.date(nextDay, zone: state.settings.timeZone)
+                    for source in dayMeals { var copy = source; copy.id = UUID().uuidString; copy.date = tomorrow; copy.status = .planned; copy.batchID = nil
                         if let p = state.plans.firstIndex(where: { $0.id == copy.planID }) { state.plans[p].endDate = max(state.plans[p].endDate, tomorrow) }; state.meals.append(copy)
                     }
-                } }.disabled(!store.state.meals.contains(where: { $0.date == day }))
+                } }.disabled(dayMeals.isEmpty)
             }
             Section("Batch preparation") {
-                ForEach(store.state.batchRequirements.filter { requirement in !store.state.batches.contains(where: { $0.requirementID == requirement.id }) }) { requirement in
+                ForEach(store.state.batchRequirements.filter { requirement in requirement.mealIDs.contains(where: visibleMealIDs.contains) && !store.state.batches.contains(where: { $0.requirementID == requirement.id }) }) { requirement in
                     Button { self.requirement = requirement } label: { VStack(alignment: .leading) { Text(store.recipe(requirement.recipeID)?.name ?? "Batch"); Text("Prepare \(Format.number(requirement.servings)) portions for \(requirement.mealIDs.count) meals").font(.caption).foregroundStyle(.secondary) } }
                 }
             }
             Section("Events") { ForEach(store.state.events.filter { $0.date == day }) { event in VStack(alignment: .leading) { Text(event.title); Text("\(event.startTime)–\(event.endTime) · \(event.timeZone)").font(.caption).foregroundStyle(.secondary) }.swipeActions { Button("Delete", role: .destructive) { store.commit { $0.events.removeAll { $0.id == event.id } } } } }; Button("Add event", systemImage: "calendar.badge.plus") { addEvent = true } }
-            Section("Preparation tasks") { ForEach(store.state.tasks.filter { $0.date == day }) { task in Label("\(task.time) · \(task.title)", systemImage: task.completed ? "checkmark.circle" : "circle").swipeActions { Button("Delete", role: .destructive) { store.commit { $0.tasks.removeAll { $0.id == task.id } } } } }; Button("Add preparation or defrosting", systemImage: "snowflake") { addTask = true } }
-            Section("Plans") { ForEach(store.state.plans) { plan in HStack { VStack(alignment: .leading) { Text(plan.name); Text("\(plan.startDate)–\(plan.endDate) · r\(plan.revision)").font(.caption) }; Spacer(); Menu { Button("Activate") { store.commit { $0.settings.activePlanID = plan.id } }; Button(plan.archived ? "Unarchive" : "Archive") { store.commit { state in if let i = state.plans.firstIndex(where: { $0.id == plan.id }) { state.plans[i].archived.toggle() } } } } label: { Image(systemName: store.state.settings.activePlanID == plan.id ? "checkmark.circle.fill" : "ellipsis.circle").frame(minWidth: 44, minHeight: 44) } } } }
+            Section("Preparation tasks") { ForEach(store.state.tasks.filter { $0.date == day && ($0.planID.map(visiblePlans.contains) ?? $0.mealID.map(visibleMealIDs.contains) ?? true) }) { task in Label("\(task.time) · \(task.title)", systemImage: task.completed ? "checkmark.circle" : "circle").swipeActions { Button("Delete", role: .destructive) { store.commit { $0.tasks.removeAll { $0.id == task.id } } } } }; Button("Add preparation or defrosting", systemImage: "snowflake") { addTask = true } }
+            Section("Plans") { ForEach(store.state.plans) { PlanListRow(plan: $0) } }
         }.navigationTitle("Plan")
             .fullScreenCover(item: $requirement) { requirement in if let recipe = store.recipe(requirement.recipeID) { CookingView(recipe: recipe, mealID: nil, requestedServings: requirement.servings, requirementID: requirement.id) } }
             .sheet(isPresented: $addMeal) { MealEditor(initialDate: date) }
             .sheet(isPresented: $addEvent) { ScheduleEditor(date: date, isTask: false) }
             .sheet(isPresented: $addTask) { ScheduleEditor(date: date, isTask: true) }
             .sheet(isPresented: $files) { NavigationStack { DocumentsView() } }
+    }
+}
+
+private struct PlanListRow: View {
+    @Environment(AppStore.self) private var store
+    let plan: MealPlan
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plan.name)
+                Text("\(plan.startDate)–\(plan.endDate) · r\(plan.revision)\(plan.archived ? " · Archived" : "")").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Menu {
+                Button("Activate") { store.commit { state in
+                    guard let index = state.plans.firstIndex(where: { $0.id == plan.id }) else { throw DomainError("Plan no longer exists.") }
+                    state.plans[index].archived = false; state.settings.activePlanID = plan.id
+                } }
+                Button(plan.archived ? "Unarchive" : "Archive") { store.commit { state in
+                    guard let index = state.plans.firstIndex(where: { $0.id == plan.id }) else { throw DomainError("Plan no longer exists.") }
+                    state.plans[index].archived.toggle()
+                    if state.plans[index].archived && state.settings.activePlanID == plan.id { state.settings.activePlanID = nil }
+                } }
+            } label: { Image(systemName: store.state.settings.activePlanID == plan.id ? "checkmark.circle.fill" : "ellipsis.circle").frame(minWidth: 44, minHeight: 44) }.accessibilityLabel("Actions for \(plan.name)")
+        }
     }
 }
 
@@ -187,7 +220,9 @@ struct MealDetail: View {
                 }
                 else if meal.status != .skipped { Button("Use prepared batch", systemImage: "takeoutbag.and.cup.and.straw") { chooseBatch = true }; Button("Start cooking", systemImage: "frying.pan") { cook = true }; Button("Skip meal") { var updated = meal; updated.status = .skipped; store.updateMeal(updated) } }
                 if meal.status == .skipped { Button("Restore planned meal") { var updated = meal; updated.status = .planned; store.updateMeal(updated) } }
-                NavigationLink("Recipe & instructions") { RecipeDetail(id: recipe.id) }
+                if let historical = meal.batchID.flatMap({ store.batch($0)?.recipeSnapshot }) {
+                    NavigationLink("Recipe used for this preparation") { RecipeDetail(id: historical.id, snapshot: historical) }
+                } else { NavigationLink("Recipe & instructions") { RecipeDetail(id: recipe.id) } }
                 if let needs = try? PlanningEngine.shoppingNeeds(state: store.state, meals: [meal]) { Section("Shortages") { ForEach(needs) { need in Text("\(need.name): \(Format.number(need.shortage)) \(need.unit.rawValue)") } } }
                 Section { Button("Duplicate meal") { store.commit { state in var copy = meal; copy.id = UUID().uuidString; copy.status = .planned; copy.batchID = nil; state.meals.append(copy) } }; if meal.batchID == nil && (meal.status == .planned || meal.status == .rescheduled) { Button("Swap recipe & portions with another meal") { swapping = true } } }
             }.navigationTitle(meal.name).toolbar { if meal.batchID == nil { Button("Edit / reschedule") { edit = true } } }

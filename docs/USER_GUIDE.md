@@ -36,7 +36,7 @@ For a later scheduled meal, choose **Use prepared batch** and select matching pr
 
 Use **Separate into named container** to move measured weight or portions into another box. The transfer preserves total prepared stock and nutrition. Several matching containers can contribute to one scheduled meal; its original preparation link remains intact and each actual log retains its source container. Use **Eat from another prepared container** from the meal when needed.
 
-Waste or food given away uses **Record waste / food given away**. It removes the indicated prepared amount without adding your consumed calories. Lots support raw-food waste as well. Storage transfer, freezing and defrosting metadata are recorded together so they can be reversed safely.
+Waste or food given away uses **Record waste / food given away**. It removes the indicated prepared amount without adding your consumed calories. Lots support raw-food waste as well. Choose Spoiled food to classify a loss as spoilage; it remains separate from intake and supports safe reversal. Storage transfer, freezing and defrosting metadata are recorded together so they can be reversed safely.
 
 ## Shopping, reconciliation and corrections
 
@@ -77,3 +77,5 @@ Settings → Data management offers backup before a separately confirmed erase. 
 ## Demonstration files
 
 `examples/` contains opt-in fixtures, including the requested approximate pantry and December exam schedule. They are demonstration data, not a finalized diet prescription. Unknown branded nutrition, uncertain quantities and absent purchase/expiry dates remain unknown. Do not import all examples into your real database simply to try the interface; use a separate test installation or a backup first.
+
+Pantry filters search names, aliases, brands and barcodes; filter by category/storage, include archived ingredients, hide empty known stock, and sort by name/category/use-by date. Recipe filters expose archived items and favorites. Activating an archived plan unarchives it; archiving the active plan clears its selection and suppresses its meal/prep reminders. Independent tasks and running timers remain. Date pickers for planning, statistics and weekly export follow the profile time zone.
