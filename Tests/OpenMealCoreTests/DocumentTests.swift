@@ -51,6 +51,13 @@ final class DocumentTests: XCTestCase {
 }
 
 extension DocumentTests {
+ func testCookingUIFixturesImportTogetherWithoutInventingPurchases() throws {
+  let root=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("openMealUITests/Fixtures")
+  var state=StoreState()
+  for name in ["pantry-fixture.json","cooking-fixture.json"] { _=try PlanImporter.apply(data:Data(contentsOf:root.appendingPathComponent(name)),state:&state) }
+  XCTAssertEqual(state.ingredients.count,1);XCTAssertEqual(state.recipes.count,1);XCTAssertEqual(state.meals.count,1)
+  XCTAssertEqual(state.lots.first?.remainingQuantity,6);XCTAssertTrue(state.transactions.isEmpty);XCTAssertTrue(state.consumptions.isEmpty)
+ }
  func testHigherRecipeRevisionUpdatesFutureDefinitionAndPreservesSnapshot() throws {
   var s=StoreState(); let old=Recipe(id:"r",name:"Old"); s.recipes=[old]
   let revised=Recipe(id:"r",revision:2,name:"New")

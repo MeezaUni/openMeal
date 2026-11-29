@@ -13,7 +13,8 @@ ROOT=Path(__file__).resolve().parents[1]
 SCHEMAS={'mealPlan':'meal-plan','ingredientCatalogue':'ingredient-catalogue','pantry':'pantry','recipes':'recipes','weeklyContext':'weekly-context','backup':'backup','events':'events'}
 def main():
  failures=[]; count=0
- for path in sorted((ROOT/'examples').glob('*.json')):
+ paths=sorted((ROOT/'examples').glob('*.json'))+sorted((ROOT/'openMealUITests'/'Fixtures').glob('*.json'))
+ for path in paths:
   try:
    data=json.loads(path.read_text(encoding='utf-8-sig'));name=SCHEMAS[data['documentType']]
    schema=json.loads((ROOT/'schemas'/f'{name}.schema.json').read_text(encoding='utf-8-sig'))
@@ -24,5 +25,5 @@ def main():
   except (ValueError,KeyError,OSError) as e:failures.append(f'{path.name}: {e}')
  if failures:
   print('\n'.join(failures));return 1
- print(f'Validated {count} examples against {len(SCHEMAS)} schemas; calendar/reference/accounting checks are covered by Swift tests.');return 0
+ print(f'Validated {count} JSON documents (examples and UI fixtures) against {len(SCHEMAS)} schemas; calendar/reference/accounting checks are covered by Swift tests.');return 0
 if __name__=='__main__':sys.exit(main())

@@ -45,16 +45,20 @@ struct RecipeEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var recipe: Recipe
     @State private var servings = ""
+    @State private var yieldAmount = ""
+    @State private var yieldUnit = MeasureUnit.g
     @State private var initialized = false
     @State private var addIngredient = false
     @State private var addStep = false
     @State private var editingLine: RecipeIngredient?
+    @State private var editingStep: RecipeStep?
     var body: some View {
         SheetFrame(title: "Recipe", save: save) {
             Form {
                 Section("Recipe") { TextField("Name", text: $recipe.name); TextField("Description", text: $recipe.description, axis: .vertical); PhotoField(imageID: $recipe.imageID, symbol: "fork.knife"); NumericField(title: "Servings", text: $servings); TextField("Category", text: $recipe.category); TextField("Cuisine", text: $recipe.cuisine); Stepper("Prep: \(recipe.prepMinutes) min", value: $recipe.prepMinutes, in: 0...1440); Stepper("Cook: \(recipe.cookMinutes) min", value: $recipe.cookMinutes, in: 0...1440); Stepper("Marinate: \(recipe.marinateMinutes) min", value: $recipe.marinateMinutes, in: 0...10080) }
                 Section("Ingredients") { ForEach(recipe.ingredients) { line in Button { editingLine = line } label: { Text("\(store.ingredient(line.ingredientID)?.name ?? line.ingredientID) · \(Format.number(line.quantity)) \(line.unit.rawValue)") }.tint(.primary) }.onDelete { recipe.ingredients.remove(atOffsets: $0) }; Button("Add ingredient") { addIngredient = true }; Text("Historical preparations retain their original recipe.").font(.caption).foregroundStyle(.secondary) }
-                Section("Ordered instructions") { ForEach(recipe.steps) { Text($0.text) }.onDelete { recipe.steps.remove(atOffsets: $0) }.onMove { recipe.steps.move(fromOffsets: $0, toOffset: $1) }; Button("Add step") { addStep = true } }
+                Section("Ordered instructions") { ForEach(recipe.steps) { step in Button { editingStep = step } label: { Text(step.text) }.tint(.primary) }.onDelete { recipe.steps.remove(atOffsets: $0) }.onMove { recipe.steps.move(fromOffsets: $0, toOffset: $1) }; Button("Add step") { addStep = true } }
+                Section("Reference yield") { NumericField(title: "Yield quantity (optional)", text: $yieldAmount); Picker("Yield unit", selection: $yieldUnit) { ForEach(MeasureUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) } }; Text("A recipe reference only. Record the actual measured yield after cooking.").font(.caption).foregroundStyle(.secondary) }
                 Section("Guidance") { TextField("Storage guidance", text: Binding($recipe.storageGuidance, replacingNilWith: ""), axis: .vertical); TextField("Food safety", text: Binding($recipe.safety, replacingNilWith: ""), axis: .vertical); TextField("Source", text: Binding($recipe.source, replacingNilWith: "")); TextField("Notes", text: Binding($recipe.notes, replacingNilWith: ""), axis: .vertical); Toggle("Archived", isOn: $recipe.archived) }
                 Section("Equipment & variations") {
                     TextField("Equipment, comma separated", text: Binding(get: { recipe.equipment.joined(separator: ", ") }, set: { recipe.equipment = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }))
@@ -62,14 +66,16 @@ struct RecipeEditor: View {
                     TextField("Substitution guidance, one per line", text: Binding(get: { recipe.substitutions.joined(separator: "\n") }, set: { recipe.substitutions = $0.split(separator: "\n").map(String.init) }), axis: .vertical)
                 }
             }.toolbar { EditButton() }
-        }.onAppear { if !initialized { initialized = true; servings = Format.input(recipe.servings) } }
+        }.onAppear { if !initialized { initialized = true; servings = Format.input(recipe.servings); yieldAmount = Format.input(recipe.yieldQuantity); yieldUnit = recipe.yieldUnit ?? .g } }
             .sheet(isPresented: $addIngredient) { RecipeLineEditor { recipe.ingredients.append($0) } }
             .sheet(item: $editingLine) { line in RecipeLineEditor(existing: line) { replacement in if let index = recipe.ingredients.firstIndex(where: { $0.id == line.id }) { recipe.ingredients[index] = replacement } } }
             .sheet(isPresented: $addStep) { StepEditor { recipe.steps.append($0) } }
+            .sheet(item: $editingStep) { step in StepEditor(existing: step) { replacement in if let index = recipe.steps.firstIndex(where: { $0.id == step.id }) { recipe.steps[index] = replacement } } }
     }
     private func save() {
         if store.commit({ state in
             recipe.name = try Format.nonempty(recipe.name, field: "Name"); recipe.servings = try Format.decimal(servings)
+            recipe.yieldQuantity = try Format.optional(yieldAmount); recipe.yieldUnit = recipe.yieldQuantity == nil ? nil : yieldUnit
             guard !recipe.ingredients.isEmpty else { throw DomainError("Add at least one ingredient.") }
             if let i = state.recipes.firstIndex(where: { $0.id == recipe.id }) { recipe.revision = state.recipes[i].revision + 1; state.recipes[i] = recipe } else { state.recipes.append(recipe) }
         }) { dismiss() }
@@ -100,9 +106,11 @@ struct RecipeLineEditor: View {
 struct StepEditor: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    var existing: RecipeStep? = nil
     var saveStep: (RecipeStep) -> Void
     @State private var text = ""
     @State private var temperature = ""
     @State private var seconds = ""
-    var body: some View { SheetFrame(title: "Cooking step", save: { do { let instruction = try Format.nonempty(text, field: "Instruction"); let timer: Int?; if seconds.isEmpty { timer = nil } else { guard let value = Int(seconds), value > 0 && value <= 604800 else { throw DomainError("Timer must be 1–604800 seconds.") }; timer = value }; saveStep(try .init(text: instruction, timerSeconds: timer, temperatureC: Format.optional(temperature))); dismiss() } catch { store.error = error.localizedDescription } }) { Form { TextField("Instruction", text: $text, axis: .vertical); NumericField(title: "Timer seconds (optional)", text: $seconds); NumericField(title: "Temperature °C (optional)", text: $temperature) } } }
+    @State private var initialized = false
+    var body: some View { SheetFrame(title: "Cooking step", save: { do { let instruction = try Format.nonempty(text, field: "Instruction"); let timer: Int?; if seconds.isEmpty { timer = nil } else { guard let value = Int(seconds), value > 0 && value <= 604800 else { throw DomainError("Timer must be 1–604800 seconds.") }; timer = value }; saveStep(try .init(id: existing?.id ?? UUID().uuidString, text: instruction, timerSeconds: timer, temperatureC: Format.optional(temperature))); dismiss() } catch { store.error = error.localizedDescription } }) { Form { TextField("Instruction", text: $text, axis: .vertical); NumericField(title: "Timer seconds (optional)", text: $seconds); NumericField(title: "Temperature °C (optional)", text: $temperature) } }.onAppear { guard !initialized else { return }; initialized = true; if let existing { text = existing.text; seconds = existing.timerSeconds.map(String.init) ?? ""; temperature = Format.input(existing.temperatureC) } } }
 }

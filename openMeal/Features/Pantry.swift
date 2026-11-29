@@ -115,6 +115,7 @@ struct PurchaseEditor: View {
     @State private var confidence = QuantityConfidence.exact
     @State private var operationID = UUID().uuidString
     @State private var lotID = UUID().uuidString
+    @State private var initialized = false
     var body: some View {
         SheetFrame(title: "Record purchase", save: save) {
             Form {
@@ -125,7 +126,11 @@ struct PurchaseEditor: View {
                 TextField("Storage", text: $storage); TextField("Use by YYYY-MM-DD (optional)", text: $expiry); TextField("Notes", text: $notes)
                 Text("Unknown stock cannot be allocated until reconciled. A purchase creates its own lot and ledger entry.").font(.footnote).foregroundStyle(.secondary)
             }
-        }.onAppear { unit = store.ingredient(ingredientID)?.defaultUnit ?? .g }
+        }.onAppear {
+            guard !initialized else { return }; initialized = true
+            unit = store.ingredient(ingredientID)?.defaultUnit ?? .g
+            if let shoppingID, let item = store.state.shopping.first(where: { $0.id == shoppingID }) { amount = Format.input(item.quantity); unit = item.unit }
+        }
     }
     private func save() {
         if store.commit({ state in
@@ -239,29 +244,71 @@ struct ShoppingView: View {
     @Environment(AppStore.self) private var store
     @State private var purchase: ShoppingListItem?
     @State private var showAdd = false
+    @State private var editing: ShoppingListItem?
+    @State private var forecast: ShoppingForecast?
+    @State private var grouping = "category"
+    private var groupNames: [String] { Array(Set(store.state.shopping.map(groupName))).sorted() }
+    private func groupName(_ item: ShoppingListItem) -> String { grouping == "store" ? (item.store.flatMap { $0.isEmpty ? nil : $0 } ?? "No store") : item.category }
+    private var shareText: String { store.state.shopping.map { "\($0.purchased ? "[x]" : "[ ]") \($0.name) · \(Format.number($0.quantity)) \($0.unit.rawValue)\($0.store.map { " · " + $0 } ?? "")" }.joined(separator: "\n") }
     var body: some View {
         List {
-            Section { Button("Generate upcoming shortages", systemImage: "wand.and.stars") { store.commit { state in
-                let today = Format.date(.now, zone: state.settings.timeZone)
-                let meals = state.meals.filter { $0.date >= today && $0.status != .skipped && $0.batchID == nil }
-                for need in try PlanningEngine.shoppingNeeds(state: state, meals: meals) {
-                    if !state.shopping.contains(where: { $0.ingredientID == need.ingredientID && !$0.purchased }) { state.shopping.append(.init(ingredientID: need.ingredientID, name: state.ingredients.first(where: { $0.id == need.ingredientID })?.name ?? need.ingredientID, quantity: need.shortage, unit: need.unit)) }
-                }
-            } } }
-            ForEach(store.state.shopping) { item in
-                HStack { VStack(alignment: .leading) { Text(item.name); Text("\(Format.number(item.quantity)) \(item.unit.rawValue)").font(.caption).foregroundStyle(.secondary) }; Spacer(); if item.purchased { Image(systemName: "checkmark.circle.fill").accessibilityLabel("Purchased") } else if item.ingredientID != nil { Button("Buy") { purchase = item }.buttonStyle(.bordered) } else { Button("Mark purchased") { store.commit { state in if let i = state.shopping.firstIndex(where: { $0.id == item.id }) { state.shopping[i].purchased = true } } } } }
-            }.onDelete { offsets in store.commit { state in state.shopping.remove(atOffsets: offsets) } }
-        }.navigationTitle("Shopping").toolbar { Button("Add", systemImage: "plus") { showAdd = true } }
+            Section {
+                Button("Review next 7 days' shortages", systemImage: "cart") { do { forecast = try ShoppingListPlanner.preview(state: store.state) } catch { store.error = error.localizedDescription } }
+                Text(store.state.settings.activePlanID == nil ? "Uses nonarchived plans. Prepared food and pantry stock offset demand." : "Uses the active plan. Prepared food and pantry stock offset demand.").font(.caption).foregroundStyle(.secondary)
+                Picker("Group by", selection: $grouping) { Text("Category").tag("category"); Text("Store").tag("store") }.pickerStyle(.segmented)
+            }
+            ForEach(groupNames, id: \.self) { group in
+                Section(group) { ForEach(store.state.shopping.filter { groupName($0) == group }) { item in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) { Text(item.name); Text("\(Format.number(item.quantity)) \(item.unit.rawValue)").font(.caption).foregroundStyle(.secondary); if let notes = item.notes, !notes.isEmpty { Text(notes).font(.caption).foregroundStyle(.secondary) } }
+                        Spacer()
+                        if item.purchased { Image(systemName: "checkmark.circle.fill").accessibilityLabel("Purchased") }
+                        else {
+                            if item.ingredientID != nil { Button("Buy") { purchase = item }.buttonStyle(.bordered) }
+                            Menu { Button("Edit quantity & details") { editing = item }; if item.ingredientID == nil { Button("Mark purchased") { store.commit { state in if let i = state.shopping.firstIndex(where: { $0.id == item.id }) { state.shopping[i].purchased = true } } } } } label: { Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44) }.accessibilityLabel("Actions for \(item.name)")
+                        }
+                    }.swipeActions { Button("Remove", role: .destructive) { store.commit { $0.shopping.removeAll { $0.id == item.id } } } }
+                } }
+            }
+        }.navigationTitle("Shopping").toolbar { ShareLink(item: shareText) { Label("Share list", systemImage: "square.and.arrow.up") }.disabled(store.state.shopping.isEmpty); Button("Add", systemImage: "plus") { showAdd = true } }
             .sheet(item: $purchase) { item in if let id = item.ingredientID { PurchaseEditor(ingredientID: id, shoppingID: item.id) } }
             .sheet(isPresented: $showAdd) { ShoppingEditor() }
+            .sheet(item: $editing) { ShoppingEditor(existing: $0) }
+            .sheet(isPresented: Binding(get: { forecast != nil }, set: { if !$0 { forecast = nil } })) {
+                NavigationStack { if let forecast {
+                    List {
+                        Section("\(forecast.from)–\(forecast.through)") { Text("\(forecast.mealCount) scheduled meals"); Text("Replaces \(forecast.replacedItemCount) unpurchased ingredient rows for these meals, including manual quantities. Purchased and unrelated items stay. Exact shortages can be adjusted to package sizes afterward.").font(.footnote) }
+                        Section("Required, available & shortage") {
+                            ForEach(forecast.needs) { need in VStack(alignment: .leading, spacing: 4) { Text(need.name).font(.headline); Text("Need \(Format.number(need.required)) · available \(Format.number(need.available)) · shortage \(Format.number(need.shortage)) \(need.unit.rawValue)").font(.subheadline); ForEach(need.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) } } }
+                            if forecast.needs.isEmpty { Text("Prepared food covers these meals, or no meals are scheduled.") }
+                        }
+                        Button("Replace reviewed items") { if store.commit({ try ShoppingListPlanner.apply(state: &$0, preview: forecast) }) { self.forecast = nil } }
+                    }.operationErrors().navigationTitle("Shopping preview").toolbar { Button("Cancel") { self.forecast = nil } }
+                } }
+            }
     }
 }
 struct ShoppingEditor: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    var existing: ShoppingListItem? = nil
     @State private var name = ""
     @State private var amount = ""
     @State private var ingredient = ""
     @State private var unit = MeasureUnit.g
-    var body: some View { SheetFrame(title: "Shopping item", save: { if store.commit({ state in state.shopping.append(try .init(ingredientID: ingredient.isEmpty ? nil : ingredient, name: Format.nonempty(name, field: "Name"), quantity: Format.decimal(amount), unit: unit)) }) { dismiss() } }) { Form { TextField("Name", text: $name); Picker("Ingredient", selection: $ingredient) { Text("Other item").tag(""); ForEach(store.state.ingredients) { Text($0.name).tag($0.id) } }; NumericField(title: "Quantity", text: $amount); UnitPicker(unit: $unit) } } }
+    @State private var shop = ""
+    @State private var category = "Other"
+    @State private var notes = ""
+    @State private var initialized = false
+    @State private var itemID = UUID().uuidString
+    var body: some View {
+        SheetFrame(title: "Shopping item", save: {
+            if store.commit({ state in
+                let item = try ShoppingListItem(id: existing?.id ?? itemID, ingredientID: ingredient.isEmpty ? nil : ingredient, name: Format.nonempty(name, field: "Name"), quantity: Format.decimal(amount), unit: unit, store: shop.isEmpty ? nil : shop, category: category, purchased: existing?.purchased ?? false, notes: notes.isEmpty ? nil : notes)
+                if let index = state.shopping.firstIndex(where: { $0.id == item.id }) { state.shopping[index] = item } else { state.shopping.append(item) }
+            }) { dismiss() }
+        }) { Form { TextField("Name", text: $name); Picker("Ingredient", selection: $ingredient) { Text("Other item").tag(""); ForEach(store.state.ingredients) { Text($0.name).tag($0.id) } }; NumericField(title: "Purchase quantity", text: $amount); UnitPicker(unit: $unit); TextField("Store", text: $shop); TextField("Category", text: $category); TextField("Notes", text: $notes, axis: .vertical) } }
+            .onAppear { guard !initialized else { return }; initialized = true; if let existing { name = existing.name; ingredient = existing.ingredientID ?? ""; amount = Format.input(existing.quantity); unit = existing.unit; shop = existing.store ?? ""; category = existing.category; notes = existing.notes ?? "" } }
+            .onChange(of: ingredient) { old, id in if (existing == nil || !old.isEmpty), old != id, let definition = store.ingredient(id) { if name.isEmpty { name = definition.name }; category = definition.category; unit = definition.defaultUnit } }
+    }
 }

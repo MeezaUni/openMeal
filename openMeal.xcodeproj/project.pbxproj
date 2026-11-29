@@ -211,6 +211,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				ENABLE_TESTABILITY = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 			};
 			name = "Debug";
 		};
@@ -236,6 +237,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				ENABLE_TESTABILITY = NO;
 				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
 			};
 			name = "Release";
 		};
@@ -332,6 +334,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				ENABLE_TESTABILITY = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 			};
 			name = "Debug";
 		};
@@ -353,6 +356,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				ENABLE_TESTABILITY = NO;
 				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
 			};
 			name = "Release";
 		};
@@ -384,9 +388,29 @@
 			isa = PBXBuildFile;
 			fileRef = 93343AD0149A4C2AEC7596C9;
 		};
+		C0D555E97F1CC6B24BE35264 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			path = "openMealUITests/Fixtures/cooking-fixture.json";
+			sourceTree = "SOURCE_ROOT";
+		};
+		4D795627CB348932A6581769 = {
+			isa = PBXBuildFile;
+			fileRef = C0D555E97F1CC6B24BE35264;
+		};
+		ECC72DED46838CC83192FC35 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			path = "openMealUITests/Fixtures/pantry-fixture.json";
+			sourceTree = "SOURCE_ROOT";
+		};
+		6D2CCE0EA92E78A77312F8D3 = {
+			isa = PBXBuildFile;
+			fileRef = ECC72DED46838CC83192FC35;
+		};
 		CA929EB1A97BA75AF43F0E69 = {
 			isa = PBXGroup;
-			children = (93343AD0149A4C2AEC7596C9,);
+			children = (93343AD0149A4C2AEC7596C9, C0D555E97F1CC6B24BE35264, ECC72DED46838CC83192FC35,);
 			name = "openMealUITests";
 			sourceTree = "<group>";
 		};
@@ -412,7 +436,7 @@
 		0CAAEF703AEBCFFC0E307602 = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (4D795627CB348932A6581769, 6D2CCE0EA92E78A77312F8D3,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D990B69B24FF682BC0CB7883 = {
@@ -444,6 +468,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				ENABLE_TESTABILITY = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 			};
 			name = "Debug";
 		};
@@ -464,6 +489,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				ENABLE_TESTABILITY = NO;
 				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
 			};
 			name = "Release";
 		};
@@ -507,6 +533,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				ENABLE_TESTABILITY = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 			};
 			name = "Debug";
 		};
@@ -521,6 +548,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				ENABLE_TESTABILITY = NO;
 				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
 			};
 			name = "Release";
 		};

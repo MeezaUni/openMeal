@@ -1,6 +1,6 @@
 # Using openMeal
 
-Native screens have been implemented, but the initial macOS build/simulator validation is a pending release gate. These instructions describe the supplied source; they are not a claim of a completed iPhone usability test. See VALIDATION_REPORT.md for actual evidence.
+The native app builds and launches in the simulator, and native persistence/input tests pass. Full UI/device acceptance is still in progress. See VALIDATION_REPORT.md for exact evidence.
 
 ## Start with your own data
 
@@ -38,7 +38,7 @@ Waste or food given away uses **Record waste / food given away**. It removes the
 
 ## Shopping, reconciliation and corrections
 
-Generate shopping needs for selected planned meals. The forecast uses remaining prepared portions once, then recipe needs and compatible pantry stock. A shortage is distinct from a package you choose to buy. Unknown amounts and possible expiry are warnings, not fabricated stock. Recording the actual purchase increases stock exactly once, with actual price/currency where supplied.
+Open Shopping → Review next7 days' shortages. It uses the active plan, or nonarchived plans when none is selected, in the profile's calendar time zone. Prepared portions offset demand once, then recipe needs are compared with compatible pantry stock. The preview shows required/available/shortage amounts and warnings. Confirming replaces the listed unpurchased ingredient rows for those meals, including manual quantities; purchased and unrelated rows remain. A changed plan/stock/list rejects a stale preview. Use an item's actions menu to adjust exact shortages to actual package quantities, add store/category/notes, and share the list as text. Recording the actual purchase increases stock exactly once, with actual price/currency where supplied.
 
 In a lot, reconcile against a measured remaining amount and optionally explain the difference. Bulk reconciliation accepts measured entries for several lots; blank entries stay unchanged and the review is saved atomically. Adjustments appear in transaction history without changing old meals.
 

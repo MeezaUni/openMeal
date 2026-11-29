@@ -54,9 +54,9 @@ struct CookingView: View {
                     if let safety = recipe.safety { Section("Safety") { Text(safety) } }
                     Section("Preparation result") { NumericField(title: "Prepared portions", text: $portions); NumericField(title: "Total prepared weight, g (optional)", text: $yield); TextField("Storage", text: $storage); TextField("Use by YYYY-MM-DD (optional)", text: $useBy); Button("Commit preparation", systemImage: "checkmark") { confirm = true }.fontWeight(.semibold) }
                 }
-            }.navigationTitle(recipe.name).toolbar { ToolbarItem(placement: .cancellationAction) { Button(prepared ? "Done" : "Close") { dismiss() } } }
+            }.operationErrors().navigationTitle(recipe.name).toolbar { ToolbarItem(placement: .cancellationAction) { Button(prepared ? "Done" : "Close") { dismiss() } } }
                 .confirmationDialog("Deduct actual ingredients and save this preparation?", isPresented: $confirm, titleVisibility: .visible) { Button("Save preparation") { commitPreparation() }; Button("Cancel", role: .cancel) {} } message: { Text("Insufficient or unknown inventory requires reconciliation. No nutrition is logged until consumption.") }
-        }.operationErrors().onAppear {
+        }.onAppear {
             if actual.isEmpty {
                 let servings = requestedServings ?? mealID.flatMap { store.meal($0)?.servings } ?? recipe.servings
                 let scale = servings / recipe.servings
@@ -142,7 +142,7 @@ struct BatchDetail: View {
                     if batch.preparedQuantity != nil { Toggle("Measure by weight", isOn: $byWeight) }
                     Picker("Destination meal", selection: $selectedMeal) {
                         Text("Unplanned consumption").tag("")
-                        ForEach(store.state.meals.filter { $0.recipeID == batch.recipeSnapshot?.id && $0.status != .consumed && $0.status != .skipped }) { meal in Text("\(meal.date) \(meal.time) · \(meal.name)").tag(meal.id) }
+                        ForEach(store.state.meals.filter { $0.recipeID == batch.recipeSnapshot?.id && $0.status != .skipped }) { meal in Text("\(meal.date) \(meal.time) · \(meal.name)\(meal.status == .consumed ? " · completed" : "")").tag(meal.id) }
                     }
                     NumericField(title: byWeight ? "Consumed \(batch.unit.rawValue)" : "Consumed portions", text: $amount)
                     Button("Log consumed food", systemImage: "fork.knife") { consuming = true }.disabled(batch.remainingPortions <= 0)

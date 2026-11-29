@@ -15,6 +15,7 @@ def configurations(name, settings):
     cs=[]
     for mode in ['Debug', 'Release']:
         s={**settings, 'SWIFT_OPTIMIZATION_LEVEL': q('-Onone' if mode=='Debug' else '-O'), 'ENABLE_TESTABILITY': 'YES' if mode=='Debug' else 'NO', 'ONLY_ACTIVE_ARCH': 'YES' if mode=='Debug' else 'NO'}
+        s['SWIFT_ACTIVE_COMPILATION_CONDITIONS']=q('$(inherited) DEBUG' if mode=='Debug' else '$(inherited)')
         cs.append(obj(name+mode,'XCBuildConfiguration',buildSettings=s,name=q(mode)))
     return obj(name+'ConfigList','XCConfigurationList',buildConfigurations=arr(cs),defaultConfigurationIsVisible='0',defaultConfigurationName=q('Release'))
 
@@ -34,6 +35,12 @@ for name, folder, producttype, extension in [('openMeal','openMeal','application
         assetref=obj(asset,'PBXFileReference',lastKnownFileType='folder.assetcatalog',path=q(asset),sourceTree=q('SOURCE_ROOT'))
         refs.append(assetref)
         resourcebuilds.append(obj('build-'+asset,'PBXBuildFile',fileRef=assetref))
+    if name=='openMealUITests':
+        for file in sorted((ROOT/folder/'Fixtures').glob('*.json')):
+            relative=file.relative_to(ROOT).as_posix()
+            ref=obj(relative,'PBXFileReference',lastKnownFileType='text.json',path=q(relative),sourceTree=q('SOURCE_ROOT'))
+            refs.append(ref)
+            resourcebuilds.append(obj('build-'+relative,'PBXBuildFile',fileRef=ref))
     groups.append(obj('group-'+name,'PBXGroup',children=arr(refs),name=q(name),sourceTree=q('<group>')))
     product=obj('product-'+name,'PBXFileReference',explicitFileType=q('wrapper.application' if extension=='app' else 'wrapper.cfbundle'),includeInIndex='0',path=q(name+'.'+extension),sourceTree=q('BUILT_PRODUCTS_DIR'))
     products.append(product)

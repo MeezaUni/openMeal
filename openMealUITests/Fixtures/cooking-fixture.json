@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "documentType": "mealPlan",
+  "documentID": "ui-test-fixture",
+  "revision": 1,
+  "createdAt": "2026-11-29T00:00:00Z",
+  "source": "Synthetic UI test only; never seeded in production",
+  "compatibility": {
+    "minimumReaderVersion": 1
+  },
+  "payload": {
+    "plan": {
+      "id": "demo-minimal",
+      "revision": 1,
+      "name": "Demonstration December 1\u20137; not a dietary prescription",
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-07",
+      "timeZone": "Asia/Kolkata",
+      "targets": [
+        {
+          "values": {}
+        }
+      ],
+      "archived": false,
+      "notes": "Opt-in demonstration. Set nutrition targets with suitable guidance; unknown is not zero."
+    },
+    "ingredients": [
+      {
+        "id": "egg",
+        "name": "Eggs",
+        "aliases": [],
+        "category": "Other",
+        "defaultUnit": "count",
+        "nutrition": {},
+        "referenceQuantity": 100,
+        "referenceUnit": "count",
+        "basis": "raw",
+        "conversions": {},
+        "archived": false,
+        "notes": "Verify label/source before adding nutrition; no nutritional values assumed."
+      }
+    ],
+    "recipes": [
+      {
+        "id": "minimal-eggs",
+        "revision": 1,
+        "name": "Eggs",
+        "description": "Synthetic UI test only",
+        "category": "Meal",
+        "cuisine": "Home cooking",
+        "prepMinutes": 10,
+        "cookMinutes": 20,
+        "marinateMinutes": 0,
+        "servings": 1,
+        "equipment": [
+          "Pan or air fryer as appropriate"
+        ],
+        "ingredients": [
+          {
+            "id": "minimal-eggs-line-0",
+            "ingredientID": "egg",
+            "quantity": 2,
+            "unit": "count",
+            "basis": "raw",
+            "optional": false
+          }
+        ],
+        "steps": [
+          {
+            "id": "ui-step",
+            "text": "Test fixture: verify actual quantities before saving."
+          }
+        ],
+        "substitutions": [],
+        "tags": [
+          "optional-demo"
+        ],
+        "archived": false,
+        "favorite": false
+      }
+    ],
+    "meals": [
+      {
+        "id": "minimal-breakfast",
+        "planID": "demo-minimal",
+        "recipeID": "minimal-eggs",
+        "name": "Eggs",
+        "date": "2026-12-01",
+        "time": "08:30",
+        "timeZone": "Asia/Kolkata",
+        "type": "Breakfast",
+        "servings": 1,
+        "status": "planned"
+      }
+    ]
+  }
+}

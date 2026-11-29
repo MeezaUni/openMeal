@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "documentType": "pantry",
+  "documentID": "ui-pantry-fixture",
+  "revision": 1,
+  "createdAt": "2026-11-29T00:00:00Z",
+  "source": "Synthetic UI test only; never seeded in production",
+  "compatibility": {
+    "minimumReaderVersion": 1
+  },
+  "payload": {
+    "ingredients": [
+      {
+        "id": "egg",
+        "name": "Eggs",
+        "aliases": [],
+        "category": "Other",
+        "defaultUnit": "count",
+        "nutrition": {},
+        "referenceQuantity": 100,
+        "referenceUnit": "count",
+        "basis": "raw",
+        "conversions": {},
+        "archived": false,
+        "notes": "Verify label/source before adding nutrition; no nutritional values assumed."
+      }
+    ],
+    "lots": [
+      {
+        "id": "ui-eggs-lot",
+        "ingredientID": "egg",
+        "originalQuantity": 6,
+        "remainingQuantity": 6,
+        "unit": "count",
+        "confidence": "exact",
+        "currency": "INR",
+        "storage": "Refrigerator",
+        "isOpened": false,
+        "status": "available"
+      }
+    ]
+  }
+}

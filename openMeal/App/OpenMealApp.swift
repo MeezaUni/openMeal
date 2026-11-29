@@ -9,7 +9,17 @@ import OpenMealCore
         do {
             let testMemory = ProcessInfo.processInfo.arguments.contains("--ui-testing")
             let container = try AppStore.container(inMemory: testMemory)
-            _store = State(initialValue: try AppStore(container: container))
+            let loadedStore = try AppStore(container: container)
+            #if DEBUG
+            if testMemory {
+                for key in ["OPENMEAL_UI_TEST_PANTRY", "OPENMEAL_UI_TEST_DOCUMENT"] {
+                    if let fixture = ProcessInfo.processInfo.environment[key] {
+                        try loadedStore.transaction { state in _ = try PlanImporter.apply(data: Data(fixture.utf8), state: &state) }
+                    }
+                }
+            }
+            #endif
+            _store = State(initialValue: loadedStore)
         } catch { _startupError = State(initialValue: error.localizedDescription) }
     }
     var body: some Scene {

@@ -1,6 +1,48 @@
 import XCTest
 
 @MainActor final class FlowTests: XCTestCase {
+    func testActualPreparationAndPartialEatingNeverDeductRawFoodTwice() throws {
+        continueAfterFailure = false
+        let fixtureURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cooking-fixture", withExtension: "json"))
+        let pantryURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "pantry-fixture", withExtension: "json"))
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"]
+        app.launchEnvironment["OPENMEAL_UI_TEST_DOCUMENT"] = try String(contentsOf: fixtureURL, encoding: .utf8)
+        app.launchEnvironment["OPENMEAL_UI_TEST_PANTRY"] = try String(contentsOf: pantryURL, encoding: .utf8)
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Plan"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Plan"].tap(); app.buttons["Recipes"].tap()
+        let recipe = app.staticTexts["Eggs"].firstMatch
+        XCTAssertTrue(recipe.waitForExistence(timeout: 5)); recipe.tap()
+        reveal(app.buttons["Start cooking"], in: app); app.buttons["Start cooking"].tap()
+        let actual = app.textFields["Actual quantity for Eggs"]
+        XCTAssertTrue(actual.waitForExistence(timeout: 5)); actual.tap(); actual.typeText(XCUIKeyboardKey.delete.rawValue + "3")
+        let portions = app.textFields["Prepared portions"]
+        reveal(portions, in: app); portions.tap(); portions.typeText(XCUIKeyboardKey.delete.rawValue + "2")
+        reveal(app.buttons["Commit preparation"], in: app); app.buttons["Commit preparation"].tap()
+        app.buttons["Save preparation"].tap()
+        XCTAssertTrue(app.staticTexts["Preparation saved"].waitForExistence(timeout: 5))
+        app.buttons["Log consumption / store leftovers"].tap()
+        let consumed = app.textFields["Consumed portions"]
+        reveal(consumed, in: app); consumed.tap(); consumed.typeText("0.5")
+        reveal(app.buttons["Log consumed food"], in: app); app.buttons["Log consumed food"].tap()
+        app.buttons["Confirm consumption"].tap()
+        app.swipeDown()
+        XCTAssertTrue(app.staticTexts["1.5"].waitForExistence(timeout: 5), "Only the half portion eaten is removed from prepared food")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Done"].tap()
+        app.tabBars.buttons["Log"].tap()
+        XCTAssertTrue(app.staticTexts["Eggs"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Pantry"].tap(); app.staticTexts["Eggs"].firstMatch.tap()
+        let balance = app.staticTexts["3 count · exact"]
+        reveal(balance, in: app)
+        XCTAssertTrue(balance.exists, "Preparation used 3 of 6 eggs; eating did not deduct another 3")
+        let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Raw-stock-after-partial-eating"; screenshot.lifetime = .keepAlways; add(screenshot)
+    }
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 { if element.exists && element.isHittable { return }; app.swipeUp() }
+        XCTAssertTrue(element.isHittable, "Expected control to be reachable: \(element)")
+    }
     func testInvalidIngredientSaveShowsErrorAndPreservesDraft() {
         let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch()
         XCTAssertTrue(app.tabBars.buttons["Pantry"].waitForExistence(timeout: 10)); app.tabBars.buttons["Pantry"].tap()
@@ -10,8 +52,9 @@ import XCTest
         app.navigationBars["Ingredient"].buttons["Save"].tap()
         let failure = XCTAttachment(screenshot: app.screenshot()); failure.name = "Ingredient-validation-error"; failure.lifetime = .keepAlways; add(failure)
         print("VALIDATION_HIERARCHY\n" + app.debugDescription)
-        let message = app.staticTexts.matching(identifier: "operation-error-message").matching(NSPredicate(format: "hittable == true")).firstMatch
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "The active editor must show a readable error")
+        let messages = app.staticTexts.matching(identifier: "operation-error-message")
+        XCTAssertTrue(messages.firstMatch.waitForExistence(timeout: 5), "The active editor must show a readable error")
+        guard let message = messages.allElementsBoundByIndex.first(where: { $0.isHittable }) else { XCTFail("No visible editor error banner"); return }
         XCTAssertTrue(message.isHittable, "The error must be visible above the keyboard")
         XCTAssertTrue(message.label.contains("Name is required"))
         XCTAssertTrue(app.navigationBars["Ingredient"].exists)

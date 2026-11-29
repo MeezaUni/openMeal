@@ -181,7 +181,10 @@ struct MealDetail: View {
             List {
                 MealRow(meal: meal)
                 if let instant = try? DateRules.instant(date: meal.date, time: meal.time, timeZone: meal.timeZone) { LabeledContent("On this device", value: instant.formatted(date: .abbreviated, time: .shortened)) }
-                if let batchID = meal.batchID { NavigationLink("Prepared food & consumption") { BatchDetail(id: batchID) } }
+                if let batchID = meal.batchID {
+                    NavigationLink("Prepared food & consumption") { BatchDetail(id: batchID) }
+                    NavigationLink("Eat from another prepared container") { BatchList() }
+                }
                 else if meal.status != .skipped { Button("Use prepared batch", systemImage: "takeoutbag.and.cup.and.straw") { chooseBatch = true }; Button("Start cooking", systemImage: "frying.pan") { cook = true }; Button("Skip meal") { var updated = meal; updated.status = .skipped; store.updateMeal(updated) } }
                 if meal.status == .skipped { Button("Restore planned meal") { var updated = meal; updated.status = .planned; store.updateMeal(updated) } }
                 NavigationLink("Recipe & instructions") { RecipeDetail(id: recipe.id) }
