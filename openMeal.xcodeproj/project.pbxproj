@@ -1,0 +1,534 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+
+	};
+	objectVersion = 56;
+	objects = {
+		94A0426E8D3203DA5468CCF0 = {
+			isa = XCSwiftPackageProductDependency;
+			productName = "OpenMealCore";
+		};
+		582681C2EAE02B3F3D399C0C = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ".";
+		};
+		648F373A9CC3EBCE48DE54C7 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/App/OpenMealApp.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		859F5789A3B05FC56D1A7F93 = {
+			isa = PBXBuildFile;
+			fileRef = 648F373A9CC3EBCE48DE54C7;
+		};
+		1DAC7DD840810B2D8E53E735 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Data/AppStore.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		282756B8CCC4BDFC934D4380 = {
+			isa = PBXBuildFile;
+			fileRef = 1DAC7DD840810B2D8E53E735;
+		};
+		A209A68B9DA62AE1721EC324 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Features/Cooking.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		408340C376C349C0B5CC716B = {
+			isa = PBXBuildFile;
+			fileRef = A209A68B9DA62AE1721EC324;
+		};
+		E41699FFF4267846BE217C47 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Features/Documents.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		452405AB07B709A5A2B55133 = {
+			isa = PBXBuildFile;
+			fileRef = E41699FFF4267846BE217C47;
+		};
+		F40663DD5D3C312070719407 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Features/LoggingStats.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		0BC96CA258DB5379B3F50FEB = {
+			isa = PBXBuildFile;
+			fileRef = F40663DD5D3C312070719407;
+		};
+		E02745F8A7229AE0A902E150 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Features/Pantry.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		396F1DD5BF7CB365375F1606 = {
+			isa = PBXBuildFile;
+			fileRef = E02745F8A7229AE0A902E150;
+		};
+		DA018DCE7D57827E073C939E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Features/Planning.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		67C347CC3EEAD0B7E99EAC3B = {
+			isa = PBXBuildFile;
+			fileRef = DA018DCE7D57827E073C939E;
+		};
+		10B58EE5DD8AB07B98F2689E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Features/Recipes.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		4CA22FB2CD58B83B0D062FF1 = {
+			isa = PBXBuildFile;
+			fileRef = 10B58EE5DD8AB07B98F2689E;
+		};
+		6B72ACD4761D18BAF8B4C120 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Features/Settings.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		F093F0A0DAB5A1BDF4AEAF1C = {
+			isa = PBXBuildFile;
+			fileRef = 6B72ACD4761D18BAF8B4C120;
+		};
+		98B990A8340F5DA742524341 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Services/ImagesBackups.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		497E4777E4C9BF13124DF0C5 = {
+			isa = PBXBuildFile;
+			fileRef = 98B990A8340F5DA742524341;
+		};
+		EDC08BCA094626EC283BB379 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Services/NativeHealth.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		48E2CDDB68741FC2A3D9B27F = {
+			isa = PBXBuildFile;
+			fileRef = EDC08BCA094626EC283BB379;
+		};
+		DEBF5B04B3D53E6CBB57B228 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMeal/Services/NativeNotifications.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		CA8DCC7A4E4960A550F002A3 = {
+			isa = PBXBuildFile;
+			fileRef = DEBF5B04B3D53E6CBB57B228;
+		};
+		67650C5728FC25093CCBE423 = {
+			isa = PBXGroup;
+			children = (648F373A9CC3EBCE48DE54C7, 1DAC7DD840810B2D8E53E735, A209A68B9DA62AE1721EC324, E41699FFF4267846BE217C47, F40663DD5D3C312070719407, E02745F8A7229AE0A902E150, DA018DCE7D57827E073C939E, 10B58EE5DD8AB07B98F2689E, 6B72ACD4761D18BAF8B4C120, 98B990A8340F5DA742524341, EDC08BCA094626EC283BB379, DEBF5B04B3D53E6CBB57B228,);
+			name = "openMeal";
+			sourceTree = "<group>";
+		};
+		7121EA761FAB28AF6AA0A9E6 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.application";
+			includeInIndex = 0;
+			path = "openMeal.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		21699D1A51FEC50A00086918 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (859F5789A3B05FC56D1A7F93, 282756B8CCC4BDFC934D4380, 408340C376C349C0B5CC716B, 452405AB07B709A5A2B55133, 0BC96CA258DB5379B3F50FEB, 396F1DD5BF7CB365375F1606, 67C347CC3EEAD0B7E99EAC3B, 4CA22FB2CD58B83B0D062FF1, F093F0A0DAB5A1BDF4AEAF1C, 497E4777E4C9BF13124DF0C5, 48E2CDDB68741FC2A3D9B27F, CA8DCC7A4E4960A550F002A3,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10C3A0155A1D06E88655295 = {
+			isa = PBXBuildFile;
+			productRef = 94A0426E8D3203DA5468CCF0;
+		};
+		AF2052C94D6AE581458FFA5A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (D10C3A0155A1D06E88655295,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ECD05144EE2E0EF58EA6A908 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1E61FB0FFFB3A5E654DE35DE = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.openmeal.personal";
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = NO;
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				INFOPLIST_FILE = "openMeal/Resources/Info.plist";
+				ENABLE_PREVIEWS = YES;
+				MARKETING_VERSION = "0.1.0";
+				CURRENT_PROJECT_VERSION = "1";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+			name = "Debug";
+		};
+		61F3E29D05CFCCAB4CC9D0B9 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.openmeal.personal";
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = NO;
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				INFOPLIST_FILE = "openMeal/Resources/Info.plist";
+				ENABLE_PREVIEWS = YES;
+				MARKETING_VERSION = "0.1.0";
+				CURRENT_PROJECT_VERSION = "1";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+			name = "Release";
+		};
+		0318417F560D5089C506D051 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (1E61FB0FFFB3A5E654DE35DE, 61F3E29D05CFCCAB4CC9D0B9,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		270857120DCA62DA5DBC35B5 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0318417F560D5089C506D051;
+			buildPhases = (21699D1A51FEC50A00086918, AF2052C94D6AE581458FFA5A, ECD05144EE2E0EF58EA6A908,);
+			buildRules = ();
+			dependencies = ();
+			name = "openMeal";
+			packageProductDependencies = (94A0426E8D3203DA5468CCF0,);
+			productName = "openMeal";
+			productReference = 7121EA761FAB28AF6AA0A9E6;
+			productType = "com.apple.product-type.application";
+		};
+		8D6D15FFE3DEA4DA475B152C = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMealTests/PersistenceTests.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		E7E29A6975B8D3B3A8C6E1EC = {
+			isa = PBXBuildFile;
+			fileRef = 8D6D15FFE3DEA4DA475B152C;
+		};
+		B64ED840BE19A1893350A499 = {
+			isa = PBXGroup;
+			children = (8D6D15FFE3DEA4DA475B152C,);
+			name = "openMealTests";
+			sourceTree = "<group>";
+		};
+		0B2969966F31946D973F67B6 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = "openMealTests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		C2FAF4DBFA32D09B4EF6C9C2 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (E7E29A6975B8D3B3A8C6E1EC,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9452B0A21E4AC0E65758B6DA = {
+			isa = PBXBuildFile;
+			productRef = 94A0426E8D3203DA5468CCF0;
+		};
+		A7F7E26ADBF9F159C290CD1E = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (9452B0A21E4AC0E65758B6DA,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		824C34A094ED4EE94B01FCA1 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0F35927955D074E39CEA573 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = 270857120DCA62DA5DBC35B5;
+			remoteInfo = "openMeal";
+		};
+		1FD116163410C2FBD86DB62B = {
+			isa = PBXTargetDependency;
+			target = 270857120DCA62DA5DBC35B5;
+			targetProxy = B0F35927955D074E39CEA573;
+		};
+		EA2B8EC31B089CD3811BB5FC = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.openmeal.personal.tests";
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/openMeal.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/openMeal";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+			name = "Debug";
+		};
+		BBD334773E273E120E3E1449 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.openmeal.personal.tests";
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/openMeal.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/openMeal";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+			name = "Release";
+		};
+		C1F355E72490E7C966A08201 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (EA2B8EC31B089CD3811BB5FC, BBD334773E273E120E3E1449,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		F0E84AEC18D01A11284784FD = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1F355E72490E7C966A08201;
+			buildPhases = (C2FAF4DBFA32D09B4EF6C9C2, A7F7E26ADBF9F159C290CD1E, 824C34A094ED4EE94B01FCA1,);
+			buildRules = ();
+			dependencies = (1FD116163410C2FBD86DB62B,);
+			name = "openMealTests";
+			packageProductDependencies = (94A0426E8D3203DA5468CCF0,);
+			productName = "openMealTests";
+			productReference = 0B2969966F31946D973F67B6;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		93343AD0149A4C2AEC7596C9 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "openMealUITests/FlowTests.swift";
+			sourceTree = "SOURCE_ROOT";
+		};
+		FEA0E853693A20AACF32B95A = {
+			isa = PBXBuildFile;
+			fileRef = 93343AD0149A4C2AEC7596C9;
+		};
+		CA929EB1A97BA75AF43F0E69 = {
+			isa = PBXGroup;
+			children = (93343AD0149A4C2AEC7596C9,);
+			name = "openMealUITests";
+			sourceTree = "<group>";
+		};
+		5A0E88321604FF0A95B9AD9B = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = "openMealUITests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		302E84EE67FD29019E8F23B8 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (FEA0E853693A20AACF32B95A,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		41F89B11B8877445847D55AE = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0CAAEF703AEBCFFC0E307602 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D990B69B24FF682BC0CB7883 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = 270857120DCA62DA5DBC35B5;
+			remoteInfo = "openMeal";
+		};
+		9A3AE09896027DB2371410A1 = {
+			isa = PBXTargetDependency;
+			target = 270857120DCA62DA5DBC35B5;
+			targetProxy = D990B69B24FF682BC0CB7883;
+		};
+		FD8DB50DC9BF59A6F9811699 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.openmeal.personal.uitests";
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				TEST_TARGET_NAME = "openMeal";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+			name = "Debug";
+		};
+		F2752D0ABC7EE1A80E912E9D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "app.openmeal.personal.uitests";
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				TEST_TARGET_NAME = "openMeal";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+			name = "Release";
+		};
+		140649910BEAE710570B7C78 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (FD8DB50DC9BF59A6F9811699, F2752D0ABC7EE1A80E912E9D,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		F4A72A14BAC831A1EB064A98 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 140649910BEAE710570B7C78;
+			buildPhases = (302E84EE67FD29019E8F23B8, 41F89B11B8877445847D55AE, 0CAAEF703AEBCFFC0E307602,);
+			buildRules = ();
+			dependencies = (9A3AE09896027DB2371410A1,);
+			name = "openMealUITests";
+			packageProductDependencies = ();
+			productName = "openMealUITests";
+			productReference = 5A0E88321604FF0A95B9AD9B;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		FBDC4F23F93125BBEEAE800C = {
+			isa = PBXGroup;
+			children = (7121EA761FAB28AF6AA0A9E6, 0B2969966F31946D973F67B6, 5A0E88321604FF0A95B9AD9B,);
+			name = "Products";
+			sourceTree = "<group>";
+		};
+		B28B7AF69320201D1CF206EB = {
+			isa = PBXGroup;
+			children = (67650C5728FC25093CCBE423, B64ED840BE19A1893350A499, CA929EB1A97BA75AF43F0E69, FBDC4F23F93125BBEEAE800C,);
+			sourceTree = "<group>";
+		};
+		89E1FD6268CC0F221A2BE178 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+			name = "Debug";
+		};
+		E6DE6C99132752C914FEF632 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = "6.0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+			name = "Release";
+		};
+		41A2CC2D5321B7BB2E956CA5 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (89E1FD6268CC0F221A2BE178, E6DE6C99132752C914FEF632,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		98F54143AB4E86B28C3AFEE0 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2620;
+				TargetAttributes = {
+					270857120DCA62DA5DBC35B5 = {
+						CreatedOnToolsVersion = "26.2";
+					};
+					F0E84AEC18D01A11284784FD = {
+						TestTargetID = 270857120DCA62DA5DBC35B5;
+					};
+					F4A72A14BAC831A1EB064A98 = {
+						TestTargetID = 270857120DCA62DA5DBC35B5;
+					};
+				};
+			};
+			buildConfigurationList = 41A2CC2D5321B7BB2E956CA5;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "en";
+			hasScannedForEncodings = 0;
+			knownRegions = ("en", "Base",);
+			mainGroup = B28B7AF69320201D1CF206EB;
+			packageReferences = (582681C2EAE02B3F3D399C0C,);
+			productRefGroup = FBDC4F23F93125BBEEAE800C;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (270857120DCA62DA5DBC35B5, F0E84AEC18D01A11284784FD, F4A72A14BAC831A1EB064A98,);
+		};
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0;
+}

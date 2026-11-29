@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "documentType": "events",
+  "documentID": "demo-exam-schedule",
+  "revision": 1,
+  "createdAt": "2026-11-29T00:00:00Z",
+  "source": "Optional demonstration; review before import",
+  "compatibility": {
+    "minimumReaderVersion": 1
+  },
+  "payload": {
+    "events": [
+      {
+        "id": "demo-exam-1",
+        "title": "Unix Lab",
+        "type": "exam",
+        "date": "2026-12-01",
+        "startTime": "14:00",
+        "endTime": "16:00",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-4",
+        "title": "Deep Learning Lab",
+        "type": "exam",
+        "date": "2026-12-04",
+        "startTime": "09:00",
+        "endTime": "11:00",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-7",
+        "title": "Cloud Computing Lab",
+        "type": "exam",
+        "date": "2026-12-07",
+        "startTime": "09:00",
+        "endTime": "11:00",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-14",
+        "title": "Software Design and Development",
+        "type": "exam",
+        "date": "2026-12-14",
+        "startTime": "13:00",
+        "endTime": "16:00",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-15",
+        "title": "Theory of Computation",
+        "type": "exam",
+        "date": "2026-12-15",
+        "startTime": "09:30",
+        "endTime": "12:30",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-18",
+        "title": "Cloud Computing",
+        "type": "exam",
+        "date": "2026-12-18",
+        "startTime": "09:30",
+        "endTime": "12:30",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-22",
+        "title": "Neural Networks and Fuzzy Logic",
+        "type": "exam",
+        "date": "2026-12-22",
+        "startTime": "09:30",
+        "endTime": "12:30",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-24",
+        "title": "Image Processing and Analysis",
+        "type": "exam",
+        "date": "2026-12-24",
+        "startTime": "09:30",
+        "endTime": "12:30",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-26",
+        "title": "Unix and Shell Programming",
+        "type": "exam",
+        "date": "2026-12-26",
+        "startTime": "09:30",
+        "endTime": "12:30",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      },
+      {
+        "id": "demo-exam-29",
+        "title": "Deep Learning",
+        "type": "exam",
+        "date": "2026-12-29",
+        "startTime": "09:30",
+        "endTime": "12:30",
+        "timeZone": "Asia/Kolkata",
+        "reminderMinutes": 30,
+        "notes": "Optional example; verify dates against your own timetable."
+      }
+    ]
+  }
+}

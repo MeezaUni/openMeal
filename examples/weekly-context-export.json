@@ -1,0 +1,2801 @@
+{
+  "compatibility" : {
+    "minimumReaderVersion" : 1
+  },
+  "createdAt" : "2026-11-29T16:04:32.02104651927948Z",
+  "documentID" : "60454708-D650-47BB-9C3B-D62569248CA8",
+  "documentType" : "weeklyContext",
+  "payload" : {
+    "batchRequirements" : [
+
+    ],
+    "context" : {
+      "batches" : [
+        {
+          "actualIngredients" : [
+            {
+              "basis" : "raw",
+              "id" : "tandoori-line-0",
+              "ingredientID" : "chicken-breast",
+              "optional" : false,
+              "quantity" : 180,
+              "unit" : "g"
+            },
+            {
+              "basis" : "raw",
+              "id" : "tandoori-line-1",
+              "ingredientID" : "curd",
+              "optional" : false,
+              "quantity" : 40,
+              "unit" : "g"
+            },
+            {
+              "basis" : "raw",
+              "id" : "tandoori-line-2",
+              "ingredientID" : "ginger-garlic",
+              "optional" : false,
+              "quantity" : 10,
+              "unit" : "g"
+            },
+            {
+              "basis" : "raw",
+              "id" : "tandoori-line-3",
+              "ingredientID" : "kashmiri-chili",
+              "optional" : false,
+              "quantity" : 2,
+              "unit" : "g"
+            }
+          ],
+          "id" : "demo-prepared-tandoori",
+          "mealID" : "demo-meal-1-1",
+          "name" : "Demonstration tandoori chicken",
+          "nutrition" : {
+            "values" : {
+
+            },
+            "warnings" : [
+              "Raw boneless chicken breast: calories is unknown",
+              "Raw boneless chicken breast: protein is unknown",
+              "Raw boneless chicken breast: carbohydrates is unknown",
+              "Raw boneless chicken breast: fat is unknown",
+              "Raw boneless chicken breast: fiber is unknown",
+              "Raw boneless chicken breast: sugar is unknown",
+              "Raw boneless chicken breast: sodium is unknown",
+              "Plain curd: calories is unknown",
+              "Plain curd: protein is unknown",
+              "Plain curd: carbohydrates is unknown",
+              "Plain curd: fat is unknown",
+              "Plain curd: fiber is unknown",
+              "Plain curd: sugar is unknown",
+              "Plain curd: sodium is unknown",
+              "Ginger-garlic paste: calories is unknown",
+              "Ginger-garlic paste: protein is unknown",
+              "Ginger-garlic paste: carbohydrates is unknown",
+              "Ginger-garlic paste: fat is unknown",
+              "Ginger-garlic paste: fiber is unknown",
+              "Ginger-garlic paste: sugar is unknown",
+              "Ginger-garlic paste: sodium is unknown",
+              "Kashmiri chili powder: calories is unknown",
+              "Kashmiri chili powder: protein is unknown",
+              "Kashmiri chili powder: carbohydrates is unknown",
+              "Kashmiri chili powder: fat is unknown",
+              "Kashmiri chili powder: fiber is unknown",
+              "Kashmiri chili powder: sugar is unknown",
+              "Kashmiri chili powder: sodium is unknown"
+            ]
+          },
+          "originalPortions" : 1,
+          "preparedAt" : "2026-12-01T06:00:00Z",
+          "recipeSnapshot" : {
+            "archived" : false,
+            "category" : "Meal",
+            "cookMinutes" : 20,
+            "cuisine" : "Home cooking",
+            "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+            "equipment" : [
+              "Pan or air fryer as appropriate"
+            ],
+            "favorite" : false,
+            "id" : "tandoori",
+            "ingredients" : [
+              {
+                "basis" : "raw",
+                "id" : "tandoori-line-0",
+                "ingredientID" : "chicken-breast",
+                "optional" : false,
+                "quantity" : 180,
+                "unit" : "g"
+              },
+              {
+                "basis" : "raw",
+                "id" : "tandoori-line-1",
+                "ingredientID" : "curd",
+                "optional" : false,
+                "quantity" : 40,
+                "unit" : "g"
+              },
+              {
+                "basis" : "raw",
+                "id" : "tandoori-line-2",
+                "ingredientID" : "ginger-garlic",
+                "optional" : false,
+                "quantity" : 10,
+                "unit" : "g"
+              },
+              {
+                "basis" : "raw",
+                "id" : "tandoori-line-3",
+                "ingredientID" : "kashmiri-chili",
+                "optional" : false,
+                "quantity" : 2,
+                "unit" : "g"
+              }
+            ],
+            "marinateMinutes" : 30,
+            "name" : "Tandoori chicken",
+            "prepMinutes" : 10,
+            "revision" : 1,
+            "servings" : 1,
+            "steps" : [
+              {
+                "id" : "tandoori-step-1",
+                "text" : "Mix curd, ginger-garlic paste and chili powder. Coat chicken and marinate covered in the refrigerator."
+              },
+              {
+                "id" : "tandoori-step-2",
+                "text" : "Cook in a suitable oven, pan or air fryer using a tested chicken method; use a thermometer and authoritative poultry safety guidance."
+              },
+              {
+                "id" : "tandoori-step-3",
+                "text" : "Record actual ingredients and cooked yield. Cool and refrigerate leftovers promptly following authoritative local guidance; label storage time and any use-by decision rather than guessing an expiry."
+              }
+            ],
+            "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+            "substitutions" : [
+
+            ],
+            "tags" : [
+              "optional-demo"
+            ]
+          },
+          "remainingPortions" : 1,
+          "status" : "available",
+          "storage" : "Refrigerator",
+          "unit" : "g"
+        }
+      ],
+      "consumptions" : [
+
+      ],
+      "from" : "2026-12-01",
+      "measurements" : [
+
+      ],
+      "nutritionSummary" : {
+        "values" : {
+
+        },
+        "warnings" : [
+          "No recorded consumption in range; nutrition is unknown"
+        ]
+      },
+      "plans" : [
+        {
+          "archived" : false,
+          "endDate" : "2026-12-07",
+          "id" : "demo-week",
+          "name" : "Demonstration December 1–7; not a dietary prescription",
+          "revision" : 1,
+          "startDate" : "2026-12-01",
+          "targets" : [
+            {
+              "values" : {
+
+              }
+            }
+          ],
+          "timeZone" : "Asia\/Kolkata"
+        }
+      ],
+      "privacy" : {
+        "includeActivity" : false,
+        "includeExpenses" : false,
+        "includeNotes" : false,
+        "includeProfile" : false,
+        "includeWaist" : false,
+        "includeWeight" : false
+      },
+      "purchases" : [
+
+      ],
+      "settings" : {
+        "appearance" : "system",
+        "currency" : "INR",
+        "dislikes" : [
+
+        ],
+        "displayName" : "",
+        "equipment" : [
+
+        ],
+        "healthEnabled" : false,
+        "keepScreenAwake" : false,
+        "preferredFoods" : [
+
+        ],
+        "quietEndHour" : 7,
+        "quietStartHour" : 22,
+        "reminderCategories" : [
+
+        ],
+        "reminderLeadMinutes" : 10,
+        "targets" : {
+          "values" : {
+
+          }
+        },
+        "timeZone" : "Asia\/Kolkata"
+      },
+      "through" : "2026-12-07",
+      "waste" : [
+
+      ]
+    },
+    "events" : [
+      {
+        "date" : "2026-12-01",
+        "endTime" : "16:00",
+        "id" : "demo-exam-1",
+        "reminderMinutes" : 30,
+        "startTime" : "14:00",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Unix Lab",
+        "type" : "exam"
+      },
+      {
+        "date" : "2026-12-04",
+        "endTime" : "11:00",
+        "id" : "demo-exam-4",
+        "reminderMinutes" : 30,
+        "startTime" : "09:00",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Deep Learning Lab",
+        "type" : "exam"
+      },
+      {
+        "date" : "2026-12-07",
+        "endTime" : "11:00",
+        "id" : "demo-exam-7",
+        "reminderMinutes" : 30,
+        "startTime" : "09:00",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Cloud Computing Lab",
+        "type" : "exam"
+      },
+      {
+        "date" : "2026-12-06",
+        "endTime" : "10:30",
+        "id" : "demo-rest-6",
+        "reminderMinutes" : 30,
+        "startTime" : "09:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Rest and recovery",
+        "type" : "rest"
+      }
+    ],
+    "ingredients" : [
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "chicken-breast",
+        "name" : "Raw boneless chicken breast",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "chicken-thigh",
+        "name" : "Chicken thigh",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "basa",
+        "name" : "Basa",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "tilapia",
+        "name" : "Tilapia",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "mackerel",
+        "name" : "Indian mackerel",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "prawns",
+        "name" : "Cleaned prawns",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "count",
+        "id" : "egg",
+        "name" : "Eggs",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "count"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "curd",
+        "name" : "Plain curd",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "atta",
+        "name" : "Whole wheat chakki atta",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "brand" : "Khetika",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "dosa-batter",
+        "name" : "Dosa batter",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "count",
+        "id" : "bread",
+        "name" : "White bread",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "count"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "potato",
+        "name" : "Potatoes",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "count",
+        "id" : "banana",
+        "name" : "Bananas",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "count"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "count",
+        "id" : "apple",
+        "name" : "Apples",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "count"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "corn",
+        "name" : "Sweet corn",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "capsicum",
+        "name" : "Capsicum",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "carrot",
+        "name" : "Carrots",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "mushroom",
+        "name" : "Mushrooms",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "cauliflower",
+        "name" : "Cauliflower",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "onion",
+        "name" : "Onion",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "tomato",
+        "name" : "Tomato",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "garlic",
+        "name" : "Garlic",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "count",
+        "id" : "lemon",
+        "name" : "Lemon",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "count"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "zucchini",
+        "name" : "Zucchini",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "broccoli",
+        "name" : "Broccoli",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "ml",
+        "id" : "oil",
+        "name" : "Cooking oil",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "ml"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "ginger-garlic",
+        "name" : "Ginger-garlic paste",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "brand" : "Sundrop high-protein dark chocolate",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "peanut-butter",
+        "name" : "Peanut butter",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "salt",
+        "name" : "Crystal salt",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "sugar",
+        "name" : "Sugar",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "kashmiri-chili",
+        "name" : "Kashmiri chili powder",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "red-chili",
+        "name" : "Red chili powder",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "turmeric",
+        "name" : "Turmeric",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "whole-coriander",
+        "name" : "Whole coriander",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "coriander",
+        "name" : "Coriander powder",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "cumin",
+        "name" : "Whole cumin",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "fennel",
+        "name" : "Fennel",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "garam-masala",
+        "name" : "Garam masala",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "mandi-masala",
+        "name" : "Mandi masala",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "kasuri-methi",
+        "name" : "Kasuri methi",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "chaat-masala",
+        "name" : "Chaat masala",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "oregano",
+        "name" : "Oregano",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "paprika",
+        "name" : "Paprika",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "pepper",
+        "name" : "Black pepper",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "peri-peri",
+        "name" : "Peri-peri seasoning",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "chili-flakes",
+        "name" : "Chili flakes",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "cinnamon",
+        "name" : "Cinnamon sticks",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "cardamom",
+        "name" : "Cardamom",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "msg",
+        "name" : "MSG",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "brand" : "Al Alali",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "stock",
+        "name" : "Chicken stock",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "whole-spices",
+        "name" : "Mixed whole spices",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      },
+      {
+        "aliases" : [
+
+        ],
+        "archived" : false,
+        "basis" : "raw",
+        "brand" : "Shan",
+        "category" : "Other",
+        "conversions" : {
+
+        },
+        "defaultUnit" : "g",
+        "id" : "nihari",
+        "name" : "Nihari masala",
+        "nutrition" : {
+
+        },
+        "referenceQuantity" : 100,
+        "referenceUnit" : "g"
+      }
+    ],
+    "lots" : [
+      {
+        "confidence" : "estimated",
+        "currency" : "INR",
+        "id" : "demo-lot-atta",
+        "ingredientID" : "atta",
+        "isOpened" : false,
+        "originalQuantity" : 5000,
+        "remainingQuantity" : 5000,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "estimated",
+        "currency" : "INR",
+        "id" : "demo-lot-ginger-garlic",
+        "ingredientID" : "ginger-garlic",
+        "isOpened" : false,
+        "originalQuantity" : 200,
+        "remainingQuantity" : 190,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "estimated",
+        "currency" : "INR",
+        "id" : "demo-lot-curd",
+        "ingredientID" : "curd",
+        "isOpened" : false,
+        "originalQuantity" : 250,
+        "remainingQuantity" : 210,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "exact",
+        "currency" : "INR",
+        "id" : "demo-lot-dosa-batter",
+        "ingredientID" : "dosa-batter",
+        "isOpened" : false,
+        "originalQuantity" : 1000,
+        "remainingQuantity" : 1000,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "exact",
+        "currency" : "INR",
+        "id" : "demo-lot-egg",
+        "ingredientID" : "egg",
+        "isOpened" : false,
+        "originalQuantity" : 14,
+        "remainingQuantity" : 14,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "count"
+      },
+      {
+        "confidence" : "estimated",
+        "currency" : "INR",
+        "id" : "demo-lot-peanut-butter",
+        "ingredientID" : "peanut-butter",
+        "isOpened" : false,
+        "originalQuantity" : 250,
+        "remainingQuantity" : 250,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-bread",
+        "ingredientID" : "bread",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "count"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-tomato",
+        "ingredientID" : "tomato",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-potato",
+        "ingredientID" : "potato",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-onion",
+        "ingredientID" : "onion",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-garlic",
+        "ingredientID" : "garlic",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-kashmiri-chili",
+        "ingredientID" : "kashmiri-chili",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-turmeric",
+        "ingredientID" : "turmeric",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-whole-coriander",
+        "ingredientID" : "whole-coriander",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-fennel",
+        "ingredientID" : "fennel",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-cumin",
+        "ingredientID" : "cumin",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-salt",
+        "ingredientID" : "salt",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-sugar",
+        "ingredientID" : "sugar",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-oil",
+        "ingredientID" : "oil",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "ml"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-whole-spices",
+        "ingredientID" : "whole-spices",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-cinnamon",
+        "ingredientID" : "cinnamon",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-mandi-masala",
+        "ingredientID" : "mandi-masala",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-msg",
+        "ingredientID" : "msg",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-nihari",
+        "ingredientID" : "nihari",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-stock",
+        "ingredientID" : "stock",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-kasuri-methi",
+        "ingredientID" : "kasuri-methi",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "unknown",
+        "currency" : "INR",
+        "id" : "demo-lot-chaat-masala",
+        "ingredientID" : "chaat-masala",
+        "isOpened" : false,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "exact",
+        "currency" : "INR",
+        "id" : "demo-purchase-chicken",
+        "ingredientID" : "chicken-breast",
+        "isOpened" : false,
+        "originalQuantity" : 180,
+        "remainingQuantity" : 0,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      },
+      {
+        "confidence" : "exact",
+        "currency" : "INR",
+        "id" : "demo-purchase-chili",
+        "ingredientID" : "kashmiri-chili",
+        "isOpened" : false,
+        "originalQuantity" : 2,
+        "remainingQuantity" : 0,
+        "status" : "available",
+        "storage" : "Pantry",
+        "unit" : "g"
+      }
+    ],
+    "meals" : [
+      {
+        "date" : "2026-12-01",
+        "id" : "demo-meal-1-0",
+        "name" : "Egg dosa",
+        "planID" : "demo-week",
+        "recipeID" : "egg-dosa",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "08:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Breakfast"
+      },
+      {
+        "batchID" : "demo-prepared-tandoori",
+        "date" : "2026-12-01",
+        "id" : "demo-meal-1-1",
+        "name" : "Tandoori chicken",
+        "planID" : "demo-week",
+        "recipeID" : "tandoori",
+        "servings" : 1,
+        "status" : "prepared",
+        "time" : "12:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Lunch"
+      },
+      {
+        "date" : "2026-12-01",
+        "id" : "demo-meal-1-2",
+        "name" : "Eggs and banana",
+        "planID" : "demo-week",
+        "recipeID" : "eggs-banana",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "16:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Snack"
+      },
+      {
+        "date" : "2026-12-01",
+        "id" : "demo-meal-1-3",
+        "name" : "Roti wraps",
+        "planID" : "demo-week",
+        "recipeID" : "roti-wrap",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Dinner"
+      },
+      {
+        "date" : "2026-12-02",
+        "id" : "demo-meal-2-0",
+        "name" : "Eggs and banana",
+        "planID" : "demo-week",
+        "recipeID" : "eggs-banana",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "08:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Breakfast"
+      },
+      {
+        "date" : "2026-12-02",
+        "id" : "demo-meal-2-1",
+        "name" : "Mandi-style chicken",
+        "planID" : "demo-week",
+        "recipeID" : "mandi",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "12:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Lunch"
+      },
+      {
+        "date" : "2026-12-02",
+        "id" : "demo-meal-2-2",
+        "name" : "Peanut butter toast",
+        "planID" : "demo-week",
+        "recipeID" : "pb-toast",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "16:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Snack"
+      },
+      {
+        "date" : "2026-12-02",
+        "id" : "demo-meal-2-3",
+        "name" : "Air-fried vegetables",
+        "planID" : "demo-week",
+        "recipeID" : "air-veg",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Dinner"
+      },
+      {
+        "date" : "2026-12-03",
+        "id" : "demo-meal-3-0",
+        "name" : "Peanut butter toast",
+        "planID" : "demo-week",
+        "recipeID" : "pb-toast",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "08:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Breakfast"
+      },
+      {
+        "date" : "2026-12-03",
+        "id" : "demo-meal-3-1",
+        "name" : "Peri-peri chicken",
+        "planID" : "demo-week",
+        "recipeID" : "peri-chicken",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "12:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Lunch"
+      },
+      {
+        "date" : "2026-12-03",
+        "id" : "demo-meal-3-2",
+        "name" : "Eggs and banana",
+        "planID" : "demo-week",
+        "recipeID" : "eggs-banana",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "16:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Snack"
+      },
+      {
+        "date" : "2026-12-03",
+        "id" : "demo-meal-3-3",
+        "name" : "Roasted potatoes",
+        "planID" : "demo-week",
+        "recipeID" : "roast-potato",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Dinner"
+      },
+      {
+        "date" : "2026-12-04",
+        "id" : "demo-meal-4-0",
+        "name" : "Eggs and banana",
+        "planID" : "demo-week",
+        "recipeID" : "eggs-banana",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "07:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Breakfast"
+      },
+      {
+        "date" : "2026-12-04",
+        "id" : "demo-meal-4-1",
+        "name" : "Masala fish",
+        "planID" : "demo-week",
+        "recipeID" : "masala-fish",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "12:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Lunch"
+      },
+      {
+        "date" : "2026-12-04",
+        "id" : "demo-meal-4-2",
+        "name" : "Peanut butter toast",
+        "planID" : "demo-week",
+        "recipeID" : "pb-toast",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "16:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Snack"
+      },
+      {
+        "date" : "2026-12-04",
+        "id" : "demo-meal-4-3",
+        "name" : "Roti wraps",
+        "planID" : "demo-week",
+        "recipeID" : "roti-wrap",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Dinner"
+      },
+      {
+        "date" : "2026-12-05",
+        "id" : "demo-meal-5-0",
+        "name" : "Egg dosa",
+        "planID" : "demo-week",
+        "recipeID" : "egg-dosa",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "08:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Breakfast"
+      },
+      {
+        "date" : "2026-12-05",
+        "id" : "demo-meal-5-1",
+        "name" : "Lemon herb chicken",
+        "planID" : "demo-week",
+        "recipeID" : "lemon-chicken",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "12:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Lunch"
+      },
+      {
+        "date" : "2026-12-05",
+        "id" : "demo-meal-5-2",
+        "name" : "Eggs and banana",
+        "planID" : "demo-week",
+        "recipeID" : "eggs-banana",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "16:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Snack"
+      },
+      {
+        "date" : "2026-12-05",
+        "id" : "demo-meal-5-3",
+        "name" : "Garlic chili prawns",
+        "planID" : "demo-week",
+        "recipeID" : "chili-prawns",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Dinner"
+      },
+      {
+        "date" : "2026-12-06",
+        "id" : "demo-meal-6-0",
+        "name" : "Peanut butter toast",
+        "planID" : "demo-week",
+        "recipeID" : "pb-toast",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "08:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Breakfast"
+      },
+      {
+        "date" : "2026-12-06",
+        "id" : "demo-meal-6-1",
+        "name" : "Roti wraps",
+        "planID" : "demo-week",
+        "recipeID" : "roti-wrap",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "12:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Lunch"
+      },
+      {
+        "date" : "2026-12-06",
+        "id" : "demo-meal-6-2",
+        "name" : "Eggs and banana",
+        "planID" : "demo-week",
+        "recipeID" : "eggs-banana",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "16:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Snack"
+      },
+      {
+        "date" : "2026-12-06",
+        "id" : "demo-meal-6-3",
+        "name" : "Air-fried vegetables",
+        "planID" : "demo-week",
+        "recipeID" : "air-veg",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Dinner"
+      },
+      {
+        "date" : "2026-12-07",
+        "id" : "demo-meal-7-0",
+        "name" : "Eggs and banana",
+        "planID" : "demo-week",
+        "recipeID" : "eggs-banana",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "07:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Breakfast"
+      },
+      {
+        "date" : "2026-12-07",
+        "id" : "demo-meal-7-1",
+        "name" : "Tandoori chicken",
+        "planID" : "demo-week",
+        "recipeID" : "tandoori",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "12:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Lunch"
+      },
+      {
+        "date" : "2026-12-07",
+        "id" : "demo-meal-7-2",
+        "name" : "Peanut butter toast",
+        "planID" : "demo-week",
+        "recipeID" : "pb-toast",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "16:30",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Snack"
+      },
+      {
+        "date" : "2026-12-07",
+        "id" : "demo-meal-7-3",
+        "name" : "Masala fish",
+        "planID" : "demo-week",
+        "recipeID" : "masala-fish",
+        "servings" : 1,
+        "status" : "planned",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "type" : "Dinner"
+      }
+    ],
+    "recipes" : [
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "egg-dosa",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "egg-dosa-line-0",
+            "ingredientID" : "egg",
+            "optional" : false,
+            "quantity" : 2,
+            "unit" : "count"
+          },
+          {
+            "basis" : "raw",
+            "id" : "egg-dosa-line-1",
+            "ingredientID" : "dosa-batter",
+            "optional" : false,
+            "quantity" : 150,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "egg-dosa-line-2",
+            "ingredientID" : "oil",
+            "optional" : false,
+            "quantity" : 5,
+            "unit" : "ml"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Egg dosa",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "egg-dosa-step-1",
+            "text" : "Beat the measured eggs. Warm a pan and spread the measured dosa batter into a thin dosa."
+          },
+          {
+            "id" : "egg-dosa-step-2",
+            "text" : "Add the eggs and measured oil; spread evenly and cook both sides until the batter is cooked and the egg is fully set. Use appropriate egg food safety guidance."
+          },
+          {
+            "id" : "egg-dosa-step-3",
+            "text" : "Serve immediately. Record actual batter, egg and oil use before confirming preparation."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "eggs-banana",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "eggs-banana-line-0",
+            "ingredientID" : "egg",
+            "optional" : false,
+            "quantity" : 2,
+            "unit" : "count"
+          },
+          {
+            "basis" : "raw",
+            "id" : "eggs-banana-line-1",
+            "ingredientID" : "banana",
+            "optional" : false,
+            "quantity" : 1,
+            "unit" : "count"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Eggs and banana",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "eggs-banana-step-1",
+            "text" : "Cook the eggs by your chosen tested method until safely done."
+          },
+          {
+            "id" : "eggs-banana-step-2",
+            "text" : "Serve with the measured banana portion. Record count and any added oil or accompaniments separately."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "pb-toast",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "pb-toast-line-0",
+            "ingredientID" : "bread",
+            "optional" : false,
+            "quantity" : 2,
+            "unit" : "count"
+          },
+          {
+            "basis" : "raw",
+            "id" : "pb-toast-line-1",
+            "ingredientID" : "peanut-butter",
+            "optional" : false,
+            "quantity" : 25,
+            "unit" : "g"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Peanut butter toast",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "pb-toast-step-1",
+            "text" : "Toast the measured bread slices to your preference."
+          },
+          {
+            "id" : "pb-toast-step-2",
+            "text" : "Weigh the peanut butter and spread over the toast. Verify the product label if adding nutrition."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "tandoori",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "tandoori-line-0",
+            "ingredientID" : "chicken-breast",
+            "optional" : false,
+            "quantity" : 180,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "tandoori-line-1",
+            "ingredientID" : "curd",
+            "optional" : false,
+            "quantity" : 40,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "tandoori-line-2",
+            "ingredientID" : "ginger-garlic",
+            "optional" : false,
+            "quantity" : 10,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "tandoori-line-3",
+            "ingredientID" : "kashmiri-chili",
+            "optional" : false,
+            "quantity" : 2,
+            "unit" : "g"
+          }
+        ],
+        "marinateMinutes" : 30,
+        "name" : "Tandoori chicken",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "tandoori-step-1",
+            "text" : "Mix curd, ginger-garlic paste and chili powder. Coat chicken and marinate covered in the refrigerator."
+          },
+          {
+            "id" : "tandoori-step-2",
+            "text" : "Cook in a suitable oven, pan or air fryer using a tested chicken method; use a thermometer and authoritative poultry safety guidance."
+          },
+          {
+            "id" : "tandoori-step-3",
+            "text" : "Record actual ingredients and cooked yield. Cool and refrigerate leftovers promptly following authoritative local guidance; label storage time and any use-by decision rather than guessing an expiry."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "mandi",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "mandi-line-0",
+            "ingredientID" : "chicken-thigh",
+            "optional" : false,
+            "quantity" : 180,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "mandi-line-1",
+            "ingredientID" : "mandi-masala",
+            "optional" : false,
+            "quantity" : 3,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "mandi-line-2",
+            "ingredientID" : "oil",
+            "optional" : false,
+            "quantity" : 5,
+            "unit" : "ml"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Mandi-style chicken",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "mandi-step-1",
+            "text" : "Coat the chicken thigh with measured mandi masala and oil."
+          },
+          {
+            "id" : "mandi-step-2",
+            "text" : "Cook using an appropriate tested chicken method. Check the thickest part with a food thermometer against authoritative poultry safety guidance."
+          },
+          {
+            "id" : "mandi-step-3",
+            "text" : "Record actual ingredients and cooked yield. Cool and refrigerate leftovers promptly following authoritative local guidance; label storage time and any use-by decision rather than guessing an expiry."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "peri-chicken",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "peri-chicken-line-0",
+            "ingredientID" : "chicken-breast",
+            "optional" : false,
+            "quantity" : 180,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "peri-chicken-line-1",
+            "ingredientID" : "peri-peri",
+            "optional" : false,
+            "quantity" : 3,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "peri-chicken-line-2",
+            "ingredientID" : "oil",
+            "optional" : false,
+            "quantity" : 5,
+            "unit" : "ml"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Peri-peri chicken",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "peri-chicken-step-1",
+            "text" : "Coat chicken with the measured peri-peri seasoning and oil."
+          },
+          {
+            "id" : "peri-chicken-step-2",
+            "text" : "Cook using a tested chicken method and the appliance instructions. Check doneness with a food thermometer against authoritative poultry safety guidance."
+          },
+          {
+            "id" : "peri-chicken-step-3",
+            "text" : "Record actual ingredients and cooked yield. Cool and refrigerate leftovers promptly following authoritative local guidance; label storage time and any use-by decision rather than guessing an expiry."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "lemon-chicken",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "lemon-chicken-line-0",
+            "ingredientID" : "chicken-breast",
+            "optional" : false,
+            "quantity" : 180,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "lemon-chicken-line-1",
+            "ingredientID" : "lemon",
+            "optional" : false,
+            "quantity" : 1,
+            "unit" : "count"
+          },
+          {
+            "basis" : "raw",
+            "id" : "lemon-chicken-line-2",
+            "ingredientID" : "oregano",
+            "optional" : false,
+            "quantity" : 1,
+            "unit" : "g"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Lemon herb chicken",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "lemon-chicken-step-1",
+            "text" : "Season chicken with measured lemon and oregano."
+          },
+          {
+            "id" : "lemon-chicken-step-2",
+            "text" : "Cook using a tested method; check the thickest part with a thermometer against authoritative poultry safety guidance."
+          },
+          {
+            "id" : "lemon-chicken-step-3",
+            "text" : "Record actual ingredients and cooked yield. Cool and refrigerate leftovers promptly following authoritative local guidance; label storage time and any use-by decision rather than guessing an expiry."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "masala-fish",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "masala-fish-line-0",
+            "ingredientID" : "basa",
+            "optional" : false,
+            "quantity" : 180,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "masala-fish-line-1",
+            "ingredientID" : "turmeric",
+            "optional" : false,
+            "quantity" : 1,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "masala-fish-line-2",
+            "ingredientID" : "red-chili",
+            "optional" : false,
+            "quantity" : 2,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "masala-fish-line-3",
+            "ingredientID" : "oil",
+            "optional" : false,
+            "quantity" : 5,
+            "unit" : "ml"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Masala fish",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "masala-fish-step-1",
+            "text" : "Pat the measured fish dry. Coat with turmeric, chili and oil."
+          },
+          {
+            "id" : "masala-fish-step-2",
+            "text" : "Cook using a tested fish method until safely done; use authoritative fish temperature guidance rather than a timer alone."
+          },
+          {
+            "id" : "masala-fish-step-3",
+            "text" : "Record actual ingredients and cooked yield. Cool and refrigerate leftovers promptly following authoritative local guidance; label storage time and any use-by decision rather than guessing an expiry."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "chili-prawns",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "chili-prawns-line-0",
+            "ingredientID" : "prawns",
+            "optional" : false,
+            "quantity" : 180,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "chili-prawns-line-1",
+            "ingredientID" : "garlic",
+            "optional" : false,
+            "quantity" : 10,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "chili-prawns-line-2",
+            "ingredientID" : "chili-flakes",
+            "optional" : false,
+            "quantity" : 2,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "chili-prawns-line-3",
+            "ingredientID" : "oil",
+            "optional" : false,
+            "quantity" : 5,
+            "unit" : "ml"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Garlic chili prawns",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "chili-prawns-step-1",
+            "text" : "Check prawns are cleaned and safely defrosted if frozen. Combine with measured garlic, chili flakes and oil."
+          },
+          {
+            "id" : "chili-prawns-step-2",
+            "text" : "Cook using a tested prawn method until safely done; follow authoritative seafood guidance and appliance instructions."
+          },
+          {
+            "id" : "chili-prawns-step-3",
+            "text" : "Record actual ingredients and cooked yield. Cool and refrigerate leftovers promptly following authoritative local guidance; label storage time and any use-by decision rather than guessing an expiry."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "roti-wrap",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "roti-wrap-line-0",
+            "ingredientID" : "atta",
+            "optional" : false,
+            "quantity" : 80,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "roti-wrap-line-1",
+            "ingredientID" : "capsicum",
+            "optional" : false,
+            "quantity" : 60,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "roti-wrap-line-2",
+            "ingredientID" : "curd",
+            "optional" : false,
+            "quantity" : 30,
+            "unit" : "g"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Roti wraps",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "roti-wrap-step-1",
+            "text" : "Combine atta with enough water to form a dough, rest briefly, and divide into rotis."
+          },
+          {
+            "id" : "roti-wrap-step-2",
+            "text" : "Roll and cook the rotis on a hot pan until cooked through. Slice and cook the capsicum separately."
+          },
+          {
+            "id" : "roti-wrap-step-3",
+            "text" : "Fill the rotis with capsicum and curd. Record any extra oil separately."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "roast-potato",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "roast-potato-line-0",
+            "ingredientID" : "potato",
+            "optional" : false,
+            "quantity" : 200,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "roast-potato-line-1",
+            "ingredientID" : "oil",
+            "optional" : false,
+            "quantity" : 5,
+            "unit" : "ml"
+          },
+          {
+            "basis" : "raw",
+            "id" : "roast-potato-line-2",
+            "ingredientID" : "paprika",
+            "optional" : false,
+            "quantity" : 1,
+            "unit" : "g"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Roasted potatoes",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "roast-potato-step-1",
+            "text" : "Inspect potatoes and discard spoiled portions. Weigh usable potatoes, wash and cut into even pieces."
+          },
+          {
+            "id" : "roast-potato-step-2",
+            "text" : "Toss with the measured oil and paprika. Roast or air-fry using the appliance guidance, turning for even cooking."
+          },
+          {
+            "id" : "roast-potato-step-3",
+            "text" : "Check that pieces are cooked through. Weigh the actual cooked yield if planning weighed portions."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      },
+      {
+        "archived" : false,
+        "category" : "Meal",
+        "cookMinutes" : 20,
+        "cuisine" : "Home cooking",
+        "description" : "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "equipment" : [
+          "Pan or air fryer as appropriate"
+        ],
+        "favorite" : false,
+        "id" : "air-veg",
+        "ingredients" : [
+          {
+            "basis" : "raw",
+            "id" : "air-veg-line-0",
+            "ingredientID" : "broccoli",
+            "optional" : false,
+            "quantity" : 100,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "air-veg-line-1",
+            "ingredientID" : "carrot",
+            "optional" : false,
+            "quantity" : 80,
+            "unit" : "g"
+          },
+          {
+            "basis" : "raw",
+            "id" : "air-veg-line-2",
+            "ingredientID" : "oil",
+            "optional" : false,
+            "quantity" : 5,
+            "unit" : "ml"
+          }
+        ],
+        "marinateMinutes" : 0,
+        "name" : "Air-fried vegetables",
+        "prepMinutes" : 10,
+        "revision" : 1,
+        "servings" : 1,
+        "steps" : [
+          {
+            "id" : "air-veg-step-1",
+            "text" : "Wash the broccoli and carrots; cut into evenly sized pieces."
+          },
+          {
+            "id" : "air-veg-step-2",
+            "text" : "Toss with the measured oil. Air-fry following appliance guidance, shaking as needed until tender."
+          },
+          {
+            "id" : "air-veg-step-3",
+            "text" : "Record actual ingredient use and cooked yield; portion before saving leftovers."
+          }
+        ],
+        "storageGuidance" : "Follow authoritative local cooling\/storage guidance and product labels. Enter a use-by date only when known; do not infer one from this example.",
+        "substitutions" : [
+
+        ],
+        "tags" : [
+          "optional-demo"
+        ]
+      }
+    ],
+    "shopping" : [
+      {
+        "category" : "Protein",
+        "id" : "demo-buy-chicken",
+        "ingredientID" : "chicken-breast",
+        "name" : "Raw boneless chicken breast",
+        "purchased" : false,
+        "quantity" : 720,
+        "unit" : "g"
+      }
+    ],
+    "tasks" : [
+      {
+        "completed" : false,
+        "date" : "2026-12-01",
+        "id" : "demo-prep-1",
+        "kind" : "prepare",
+        "mealID" : "demo-meal-1-1",
+        "planID" : "demo-week",
+        "time" : "11:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Measure ingredients for Tandoori chicken"
+      },
+      {
+        "completed" : false,
+        "date" : "2026-12-02",
+        "id" : "demo-prep-2",
+        "kind" : "prepare",
+        "mealID" : "demo-meal-2-1",
+        "planID" : "demo-week",
+        "time" : "11:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Measure ingredients for Mandi-style chicken"
+      },
+      {
+        "completed" : false,
+        "date" : "2026-12-03",
+        "id" : "demo-prep-3",
+        "kind" : "prepare",
+        "mealID" : "demo-meal-3-1",
+        "planID" : "demo-week",
+        "time" : "11:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Measure ingredients for Peri-peri chicken"
+      },
+      {
+        "completed" : false,
+        "date" : "2026-12-04",
+        "id" : "demo-prep-4",
+        "kind" : "prepare",
+        "mealID" : "demo-meal-4-1",
+        "planID" : "demo-week",
+        "time" : "11:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Measure ingredients for Masala fish"
+      },
+      {
+        "completed" : false,
+        "date" : "2026-12-05",
+        "id" : "demo-prep-5",
+        "kind" : "prepare",
+        "mealID" : "demo-meal-5-1",
+        "planID" : "demo-week",
+        "time" : "11:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Measure ingredients for Lemon herb chicken"
+      },
+      {
+        "completed" : false,
+        "date" : "2026-12-06",
+        "id" : "demo-prep-6",
+        "kind" : "prepare",
+        "mealID" : "demo-meal-6-1",
+        "planID" : "demo-week",
+        "time" : "11:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Measure ingredients for Roti wraps"
+      },
+      {
+        "completed" : false,
+        "date" : "2026-12-07",
+        "id" : "demo-prep-7",
+        "kind" : "prepare",
+        "mealID" : "demo-meal-7-1",
+        "planID" : "demo-week",
+        "time" : "11:30",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Measure ingredients for Tandoori chicken"
+      },
+      {
+        "completed" : false,
+        "date" : "2026-12-03",
+        "id" : "demo-defrost",
+        "kind" : "defrost",
+        "mealID" : "demo-meal-4-1",
+        "planID" : "demo-week",
+        "time" : "20:00",
+        "timeZone" : "Asia\/Kolkata",
+        "title" : "Defrost fish safely in refrigerator if frozen"
+      }
+    ]
+  },
+  "revision" : 1,
+  "schemaVersion" : 1
+}

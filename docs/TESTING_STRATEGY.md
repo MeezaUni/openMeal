@@ -1,0 +1,17 @@
+# Testing and evidence
+
+Meaningful domain tests run continuously with the official Swift6.2.4 Linux compiler in Docker on Windows; Apple-only adapters/UI cannot be validated by that compiler. Native CI uses macOS/Xcode and a clean iPhone simulator. Real iPhone/signing/HealthKit checks are tracked separately. Write each behavior test before implementation, run RED where dependencies/toolchain permit, then GREEN and the integrated suite. Dependency/compiler errors are not called a passing or functional failing test.
+
+## Core contracts
+
+Test Decimal conversions and unresolved density/count/basis; unknown nutrients; exact serving/yield ratios; FEFO and manual lot allocations; idempotent purchases/preparation/consumption after serialization; overdraw rollback; equal/unequal/weighted portions; raw versus prepared waste; reconciliation; safe/blocked reversals; date-specific schedule/time zones/DST; deterministic reminder limits and quiet hours; timer pause/resume/deadline after relaunch; statistics missing-day semantics; privacy controls; input/version/reference/revision conflicts; import no-op and rollback; complete backup/restore round trips.
+
+## Native contracts
+
+In-memory SwiftData tests verify durable save-before-publish, relaunch, malformed-store handling, failed commit rollback, restore preview/confirmation and image package round trips. UI tests exercise five tabs, ingredient purchase, recipe/manual plan, import preview, cooking prepare separate from consume, partial consumption, settings and charts. Capture actual simulator screenshots (light/dark/large text). Check VoiceOver, Reduce Motion, denial of permissions and background timers. Do not label source-level inspection as runtime accessibility verification.
+
+## Required integrated scenario
+
+Fresh aggregate → ingredients → dated plan import/shortage preview → purchase → actual batch preparation → partial consumption → remainder consumption → external snack → waste → reconcile → higher plan revision preserving history → privacy context export → backup → clean restore. Check stock/ledger/nutrients, image manifests, operation receipts, repeat/import idempotency and exact failure rollback. Real user data is never used as a test fixture automatically.
+
+Report exact environment, commands, executed/pass/fail/skip counts, CI URLs/artifact names if a run exists, and device-only checks not performed. Pending CI is not a success. A built app or unsigned IPA is not an installation test.

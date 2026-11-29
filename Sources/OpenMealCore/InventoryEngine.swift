@@ -1,0 +1,309 @@
+import Foundation
+
+/// All mutations stage a value copy, validate it, then publish it once.
+public enum InventoryEngine {
+    /// Explicitly attach already-prepared stock to a dated meal. This is an allocation link,
+    /// not preparation or consumption; the batch can serve several meals.
+    public static func assignBatch(state: inout StoreState, batchID: String, mealID: String, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("assignBatch", [batchID,mealID])) { next in
+            guard let batch=next.batches.first(where:{$0.id==batchID}),batch.status=="available",batch.remainingPortions>0 else { throw DomainError("No prepared portions remain in this batch.") }
+            guard let index=next.meals.firstIndex(where:{$0.id==mealID}) else { throw DomainError("Scheduled meal no longer exists.") }
+            let meal=next.meals[index]
+            guard [.planned,.preparing,.rescheduled].contains(meal.status),meal.batchID==nil else { throw DomainError("Meal already has preparation or consumption history.") }
+            guard batch.recipeSnapshot?.id==meal.recipeID else { throw DomainError("Choose prepared food made from this meal's recipe.") }
+            next.meals[index].batchID=batchID; next.meals[index].status = .prepared
+            next.transactions.append(.init(operationID:operationID,kind:.transfer,batchID:batchID,quantity:0,unit:.count,reason:"Prepared food assigned to scheduled meal",mealID:mealID))
+        }
+    }
+    public static func wastePortions(state: inout StoreState, batchID: String, portions: Decimal, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("wastePortions", [batchID, portions.description])) { next in
+            try useBatch(&next, batchID: batchID, portions: portions, quantity: nil, mealID: nil, operationID: operationID, waste: true)
+        }
+    }
+    public static func transfer(state: inout StoreState, lotID: String?, batchID: String?, storage: String, operationID: String, frozenDate: String? = nil, defrostedDate: String? = nil) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("transfer", [lotID ?? "", batchID ?? "", storage, frozenDate ?? "", defrostedDate ?? ""])) { next in
+            guard (lotID == nil) != (batchID == nil), !storage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("Select one stock record and a storage location") }
+            if let frozenDate { try DateRules.validateDate(frozenDate) }
+            if let defrostedDate { try DateRules.validateDate(defrostedDate) }
+            if let lotID {
+                guard defrostedDate == nil else { throw DomainError("Defrosted dates belong to prepared batches.") }
+                guard let index = next.lots.firstIndex(where: { $0.id == lotID }) else { throw DomainError("Unknown lot") }
+                let before = next.lots[index].storage; next.lots[index].storage = storage
+                if let frozenDate { next.lots[index].frozenDate = frozenDate }
+                next.transactions.append(.init(operationID: operationID, kind: .transfer, ingredientID: next.lots[index].ingredientID, lotID: lotID, quantity: 0, unit: next.lots[index].unit, reason: "Transfer from \(before) to \(storage)"))
+            } else if let batchID {
+                guard let index = next.batches.firstIndex(where: { $0.id == batchID }) else { throw DomainError("Unknown batch") }
+                let before = next.batches[index].storage; next.batches[index].storage = storage
+                if let frozenDate { next.batches[index].frozenDate = frozenDate }
+                if let defrostedDate { next.batches[index].defrostedDate = defrostedDate }
+                next.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: batchID, quantity: 0, unit: next.batches[index].unit, reason: "Transfer from \(before) to \(storage)"))
+            }
+        }
+    }
+    /// Logs user-entered outside food without creating or consuming pantry stock.
+    public static func logExternal(state: inout StoreState, log: ConsumptionLog, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("external", log)) { next in
+            guard log.operationID == operationID, log.external, log.batchID == nil, !log.reversed, !next.consumptions.contains(where: { $0.id == log.id }) else { throw DomainError("Invalid external food log") }
+            next.consumptions.append(log)
+            next.transactions.append(.init(operationID: operationID, kind: .consumption, quantity: -(log.quantity ?? log.portions), unit: log.unit ?? .count, reason: "External food: \(log.name)", mealID: log.mealID))
+        }
+    }
+    public static func markUnknown(state: inout StoreState, lotID: String, reason: String, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("unknown", [lotID, reason])) { next in
+            guard let index = next.lots.firstIndex(where: { $0.id == lotID }), !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("Select a lot and enter a reason") }
+            next.lots[index].remainingQuantity = nil; next.lots[index].confidence = .unknown
+            next.transactions.append(.init(operationID: operationID, kind: .adjustment, ingredientID: next.lots[index].ingredientID, lotID: lotID, quantity: 0, unit: next.lots[index].unit, reason: "Quantity marked unknown: " + reason))
+        }
+    }
+    public static func purchase(state: inout StoreState, lot: InventoryLot, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("purchase", lot)) { next in
+            guard !next.lots.contains(where: { $0.id == lot.id }) else { throw DomainError("Lot ID already exists") }
+            guard next.ingredients.contains(where: { $0.id == lot.ingredientID }) else { throw DomainError("Unknown ingredient") }
+            guard lot.originalQuantity == lot.remainingQuantity else { throw DomainError("New purchase must have its full original quantity") }
+            next.lots.append(lot)
+            next.transactions.append(.init(operationID: operationID, kind: .purchase, ingredientID: lot.ingredientID, lotID: lot.id, quantity: lot.remainingQuantity ?? 0, unit: lot.unit, reason: lot.remainingQuantity == nil ? "Purchased; quantity unknown" : "Purchase"))
+        }
+    }
+
+    public static func prepare(state: inout StoreState, batch: PreparedBatch, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("prepare", batch)) { next in
+            guard !next.batches.contains(where: { $0.id == batch.id }) else { throw DomainError("Batch ID already exists") }
+            if let requirementID=batch.requirementID {
+                guard let requirement=next.batchRequirements.first(where:{$0.id==requirementID}),requirement.recipeID==batch.recipeSnapshot?.id else { throw DomainError("Batch requirement is missing or uses another recipe.") }
+                guard !next.batches.contains(where:{$0.requirementID==requirementID}) else { throw DomainError("This batch requirement has already been prepared.") }
+            }
+            try DecimalRules.positive(batch.originalPortions, "Batch portions")
+            guard batch.remainingPortions == batch.originalPortions, batch.remainingQuantity == batch.preparedQuantity else { throw DomainError("New batch must have its full original yield") }
+            guard !batch.actualIngredients.isEmpty else { throw DomainError("Enter actual ingredients before preparing") }
+            if let mealID = batch.mealID {
+                guard let index = next.meals.firstIndex(where: { $0.id == mealID }), [.planned, .preparing, .rescheduled].contains(next.meals[index].status), next.meals[index].batchID == nil else { throw DomainError("Meal is missing or already prepared") }
+                next.meals[index].batchID = batch.id; next.meals[index].status = .prepared
+            }
+            for line in batch.actualIngredients {
+                try DecimalRules.positive(line.quantity, "Actual ingredient quantity")
+                guard let ingredient = next.ingredients.first(where: { $0.id == line.ingredientID }) else { throw DomainError("Unknown ingredient") }
+                var required = line.quantity
+                let candidates = next.lots.indices.filter { index in
+                    let lot = next.lots[index]
+                    return lot.ingredientID == line.ingredientID && (line.lotID == nil || line.lotID == lot.id) && lot.status == "available"
+                }.sorted { a, b in
+                    let lhs = next.lots[a], rhs = next.lots[b]
+                    return (lhs.expiryDate ?? "9999-99-99", lhs.purchaseDate ?? "9999-99-99", lhs.id) < (rhs.expiryDate ?? "9999-99-99", rhs.purchaseDate ?? "9999-99-99", rhs.id)
+                }
+                for index in candidates where required > 0 {
+                    guard let available = next.lots[index].remainingQuantity, next.lots[index].confidence != .unknown, available > 0 else { continue }
+                    let availableInLine: Decimal
+                    do { availableInLine = try UnitConverter.convert(available, from: next.lots[index].unit, to: line.unit, ingredient: ingredient) }
+                    catch { if line.lotID != nil { throw error }; continue }
+                    let usedInLine = min(required, availableInLine)
+                    let used = usedInLine == availableInLine ? available : try UnitConverter.convert(usedInLine, from: line.unit, to: next.lots[index].unit, ingredient: ingredient)
+                    guard used <= available else { throw DomainError("Conversion would overdraw lot") }
+                    next.lots[index].remainingQuantity = available - used
+                    let lot = next.lots[index]
+                    next.transactions.append(.init(operationID: operationID, kind: .preparation, ingredientID: line.ingredientID, lotID: lot.id, batchID: batch.id, quantity: -used, unit: lot.unit, reason: "Actual ingredients used", mealID: batch.mealID))
+                    required -= usedInLine
+                }
+                guard required == 0 else { throw DomainError("Insufficient known stock for \(ingredient.name); reconcile unknown quantities or record a purchase") }
+            }
+            var prepared = batch
+            prepared.nutrition = try NutritionEngine.estimate(batch.actualIngredients, ingredients: next.ingredients)
+            next.batches.append(prepared)
+        }
+    }
+
+    public static func consume(state: inout StoreState, batchID: String, portions: Decimal, mealID: String?, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("consume", [batchID, portions.description, mealID ?? ""])) { next in
+            try useBatch(&next, batchID: batchID, portions: portions, quantity: nil, mealID: mealID, operationID: operationID, waste: false)
+        }
+    }
+
+    /// `quantity` is expressed in the batch's explicit prepared yield unit.
+    public static func consumeWeight(state: inout StoreState, batchID: String, quantity: Decimal, operationID: String, mealID: String? = nil) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("consumeWeight", [batchID, quantity.description, mealID ?? ""])) { next in
+            try DecimalRules.positive(quantity, "Consumed quantity")
+            guard let batch = next.batches.first(where: { $0.id == batchID }), let original = batch.preparedQuantity else { throw DomainError("Weigh and record the prepared batch yield first") }
+            try useBatch(&next, batchID: batchID, portions: quantity * batch.originalPortions / original, quantity: quantity, mealID: mealID, operationID: operationID, waste: false)
+        }
+    }
+
+    public static func waste(state: inout StoreState, batchID: String?, lotID: String?, quantity: Decimal, unit: MeasureUnit, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("waste", [batchID ?? "", lotID ?? "", quantity.description, unit.rawValue])) { next in
+            try DecimalRules.positive(quantity, "Waste quantity")
+            guard (batchID == nil) != (lotID == nil) else { throw DomainError("Select exactly one lot or batch") }
+            if let lotID {
+                guard let index = next.lots.firstIndex(where: { $0.id == lotID }), let available = next.lots[index].remainingQuantity, next.lots[index].confidence != .unknown else { throw DomainError("Lot quantity is unknown; reconcile it first") }
+                let ingredient = next.ingredients.first { $0.id == next.lots[index].ingredientID }
+                let used = try UnitConverter.convert(quantity, from: unit, to: next.lots[index].unit, ingredient: ingredient)
+                guard used <= available else { throw DomainError("Waste exceeds lot quantity") }
+                next.lots[index].remainingQuantity = available - used
+                next.transactions.append(.init(operationID: operationID, kind: .waste, ingredientID: next.lots[index].ingredientID, lotID: lotID, quantity: -used, unit: next.lots[index].unit, reason: "Raw ingredient waste"))
+            } else if let batchID {
+                guard let batch = next.batches.first(where: { $0.id == batchID }) else { throw DomainError("Unknown batch") }
+                if let original = batch.preparedQuantity {
+                    let used = try UnitConverter.convert(quantity, from: unit, to: batch.unit, ingredient: nil)
+                    try useBatch(&next, batchID: batchID, portions: used * batch.originalPortions / original, quantity: used, mealID: nil, operationID: operationID, waste: true)
+                } else {
+                    guard unit == .count else { throw DomainError("Batch yield is unknown; enter waste in portions (count)") }
+                    try useBatch(&next, batchID: batchID, portions: quantity, quantity: nil, mealID: nil, operationID: operationID, waste: true)
+                }
+            }
+        }
+    }
+
+    public static func reconcile(state: inout StoreState, lotID: String, actualQuantity: Decimal, reason: String, operationID: String) throws {
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("reconcile", [lotID, actualQuantity.description, reason])) { next in
+            try DecimalRules.nonnegative(actualQuantity, "Actual quantity")
+            guard !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("A reconciliation reason is required") }
+            guard let index = next.lots.firstIndex(where: { $0.id == lotID }) else { throw DomainError("Unknown lot") }
+            let before = next.lots[index].remainingQuantity
+            next.lots[index].remainingQuantity = actualQuantity; next.lots[index].confidence = .exact
+            next.transactions.append(.init(operationID: operationID, kind: .adjustment, ingredientID: next.lots[index].ingredientID, lotID: lotID, quantity: actualQuantity - (before ?? 0), unit: next.lots[index].unit, reason: (before == nil ? "Unknown quantity reconciled. " : "") + reason))
+        }
+    }
+
+    public static func reverse(state: inout StoreState, operationID: String, reversalID: String) throws {
+        let identity = try fingerprint("reverse", operationID)
+        if let receipt = state.receipts.first(where: { $0.id == reversalID }) {
+            guard receipt.fingerprint == identity else { throw DomainError("Operation ID was reused with changed input") }; return
+        }
+        try validate(state)
+        guard let receiptIndex = state.receipts.firstIndex(where: { $0.id == operationID }), let undo = state.receipts[receiptIndex].undo else { throw DomainError("Operation has no reversible snapshot") }
+        guard state.receipts[receiptIndex].reversedBy == nil else { throw DomainError("Operation is already reversed") }
+        let affectedLots = Set((undo.lotsBefore + undo.lotsAfter).map(\.id)), affectedBatches = Set((undo.batchesBefore + undo.batchesAfter).map(\.id)), affectedMeals = Set((undo.mealsBefore + undo.mealsAfter).map(\.id))
+        for later in state.receipts.dropFirst(receiptIndex + 1) where later.reversedBy == nil {
+            guard let other = later.undo else { continue }
+            if !affectedLots.isDisjoint(with: (other.lotsBefore + other.lotsAfter).map(\.id)) || !affectedBatches.isDisjoint(with: (other.batchesBefore + other.batchesAfter).map(\.id)) || !affectedMeals.isDisjoint(with: (other.mealsBefore + other.mealsAfter).map(\.id)) { throw DomainError("Reverse dependent operations first") }
+        }
+        try requireUnchanged(state.lots, after: undo.lotsAfter)
+        try requireUnchanged(state.batches, after: undo.batchesAfter)
+        try requireUnchanged(state.meals, after: undo.mealsAfter)
+        guard !reversalID.isEmpty, reversalID != operationID else { throw DomainError("A distinct reversal ID is required") }
+        var next = state
+        restore(&next.lots, before: undo.lotsBefore, after: undo.lotsAfter)
+        restore(&next.batches, before: undo.batchesBefore, after: undo.batchesAfter)
+        restore(&next.meals, before: undo.mealsBefore, after: undo.mealsAfter)
+        for index in next.consumptions.indices where undo.consumptionIDs.contains(next.consumptions[index].id) { next.consumptions[index].reversed = true }
+        let rows = state.transactions.filter { $0.operationID == operationID }
+        for row in rows {
+            next.transactions.append(.init(operationID: reversalID, kind: .reversal, ingredientID: row.ingredientID, lotID: row.lotID, batchID: row.batchID, quantity: -row.quantity, unit: row.unit, reason: "Reverse: " + row.reason, mealID: row.mealID, reversesOperationID: operationID))
+        }
+        next.receipts[receiptIndex].reversedBy = reversalID
+        next.receipts.append(.init(id: reversalID, fingerprint: identity))
+        try validate(next); state = next
+    }
+
+    private static func useBatch(_ state: inout StoreState, batchID: String, portions requestedPortions: Decimal, quantity: Decimal?, mealID: String?, operationID: String, waste: Bool) throws {
+        try DecimalRules.positive(requestedPortions, "Portions")
+        guard let index = state.batches.firstIndex(where: { $0.id == batchID }) else { throw DomainError("Unknown prepared batch") }
+        let before = state.batches[index]
+        let portions = quantity != nil && quantity == before.remainingQuantity ? before.remainingPortions : requestedPortions
+        guard portions <= before.remainingPortions, before.status == "available" else { throw DomainError("Not enough prepared portions") }
+        let actualQuantity = quantity ?? (portions == before.remainingPortions ? before.remainingQuantity : before.preparedQuantity.map { $0 * portions / before.originalPortions })
+        if let actualQuantity, let available = before.remainingQuantity { guard actualQuantity <= available else { throw DomainError("Not enough prepared quantity") } }
+        state.batches[index].remainingPortions -= portions
+        if let actualQuantity, let available = before.remainingQuantity { state.batches[index].remainingQuantity = available - actualQuantity }
+        if state.batches[index].remainingPortions == 0 { state.batches[index].status = waste ? "wasted" : "consumed"; if before.remainingQuantity != nil { state.batches[index].remainingQuantity = 0 } }
+        state.transactions.append(.init(operationID: operationID, kind: waste ? .waste : .consumption, batchID: batchID, quantity: -(actualQuantity ?? portions), unit: actualQuantity == nil ? .count : before.unit, reason: waste ? "Prepared food waste" : "Prepared food consumed", mealID: mealID))
+        if !waste {
+            // Weighed intake scales directly by its yield, avoiding a repeating
+            // portion ratio as an intermediate nutrition calculation.
+            let numerator = quantity ?? portions, denominator = quantity == nil ? before.originalPortions : before.preparedQuantity!
+            let scaled = before.actualIngredients.map { line in var result = line; result.quantity = line.quantity * numerator / denominator; return result }
+            state.consumptions.append(.init(operationID: operationID, name: before.name, mealID: mealID, batchID: batchID, portions: portions, quantity: actualQuantity, unit: actualQuantity == nil ? nil : before.unit, nutrition: NutritionEngine.scale(before.nutrition, numerator: numerator, denominator: denominator), ingredientsSnapshot: scaled))
+            if let mealID {
+                guard let mealIndex = state.meals.firstIndex(where: { $0.id == mealID }), state.meals[mealIndex].batchID == batchID else { throw DomainError("Meal must be linked to this prepared batch") }
+                let consumed = state.consumptions.filter { $0.mealID == mealID && !$0.reversed }.reduce(Decimal.zero) { $0 + $1.portions }
+                state.meals[mealIndex].status = consumed >= state.meals[mealIndex].servings ? .consumed : .partiallyConsumed
+            }
+        }
+    }
+
+    private static func fingerprint<T: Encodable>(_ kind: String, _ input: T) throws -> String {
+        kind + ":" + String(decoding: try CoreJSON.encoder().encode(input), as: UTF8.self)
+    }
+    private static func mutate(_ state: inout StoreState, operationID: String, fingerprint: String, body: (inout StoreState) throws -> Void) throws {
+        guard !operationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("An operation ID is required") }
+        if let receipt = state.receipts.first(where: { $0.id == operationID }) {
+            guard receipt.fingerprint == fingerprint else { throw DomainError("Operation ID was reused with changed input") }; return
+        }
+        try validate(state)
+        var next = state; try body(&next)
+        let lots = differences(state.lots, next.lots), batches = differences(state.batches, next.batches), meals = differences(state.meals, next.meals)
+        let ids = Set(state.consumptions.map(\.id))
+        next.receipts.append(.init(id: operationID, fingerprint: fingerprint, undo: .init(lotsBefore: lots.0, lotsAfter: lots.1, batchesBefore: batches.0, batchesAfter: batches.1, mealsBefore: meals.0, mealsAfter: meals.1, consumptionIDs: next.consumptions.filter { !ids.contains($0.id) }.map(\.id))))
+        try validate(next); state = next
+    }
+    private static func differences<T: Identifiable & Equatable>(_ before: [T], _ after: [T]) -> ([T], [T]) where T.ID == String {
+        (before.filter { value in !after.contains(value) }, after.filter { value in !before.contains(value) })
+    }
+    private static func requireUnchanged<T: Identifiable & Equatable>(_ current: [T], after: [T]) throws where T.ID == String {
+        for value in after { guard current.first(where: { $0.id == value.id }) == value else { throw DomainError("Affected record changed; reverse dependent operations first") } }
+    }
+    private static func restore<T: Identifiable>(_ current: inout [T], before: [T], after: [T]) where T.ID == String {
+        let affected = Set((before + after).map(\.id))
+        current.removeAll { affected.contains($0.id) }; current.append(contentsOf: before)
+    }
+
+    public static func validate(_ state: StoreState) throws {
+        try unique(state.ingredients.map(\.id)); try unique(state.lots.map(\.id)); try unique(state.batches.map(\.id)); try unique(state.transactions.map(\.id)); try unique(state.consumptions.map(\.id)); try unique(state.receipts.map(\.id)); try unique(state.batches.compactMap(\.requirementID))
+        let ingredients = Set(state.ingredients.map(\.id)), lots = Set(state.lots.map(\.id)), batches = Set(state.batches.map(\.id)), meals = Set(state.meals.map(\.id)), receipts = Set(state.receipts.map(\.id))
+        for ingredient in state.ingredients {
+            try DecimalRules.positive(ingredient.referenceQuantity, "Reference quantity"); try DecimalRules.nutrition(ingredient.nutrition)
+            if let value = ingredient.servingWeightGrams { try DecimalRules.positive(value, "Serving weight") }
+            if let value = ingredient.densityGramsPerML { try DecimalRules.positive(value, "Density") }
+            for value in ingredient.conversions.values { try DecimalRules.positive(value, "Conversion") }
+        }
+        for lot in state.lots { try validateLot(lot); guard ingredients.contains(lot.ingredientID) else { throw DomainError("Lot references missing ingredient") } }
+        for batch in state.batches {
+            try validateBatch(batch)
+            if let meal = batch.mealID { guard meals.contains(meal) else { throw DomainError("Batch references missing meal") } }
+            for line in batch.actualIngredients { try DecimalRules.positive(line.quantity, "Actual ingredient quantity"); guard ingredients.contains(line.ingredientID), line.lotID == nil || lots.contains(line.lotID!) else { throw DomainError("Batch references missing ingredient or lot") } }
+        }
+        for meal in state.meals { if let batchID = meal.batchID { guard batches.contains(batchID) else { throw DomainError("Meal references missing batch") } } }
+        var historicLots = lots, historicBatches = batches
+        for receipt in state.receipts {
+            guard !receipt.fingerprint.isEmpty else { throw DomainError("Empty operation fingerprint") }
+            if let reversed = receipt.reversedBy { guard receipts.contains(reversed), state.transactions.contains(where: { $0.operationID == reversed && $0.reversesOperationID == receipt.id }) else { throw DomainError("Invalid reversal receipt") } }
+            if let undo = receipt.undo {
+                try unique(undo.lotsBefore.map(\.id)); try unique(undo.lotsAfter.map(\.id)); try unique(undo.batchesBefore.map(\.id)); try unique(undo.batchesAfter.map(\.id)); try unique(undo.mealsBefore.map(\.id)); try unique(undo.mealsAfter.map(\.id))
+                for lot in undo.lotsBefore + undo.lotsAfter { try validateLot(lot); guard ingredients.contains(lot.ingredientID) else { throw DomainError("Undo references missing ingredient") } }
+                for batch in undo.batchesBefore + undo.batchesAfter { try validateBatch(batch) }
+                guard undo.consumptionIDs.allSatisfy({ id in state.consumptions.contains { $0.id == id && $0.operationID == receipt.id } }) else { throw DomainError("Undo references missing consumption") }
+                historicLots.formUnion((undo.lotsBefore + undo.lotsAfter).map(\.id)); historicBatches.formUnion((undo.batchesBefore + undo.batchesAfter).map(\.id))
+            }
+        }
+        for row in state.transactions {
+            guard !row.quantity.isNaN, receipts.contains(row.operationID), row.ingredientID == nil || ingredients.contains(row.ingredientID!), row.lotID == nil || historicLots.contains(row.lotID!), row.batchID == nil || historicBatches.contains(row.batchID!), row.mealID == nil || meals.contains(row.mealID!) else { throw DomainError("Invalid ledger reference or quantity") }
+            if let reversed = row.reversesOperationID { guard row.kind == .reversal, state.receipts.first(where: { $0.id == reversed })?.reversedBy == row.operationID else { throw DomainError("Invalid compensating ledger row") } }
+            if row.kind != .reversal, state.receipts.first(where: { $0.id == row.operationID })?.reversedBy == nil {
+                guard row.lotID == nil || lots.contains(row.lotID!), row.batchID == nil || batches.contains(row.batchID!) else { throw DomainError("Active ledger row references removed stock") }
+            }
+            switch row.kind {
+            case .purchase: guard row.quantity >= 0 else { throw DomainError("Purchase quantity cannot be negative") }
+            case .preparation, .consumption, .waste, .spoilage: guard row.quantity < 0 else { throw DomainError("Usage ledger quantity must be negative") }
+            case .transfer: guard row.quantity == 0 else { throw DomainError("Storage transfer cannot change quantity") }
+            case .adjustment, .reversal: break
+            }
+        }
+        for log in state.consumptions {
+            try DecimalRules.positive(log.portions, "Consumed portions"); try DecimalRules.nutrition(log.nutrition.values)
+            if let quantity = log.quantity { try DecimalRules.positive(quantity, "Consumed quantity"); guard log.unit != nil else { throw DomainError("Consumed quantity needs a unit") } }
+            guard receipts.contains(log.operationID), log.batchID == nil || historicBatches.contains(log.batchID!), log.mealID == nil || meals.contains(log.mealID!) else { throw DomainError("Invalid consumption reference") }
+            guard log.reversed == (state.receipts.first(where: { $0.id == log.operationID })?.reversedBy != nil) else { throw DomainError("Consumption reversal must match its operation receipt") }
+            guard state.transactions.contains(where: { $0.operationID == log.operationID && $0.kind == .consumption && $0.batchID == log.batchID && $0.mealID == log.mealID }) else { throw DomainError("Consumption is missing its corresponding ledger row") }
+        }
+    }
+    private static func unique(_ ids: [String]) throws { guard ids.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }), Set(ids).count == ids.count else { throw DomainError("IDs must be nonempty and unique") } }
+    private static func validateLot(_ lot: InventoryLot) throws {
+        if let quantity = lot.originalQuantity { try DecimalRules.nonnegative(quantity, "Original lot quantity") }
+        if let quantity = lot.remainingQuantity { try DecimalRules.nonnegative(quantity, "Remaining lot quantity") }
+        guard (lot.confidence == .unknown) == (lot.remainingQuantity == nil) else { throw DomainError("Unknown stock must retain an unknown quantity") }
+        if let price = lot.price { try DecimalRules.nonnegative(price, "Price") }
+    }
+    private static func validateBatch(_ batch: PreparedBatch) throws {
+        try DecimalRules.positive(batch.originalPortions, "Original portions"); try DecimalRules.nonnegative(batch.remainingPortions, "Remaining portions")
+        guard batch.remainingPortions <= batch.originalPortions, (batch.preparedQuantity == nil) == (batch.remainingQuantity == nil) else { throw DomainError("Invalid batch yield") }
+        if let original = batch.preparedQuantity, let remaining = batch.remainingQuantity { try DecimalRules.positive(original, "Prepared yield"); try DecimalRules.nonnegative(remaining, "Remaining yield"); guard remaining <= original, (remaining == 0) == (batch.remainingPortions == 0) else { throw DomainError("Remaining weight and portions have inconsistent capacity") } }
+        try DecimalRules.nutrition(batch.nutrition.values)
+    }
+}

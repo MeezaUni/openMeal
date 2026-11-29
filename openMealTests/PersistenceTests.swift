@@ -1,0 +1,109 @@
+import XCTest
+import SwiftData
+import UIKit
+import OpenMealCore
+@testable import openMeal
+
+@MainActor final class PersistenceTests: XCTestCase {
+    func testCookingCanOmitOptionalIngredientsWithoutInventingUsage() throws {
+        let required=RecipeIngredient(id:"required",ingredientID:"chicken",quantity:100)
+        let optional=RecipeIngredient(id:"optional",ingredientID:"oil",quantity:5,optional:true)
+        let actual=try CookingDraft.actualIngredients(lines:[required,optional],amounts:["required":"120","optional":"0"])
+        XCTAssertEqual(actual.map(\.id),["required"]);XCTAssertEqual(actual[0].quantity,120)
+        XCTAssertThrowsError(try CookingDraft.actualIngredients(lines:[required],amounts:["required":"0"]))
+    }
+    func testStrictNumericInput() throws {
+        for text in ["12abc", "1,000", "1e3", "NaN", "-1", ".5", ""] { XCTAssertThrowsError(try Format.decimal(text)) }
+        XCTAssertEqual(try Format.decimal("12.5"), Decimal(string: "12.5"))
+        XCTAssertEqual(try Format.decimal("0", allowZero: true), 0)
+    }
+    func testRollingWeightTrendDoesNotInsertMissingDays() {
+        let records = [BodyMeasurement(date: "2026-11-01", kind: "weight", value: 72, unit: "kg"), BodyMeasurement(date: "2026-11-10", kind: "weight", value: 74, unit: "kg")]
+        let trend = MeasurementTrend.rolling(records)
+        XCTAssertEqual(trend.count, 2); XCTAssertEqual(trend[0].value, 72); XCTAssertEqual(trend[1].value, 73)
+    }
+    func testCommittedStateSurvivesFreshContextAndRejectedChangeDoesNotPublish() throws {
+        let container = try AppStore.container(inMemory: true)
+        let store = try AppStore(container: container)
+        try store.transaction { $0.ingredients.append(.init(id: "chicken", name: "Chicken")) }
+        let reloaded = try AppStore(container: container)
+        XCTAssertEqual(reloaded.state.ingredients.map(\.id), ["chicken"])
+        let before = store.state
+        XCTAssertThrowsError(try store.transaction { state in state.lots.append(.init(ingredientID: "missing", originalQuantity: 5, remainingQuantity: 5, confidence: .exact)) })
+        XCTAssertEqual(store.state, before)
+        XCTAssertEqual(try AppStore(container: container).state, before)
+    }
+    func testPurchasePreparationPartialConsumptionAcrossReload() throws {
+        let container = try AppStore.container(inMemory: true)
+        let store = try AppStore(container: container)
+        try store.transaction { state in
+            state.ingredients.append(.init(id: "food", name: "Food", nutrition: .init(calories: 100, protein: 20, carbohydrates: 0, fat: 2), source: "Synthetic test fixture"))
+            try InventoryEngine.purchase(state: &state, lot: .init(id: "lot", ingredientID: "food", originalQuantity: 1000, remainingQuantity: 1000, confidence: .exact), operationID: "purchase")
+            let line = RecipeIngredient(ingredientID: "food", quantity: 200)
+            let estimate = try NutritionEngine.estimate([line], ingredients: state.ingredients)
+            try InventoryEngine.prepare(state: &state, batch: .init(id: "batch", name: "Food", actualIngredients: [line], originalPortions: 2, remainingPortions: 2, nutrition: estimate), operationID: "prepare")
+        }
+        let reloaded = try AppStore(container: container)
+        try reloaded.transaction { try InventoryEngine.consume(state: &$0, batchID: "batch", portions: 1, mealID: nil, operationID: "eat") }
+        try reloaded.transaction { try InventoryEngine.consume(state: &$0, batchID: "batch", portions: 1, mealID: nil, operationID: "eat") }
+        XCTAssertEqual(reloaded.state.lots.first?.remainingQuantity, 800)
+        XCTAssertEqual(reloaded.state.consumptions.count, 1)
+        XCTAssertEqual(try AppStore(container: container).state.batches.first?.remainingPortions, 1)
+    }
+    func testDiskContainerReopens() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".store")
+        defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+        func container() throws -> ModelContainer { try ModelContainer(for: Snapshot.self, configurations: ModelConfiguration(url: url)) }
+        do { let store = try AppStore(container: container()); try store.transaction { $0.settings.displayName = "Persistence check" } }
+        let reopened = try AppStore(container: container())
+        XCTAssertEqual(reopened.state.settings.displayName, "Persistence check")
+    }
+    func testPhotoPackageRoundTripAndUnsafeNamesRejected() throws {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in UIColor.green.setFill(); context.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
+        let asset = try LocalImages.store(XCTUnwrap(image.jpegData(compressionQuality: 0.8)))
+        defer { if let url = try? LocalImages.url(asset) { try? FileManager.default.removeItem(at: url) } }
+        var state = StoreState(); state.images = [asset]; state.ingredients = [.init(name: "Photo ingredient", imageID: asset.id)]
+        let package = try PhotoBackup.create(state: state)
+        let validated = try PhotoBackup.validate(package)
+        XCTAssertEqual(validated.state, state); XCTAssertEqual(validated.photos.count, 1)
+        let bad = FileWrapper(directoryWithFileWrappers: ["../escape.jpg": FileWrapper(regularFileWithContents: Data([0]))])
+        XCTAssertThrowsError(try PhotoBackup.validate(bad))
+        XCTAssertFalse(LocalImages.safeName("../escape.jpg"))
+        XCTAssertThrowsError(try LocalImages.validated(Data([0, 1, 2])))
+    }
+    func testCorruptPayloadIsNeverReset() throws {
+        let container = try AppStore.container(inMemory: true)
+        let context = ModelContext(container); context.insert(Snapshot(payload: Data("broken".utf8))); try context.save()
+        XCTAssertThrowsError(try AppStore(container: container))
+        XCTAssertEqual(try context.fetch(FetchDescriptor<Snapshot>()).count, 1)
+    }
+    func testBulkReconciliationRollsBackAndRepeatedSaveIsIdempotent() throws {
+        let container = try AppStore.container(inMemory: true)
+        let store = try AppStore(container: container)
+        try store.transaction { state in
+            state.ingredients = [.init(id: "vegetable", name: "Vegetable")]
+            for id in ["lot-a", "lot-b"] {
+                try InventoryEngine.purchase(state: &state, lot: .init(id: id, ingredientID: "vegetable", originalQuantity: 100, remainingQuantity: 100, confidence: .exact), operationID: "purchase-" + id)
+            }
+        }
+        let before = store.state
+        let operationIDs = ["lot-a": "reconcile-a", "lot-b": "reconcile-b"]
+        XCTAssertThrowsError(try store.transaction { try BulkReconciler.apply(state: &$0, measured: ["lot-a": "80", "lot-b": "12abc"], reason: "Measured", operationIDs: operationIDs) })
+        XCTAssertEqual(store.state, before)
+        XCTAssertEqual(try AppStore(container: container).state, before)
+        for _ in 0..<2 { try store.transaction { try BulkReconciler.apply(state: &$0, measured: ["lot-a": "80", "lot-b": "90"], reason: "Measured", operationIDs: operationIDs) } }
+        XCTAssertEqual(store.state.lots.map(\.remainingQuantity), [80, 90])
+        XCTAssertEqual(store.state.transactions.filter { $0.kind == .adjustment }.count, 2)
+        XCTAssertEqual(try AppStore(container: container).state, store.state)
+    }
+    func testPersistenceFailureRollsBackSnapshotAndDoesNotPublish() throws {
+        enum Failure: Error { case outOfSpace }
+        let container = try AppStore.container(inMemory: true)
+        let initial = try AppStore(container: container)
+        try initial.transaction { $0.settings.displayName = "Original" }
+        let failing = try AppStore(container: container, saveContext: { _ in throw Failure.outOfSpace })
+        XCTAssertThrowsError(try failing.transaction { $0.settings.displayName = "Must not publish" })
+        XCTAssertEqual(failing.state.settings.displayName, "Original")
+        XCTAssertEqual(try AppStore(container: container).state.settings.displayName, "Original")
+    }
+}

@@ -1,0 +1,132 @@
+# ChatGPT handoff: create an openMeal v1 meal plan
+
+You are generating an offline openMeal JSON file for the user to preview and explicitly import. You do not need the app source. Return valid UTF-8 JSON in one file, with no comments or trailing commas. The user should review dates, amounts, nutrition and scheduling before import. Never place commands or executable content in fields.
+
+Use this envelope exactly: `schemaVersion` is 1; `documentType` is `mealPlan`; `documentID` is a stable unique ID for this document lineage; `revision` starts at 1; `createdAt` is an actual ISO8601 timestamp such as `2026-11-29T00:00:00Z`; optional `source` is plain text; `compatibility` is `{"minimumReaderVersion":1}`; `payload` contains one `plan` and arrays described below. Do not use display names as references. IDs match `[A-Za-z0-9][A-Za-z0-9._:-]*`, maximum 128 characters. Keep IDs when revising unchanged objects.
+
+`plan` requires `id`, `revision` (same as document revision), `name`, `startDate`, `endDate`, `timeZone`, `targets`, `archived`. Optional `notes`. Dates use real `YYYY-MM-DD`; times use `HH:mm`; zone is an IANA identifier such as `Asia/Kolkata`. `targets` is an array of objects with required `values`, optional `date` and `waterML`. Nutrition keys in `values` are optional numeric `calories` (kcal), `protein`, `carbohydrates`, `fat`, `fiber`, `sugar` (g), `sodium` (mg). If targets or nutrition are not known, use `{}` rather than zeros or a guessed prescription.
+
+`payload` may include `ingredients`, `recipes`, `meals`, `events`, `tasks`, `shopping`, `batchRequirements`. Omitted arrays are empty. Only include ingredients/recipes the plan needs, unless the user requests a catalogue. You may reference an existing ID from the user's context export instead of repeating its definition. Referenced IDs must exist in current app data or this import.
+
+Ingredients require `id`, `name`, `aliases` string array, `category`, `defaultUnit`, `nutrition` object, `referenceQuantity`, `referenceUnit`, `basis`, `conversions` object, `archived`. Optional fields: `brand`, `barcode`, `imageID`, `servingWeightGrams`, `densityGramsPerML`, `source`, `notes`. Units are exactly `g`, `kg`, `ml`, `l`, `count`, `tsp`, `tbsp`, `pinch`. Basis is `raw`, `cooked`, `asSold`, `unspecified`. Known nutrition must include a real identifiable `source` and the correct reference quantity/unit/basis; otherwise leave nutrition `{}`. Never invent exact branded-product/spice-mix nutrition. Do not substitute raw nutrient data for cooked weights. Count-to-grams needs `servingWeightGrams`; liquid mass needs `densityGramsPerML`; explicit conversions use keys like `"pinch:g": 0.3` only when supplied/verified. Do not invent missing conversions. Aliases do not merge IDs.
+
+Recipes require `id`, `revision`, `name`, `description`, `category`, `cuisine`, `prepMinutes`, `cookMinutes`, `marinateMinutes`, `servings`, `equipment` string array, `ingredients`, `steps`, `substitutions` string array, `tags` string array, `archived`, `favorite`. Optional: `imageID`, `yieldQuantity`, `yieldUnit`, `storageGuidance`, `safety`, `source`, `notes`. Ingredient lines require `id`, `ingredientID`, positive decimal `quantity`, `unit`, `basis`, `optional` boolean; optional `preparation`, `lotID`. Steps require `id`, `text`; optional positive `timerSeconds` (maximum 604800) and `temperatureC`. Give practical instructions and verified food safety guidance; never infer safe doneness from a timer alone. All quantities/nutrition are numeric decimal JSON values, never strings.
+
+Each meal requires `id`, `planID`, `recipeID`, `name`, `date`, `time`, `timeZone`, `type`, positive `servings`, `status`. Optional `batchID`, `notes`. For a new plan use `status: "planned"`, omit `batchID`, and use the plan's zone and a date within its range. Every day can have different recipes, servings and times. Do not create prepared food or consumed history in a plan. The app deducts stock only after a separately confirmed preparation.
+
+Each event requires `id`, `title`, `type`, `date`, `startTime`, `endTime`, `timeZone`; optional `reminderMinutes`, `notes`. End is later than start on the same date; split overnight events. Common event types are `exam`, `gym`, `rest`, `Custom`. Each task requires `id`, `planID` (the importing plan), `title`, `kind`, `date`, `time`, `timeZone`, `completed: false`; optional `mealID`, `batchID`, `notes`. Kinds can describe `prepare`, `marinate`, `defrost`. Tasks can occur before the plan starts. Every task/line/step also needs a stable unique ID.
+
+Each shopping item requires `id`, `name`, positive `quantity`, `unit`, `category`, `purchased: false`; optional `ingredientID`, `store`, `notes`. App shortage preview recalculates from actual known stock. Each planned batch requirement requires `id`, `recipeID`, positive `servings`, nonempty `mealIDs` array referencing this import's meals; optional `notes`. This is a preparation requirement, not a prepared batch or purchase. Keep compatible batches and real portion sizes; no inventory deductions happen from importing these fields.
+
+For revisions, preserve `documentID` and `plan.id`, increase both revisions, and include the full updated plan schedule. Preserve IDs/content of prepared, preparing, partially consumed or consumed meals and completed tasks exactly as shown in current context. Their quantities, status and historical references must not be reset. Preserve batch requirements linked to prepared meals. Omitting a future meal removes it; omitting/changing protected history is a conflict. Same document ID/revision/content is a safe no-op. Changed content with reused revision or stale revisions fails. Recipe IDs accept higher recipe revisions only with historical snapshots protected; same-revision changed recipes fail. Ingredient same-ID changed definitions fail; use an explicit new ID or ask the user to edit locally. Missing photos warn; ordinary planning files should omit image IDs. Unknown optional fields warn and are ignored. Unsupported schema/type, malformed units/dates/references or identifier collisions reject the entire import atomically.
+
+If given a weekly context export, use its current ingredient/recipe IDs, dietary preferences, known remaining lots, prepared portions, exams and schedule constraints. Unknown amounts are unknown, not zero or usable known stock. Do not fabricate expiry dates, purchase dates, expenses, nutrition or body measurements. The context may intentionally omit weight/waist/spending/activity/profile/notes; do not reconstruct them. Context and backup documents are not meal-plan imports. Never tell the user to restore a backup merely to import a plan.
+
+For the demonstration December 1–7, 2026: December1 Unix Lab14:00–16:00 and evening gym; December2/3/5 morning gym after breakfast; December4 Deep Learning Lab09:00–11:00 and evening gym; December6 rest; December7 Cloud Computing Lab09:00–11:00 and evening gym. Use early breakfast on morning exam days and lunch before December1 exam. These are editable example inputs, never hardcoded app rules or a finalized dietary prescription. Existing pantry is approximate; do not invent stock to satisfy a plan. Targets require user input.
+
+The following is a complete minimal valid example. You can copy its exact structure and expand arrays. It intentionally leaves nutrition unknown. For a complete week provide every date's meals and applicable events/tasks explicitly.
+
+```json
+{
+  "schemaVersion": 1,
+  "documentType": "mealPlan",
+  "documentID": "demo-minimal-document",
+  "revision": 1,
+  "createdAt": "2026-11-29T00:00:00Z",
+  "source": "Optional demonstration; review before import",
+  "compatibility": {
+    "minimumReaderVersion": 1
+  },
+  "payload": {
+    "plan": {
+      "id": "demo-minimal",
+      "revision": 1,
+      "name": "Demonstration December 1\u20137; not a dietary prescription",
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-07",
+      "timeZone": "Asia/Kolkata",
+      "targets": [
+        {
+          "values": {}
+        }
+      ],
+      "archived": false,
+      "notes": "Opt-in demonstration. Set nutrition targets with suitable guidance; unknown is not zero."
+    },
+    "ingredients": [
+      {
+        "id": "egg",
+        "name": "Eggs",
+        "aliases": [],
+        "category": "Other",
+        "defaultUnit": "count",
+        "nutrition": {},
+        "referenceQuantity": 100,
+        "referenceUnit": "count",
+        "basis": "raw",
+        "conversions": {},
+        "archived": false,
+        "notes": "Verify label/source before adding nutrition; no nutritional values assumed."
+      }
+    ],
+    "recipes": [
+      {
+        "id": "minimal-eggs",
+        "revision": 1,
+        "name": "Eggs",
+        "description": "Demonstration quantities; adjust to appetite, labels and equipment.",
+        "category": "Meal",
+        "cuisine": "Home cooking",
+        "prepMinutes": 10,
+        "cookMinutes": 20,
+        "marinateMinutes": 0,
+        "servings": 1,
+        "equipment": [
+          "Pan or air fryer as appropriate"
+        ],
+        "ingredients": [
+          {
+            "id": "minimal-eggs-line-0",
+            "ingredientID": "egg",
+            "quantity": 2,
+            "unit": "count",
+            "basis": "raw",
+            "optional": false
+          }
+        ],
+        "steps": [
+          {
+            "id": "minimal-eggs-step-1",
+            "text": "Measure ingredients and prepare equipment."
+          },
+          {
+            "id": "minimal-eggs-step-2",
+            "text": "Cook using a tested method suitable for the ingredient and appliance. Follow local food safety guidance and a thermometer for animal proteins; do not infer safety from a timer.",
+            "timerSeconds": 600
+          }
+        ],
+        "substitutions": [],
+        "tags": [
+          "optional-demo"
+        ],
+        "archived": false,
+        "favorite": false
+      }
+    ],
+    "meals": [
+      {
+        "id": "minimal-breakfast",
+        "planID": "demo-minimal",
+        "recipeID": "minimal-eggs",
+        "name": "Eggs",
+        "date": "2026-12-01",
+        "time": "08:30",
+        "timeZone": "Asia/Kolkata",
+        "type": "Breakfast",
+        "servings": 1,
+        "status": "planned"
+      }
+    ]
+  }
+}
+```

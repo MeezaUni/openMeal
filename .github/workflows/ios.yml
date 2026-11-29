@@ -1,0 +1,65 @@
+name: Native validation
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select installed Xcode 26.2
+        run: |
+          test -d /Applications/Xcode_26.2.app
+          sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
+          xcodebuild -version
+      - name: Verify deterministic project and examples
+        run: |
+          python3 -m venv "$RUNNER_TEMP/validation-venv"
+          "$RUNNER_TEMP/validation-venv/bin/pip" install jsonschema==4.26.0
+          python3 scripts/generate_project.py
+          git diff --exit-code -- openMeal.xcodeproj
+          "$RUNNER_TEMP/validation-venv/bin/python" scripts/validate_examples.py
+      - name: Domain unit and integration tests
+        run: swift test --parallel
+      - name: Create available iPhone simulator
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          runtimes=json.loads(subprocess.check_output(['xcrun','simctl','list','runtimes','--json']))['runtimes']
+          usable=[r for r in runtimes if r.get('isAvailable') and 'iOS' in r['name']]
+          if not usable: raise SystemExit('No installed iOS simulator runtime')
+          runtime=sorted(usable,key=lambda r:tuple(map(int,r['version'].split('.'))))[-1]['identifier']
+          types=json.loads(subprocess.check_output(['xcrun','simctl','list','devicetypes','--json']))['devicetypes']
+          model=next((t for t in types if t['name']=='iPhone 16 Pro'),None) or next(t for t in types if 'iPhone' in t['name'])
+          udid=subprocess.check_output(['xcrun','simctl','create','openMeal-CI',model['identifier'],runtime],text=True).strip()
+          with open(os.environ['GITHUB_ENV'],'a') as f: f.write('SIMULATOR_UDID='+udid+'\n')
+          PY
+      - name: Boot selected simulator
+        run: |
+          xcrun simctl boot "$SIMULATOR_UDID"
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+      - name: Build, SwiftData integration and UI tests
+        run: |
+          set -o pipefail
+          mkdir -p artifacts
+          xcodebuild test -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -parallel-testing-enabled NO -resultBundlePath artifacts/openMeal.xcresult CODE_SIGNING_ALLOWED=NO | tee native-tests.log
+      - name: Simulator screenshot
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl io "$SIMULATOR_UDID" screenshot artifacts/simulator.png || true
+          cp native-tests.log artifacts/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-tests-and-screenshots
+          path: artifacts/
+          retention-days: 14

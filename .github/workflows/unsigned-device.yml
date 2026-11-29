@@ -1,0 +1,25 @@
+name: Manual unsigned device archive
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
+      - name: Archive without HealthKit or signing
+        run: xcodebuild archive -project openMeal.xcodeproj -scheme openMeal -configuration Release -destination 'generic/platform=iOS' -archivePath artifacts/openMeal-unsigned.xcarchive CODE_SIGNING_ALLOWED=NO
+      - name: Package explicitly non-installable IPA
+        run: |
+          mkdir -p package/Payload
+          cp -R artifacts/openMeal-unsigned.xcarchive/Products/Applications/openMeal.app package/Payload/
+          cd package
+          zip -qry ../artifacts/openMeal-UNSIGNED-NONINSTALLABLE.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-device-NOT-INSTALLABLE
+          path: artifacts/
+          retention-days: 7

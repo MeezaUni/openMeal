@@ -1,0 +1,2719 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmeal.local/schemas/pantry.schema.json",
+  "title": "openMeal v1 pantry",
+  "$ref": "#/$defs/DocumentEnvelope",
+  "$defs": {
+    "MeasureUnit": {
+      "type": "string",
+      "enum": [
+        "g",
+        "kg",
+        "ml",
+        "l",
+        "count",
+        "tsp",
+        "tbsp",
+        "pinch"
+      ]
+    },
+    "NutritionBasis": {
+      "type": "string",
+      "enum": [
+        "raw",
+        "cooked",
+        "asSold",
+        "unspecified"
+      ]
+    },
+    "QuantityConfidence": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "estimated",
+        "unknown"
+      ]
+    },
+    "MealState": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "preparing",
+        "prepared",
+        "consumed",
+        "partiallyConsumed",
+        "skipped",
+        "rescheduled"
+      ]
+    },
+    "LedgerKind": {
+      "type": "string",
+      "enum": [
+        "purchase",
+        "preparation",
+        "consumption",
+        "adjustment",
+        "waste",
+        "spoilage",
+        "transfer",
+        "reversal"
+      ]
+    },
+    "DomainError": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "additionalProperties": true
+    },
+    "NutritionValues": {
+      "type": "object",
+      "properties": {
+        "calories": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "protein": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "carbohydrates": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fat": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fiber": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sugar": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sodium": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "NutritionEstimate": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "$ref": "#/$defs/NutritionValues"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "values",
+        "warnings"
+      ],
+      "additionalProperties": true
+    },
+    "IngredientDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000,
+          "minLength": 1
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "defaultUnit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "barcode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "imageID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nutrition": {
+          "$ref": "#/$defs/NutritionValues"
+        },
+        "referenceQuantity": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "referenceUnit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "basis": {
+          "$ref": "#/$defs/NutritionBasis"
+        },
+        "servingWeightGrams": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "densityGramsPerML": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conversions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          }
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "aliases",
+        "category",
+        "defaultUnit",
+        "nutrition",
+        "referenceQuantity",
+        "referenceUnit",
+        "basis",
+        "conversions",
+        "archived"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "nutrition"
+                ],
+                "properties": {
+                  "nutrition": {
+                    "required": [
+                      "calories"
+                    ],
+                    "properties": {
+                      "calories": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "required": [
+                  "nutrition"
+                ],
+                "properties": {
+                  "nutrition": {
+                    "required": [
+                      "protein"
+                    ],
+                    "properties": {
+                      "protein": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "required": [
+                  "nutrition"
+                ],
+                "properties": {
+                  "nutrition": {
+                    "required": [
+                      "carbohydrates"
+                    ],
+                    "properties": {
+                      "carbohydrates": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "required": [
+                  "nutrition"
+                ],
+                "properties": {
+                  "nutrition": {
+                    "required": [
+                      "fat"
+                    ],
+                    "properties": {
+                      "fat": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "required": [
+                  "nutrition"
+                ],
+                "properties": {
+                  "nutrition": {
+                    "required": [
+                      "fiber"
+                    ],
+                    "properties": {
+                      "fiber": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "required": [
+                  "nutrition"
+                ],
+                "properties": {
+                  "nutrition": {
+                    "required": [
+                      "sugar"
+                    ],
+                    "properties": {
+                      "sugar": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "required": [
+                  "nutrition"
+                ],
+                "properties": {
+                  "nutrition": {
+                    "required": [
+                      "sodium"
+                    ],
+                    "properties": {
+                      "sodium": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "InventoryLot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "ingredientID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "originalQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remainingQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "confidence": {
+          "$ref": "#/$defs/QuantityConfidence"
+        },
+        "purchaseDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "storage": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "expiryDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "openedDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frozenDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "isOpened": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "ingredientID",
+        "unit",
+        "confidence",
+        "currency",
+        "storage",
+        "isOpened",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "InventoryTransaction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "operationID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "$ref": "#/$defs/LedgerKind"
+        },
+        "ingredientID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lotID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "batchID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "unit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "mealID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reversesOperationID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "operationID",
+        "timestamp",
+        "kind",
+        "quantity",
+        "unit",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "RecipeIngredient": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "ingredientID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "quantity": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "basis": {
+          "$ref": "#/$defs/NutritionBasis"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "preparation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lotID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "ingredientID",
+        "quantity",
+        "unit",
+        "basis",
+        "optional"
+      ],
+      "additionalProperties": true
+    },
+    "RecipeStep": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "timerSeconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "temperatureC": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": true
+    },
+    "Recipe": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000,
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "imageID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "cuisine": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "prepMinutes": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "cookMinutes": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "marinateMinutes": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "servings": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "yieldQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "yieldUnit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasureUnit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equipment": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecipeIngredient"
+          },
+          "maxItems": 100000
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecipeStep"
+          },
+          "maxItems": 100000
+        },
+        "storageGuidance": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "safety": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "substitutions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "favorite": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "name",
+        "description",
+        "category",
+        "cuisine",
+        "prepMinutes",
+        "cookMinutes",
+        "marinateMinutes",
+        "servings",
+        "equipment",
+        "ingredients",
+        "steps",
+        "substitutions",
+        "tags",
+        "archived",
+        "favorite"
+      ],
+      "additionalProperties": true
+    },
+    "NutritionTarget": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "values": {
+          "$ref": "#/$defs/NutritionValues"
+        },
+        "waterML": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "additionalProperties": true
+    },
+    "MealPlan": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000,
+          "minLength": 1
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endDate": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NutritionTarget"
+          },
+          "maxItems": 100000
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "name",
+        "startDate",
+        "endDate",
+        "timeZone",
+        "targets",
+        "archived"
+      ],
+      "additionalProperties": true
+    },
+    "ScheduledMeal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "planID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "recipeID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "servings": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "$ref": "#/$defs/MealState"
+        },
+        "batchID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "planID",
+        "recipeID",
+        "name",
+        "date",
+        "time",
+        "timeZone",
+        "type",
+        "servings",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "ScheduleEvent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startTime": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "endTime": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "reminderMinutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "type",
+        "date",
+        "startTime",
+        "endTime",
+        "timeZone"
+      ],
+      "additionalProperties": true
+    },
+    "PreparationTask": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "planID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mealID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "batchID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "date",
+        "time",
+        "timeZone",
+        "completed"
+      ],
+      "additionalProperties": true
+    },
+    "PreparedBatch": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "recipeSnapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recipe"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actualIngredients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecipeIngredient"
+          },
+          "maxItems": 100000
+        },
+        "preparedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "originalPortions": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "remainingPortions": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "preparedQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remainingQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "nutrition": {
+          "$ref": "#/$defs/NutritionEstimate"
+        },
+        "storage": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "useByDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frozenDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "defrostedDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "imageID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "mealID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requirementID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "actualIngredients",
+        "preparedAt",
+        "originalPortions",
+        "remainingPortions",
+        "unit",
+        "nutrition",
+        "storage",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "ConsumptionLog": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "operationID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "mealID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "batchID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portions": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasureUnit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nutrition": {
+          "$ref": "#/$defs/NutritionEstimate"
+        },
+        "ingredientsSnapshot": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecipeIngredient"
+          },
+          "maxItems": 100000
+        },
+        "external": {
+          "type": "boolean"
+        },
+        "reversed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "operationID",
+        "timestamp",
+        "name",
+        "portions",
+        "nutrition",
+        "ingredientsSnapshot",
+        "external",
+        "reversed"
+      ],
+      "additionalProperties": true
+    },
+    "BodyMeasurement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "value": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "kind",
+        "value",
+        "unit"
+      ],
+      "additionalProperties": true
+    },
+    "WaterLog": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "milliliters": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "milliliters"
+      ],
+      "additionalProperties": true
+    },
+    "ShoppingListItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "ingredientID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "quantity": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "store": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "purchased": {
+          "type": "boolean"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "quantity",
+        "unit",
+        "category",
+        "purchased"
+      ],
+      "additionalProperties": true
+    },
+    "ImageAsset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "byteCount": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "id",
+        "fileName",
+        "byteCount"
+      ],
+      "additionalProperties": true
+    },
+    "ImportRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "fingerprint": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "documentType": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "importedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "fingerprint",
+        "documentType",
+        "importedAt"
+      ],
+      "additionalProperties": true
+    },
+    "OperationReceipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "fingerprint": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "reversedBy": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "undo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OperationUndo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "fingerprint"
+      ],
+      "additionalProperties": true
+    },
+    "OperationUndo": {
+      "type": "object",
+      "properties": {
+        "lotsBefore": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryLot"
+          },
+          "maxItems": 100000
+        },
+        "lotsAfter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryLot"
+          },
+          "maxItems": 100000
+        },
+        "batchesBefore": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PreparedBatch"
+          },
+          "maxItems": 100000
+        },
+        "batchesAfter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PreparedBatch"
+          },
+          "maxItems": 100000
+        },
+        "mealsBefore": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduledMeal"
+          },
+          "maxItems": 100000
+        },
+        "mealsAfter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduledMeal"
+          },
+          "maxItems": 100000
+        },
+        "consumptionIDs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "lotsBefore",
+        "lotsAfter",
+        "batchesBefore",
+        "batchesAfter",
+        "mealsBefore",
+        "mealsAfter",
+        "consumptionIDs"
+      ],
+      "additionalProperties": true
+    },
+    "HealthSyncRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "sampleIDs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "sampleIDs"
+      ],
+      "additionalProperties": true
+    },
+    "ApplicationSettings": {
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "age": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "heightCM": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preferredFoods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "dislikes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "equipment": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "appearance": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "targets": {
+          "$ref": "#/$defs/NutritionTarget"
+        },
+        "activePlanID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reminderCategories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "reminderLeadMinutes": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "quietStartHour": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "quietEndHour": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "keepScreenAwake": {
+          "type": "boolean"
+        },
+        "healthEnabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "displayName",
+        "preferredFoods",
+        "dislikes",
+        "equipment",
+        "timeZone",
+        "currency",
+        "appearance",
+        "targets",
+        "reminderCategories",
+        "reminderLeadMinutes",
+        "quietStartHour",
+        "quietEndHour",
+        "keepScreenAwake",
+        "healthEnabled"
+      ],
+      "additionalProperties": true
+    },
+    "StoreState": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IngredientDefinition"
+          },
+          "maxItems": 100000
+        },
+        "lots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryLot"
+          },
+          "maxItems": 100000
+        },
+        "transactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryTransaction"
+          },
+          "maxItems": 100000
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Recipe"
+          },
+          "maxItems": 100000
+        },
+        "plans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MealPlan"
+          },
+          "maxItems": 100000
+        },
+        "meals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduledMeal"
+          },
+          "maxItems": 100000
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduleEvent"
+          },
+          "maxItems": 100000
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PreparationTask"
+          },
+          "maxItems": 100000
+        },
+        "batches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PreparedBatch"
+          },
+          "maxItems": 100000
+        },
+        "batchRequirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BatchRequirement"
+          },
+          "maxItems": 100000
+        },
+        "consumptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConsumptionLog"
+          },
+          "maxItems": 100000
+        },
+        "measurements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BodyMeasurement"
+          },
+          "maxItems": 100000
+        },
+        "water": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WaterLog"
+          },
+          "maxItems": 100000
+        },
+        "shopping": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShoppingListItem"
+          },
+          "maxItems": 100000
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImageAsset"
+          },
+          "maxItems": 100000
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImportRecord"
+          },
+          "maxItems": 100000
+        },
+        "receipts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OperationReceipt"
+          },
+          "maxItems": 100000
+        },
+        "healthSync": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HealthSyncRecord"
+          },
+          "maxItems": 100000
+        },
+        "timers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CookingTimer"
+          },
+          "maxItems": 100000
+        },
+        "settings": {
+          "$ref": "#/$defs/ApplicationSettings"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "ingredients",
+        "lots",
+        "transactions",
+        "recipes",
+        "plans",
+        "meals",
+        "events",
+        "tasks",
+        "batches",
+        "batchRequirements",
+        "consumptions",
+        "measurements",
+        "water",
+        "shopping",
+        "images",
+        "imports",
+        "receipts",
+        "healthSync",
+        "timers",
+        "settings"
+      ],
+      "additionalProperties": true
+    },
+    "CookingTimer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pausedRemaining": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "cancelled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "pausedRemaining",
+        "cancelled"
+      ],
+      "additionalProperties": true
+    },
+    "ShoppingNeed": {
+      "type": "object",
+      "properties": {
+        "ingredientID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "required": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "available": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "shortage": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "suggestedPurchase": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "unit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "ingredientID",
+        "name",
+        "required",
+        "available",
+        "shortage",
+        "suggestedPurchase",
+        "unit",
+        "warnings"
+      ],
+      "additionalProperties": true
+    },
+    "PlannedReminder": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "fireDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "route": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "body",
+        "fireDate",
+        "route",
+        "category"
+      ],
+      "additionalProperties": true
+    },
+    "DailyNutrition": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "consumed": {
+          "$ref": "#/$defs/NutritionEstimate"
+        },
+        "planned": {
+          "$ref": "#/$defs/NutritionEstimate"
+        },
+        "waterML": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "date",
+        "consumed",
+        "planned",
+        "waterML"
+      ],
+      "additionalProperties": true
+    },
+    "DocumentType": {
+      "type": "string",
+      "enum": [
+        "mealPlan",
+        "ingredientCatalogue",
+        "pantry",
+        "recipes",
+        "weeklyContext",
+        "backup",
+        "events"
+      ]
+    },
+    "DocumentCompatibility": {
+      "type": "object",
+      "properties": {
+        "minimumReaderVersion": {
+          "const": 1
+        }
+      },
+      "required": [
+        "minimumReaderVersion"
+      ],
+      "additionalProperties": true
+    },
+    "BatchRequirement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "recipeID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "servings": {
+          "type": "number",
+          "maximum": 1000000000,
+          "exclusiveMinimum": 0
+        },
+        "mealIDs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "maxItems": 100000
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "recipeID",
+        "servings",
+        "mealIDs"
+      ],
+      "additionalProperties": true
+    },
+    "ExportPrivacy": {
+      "type": "object",
+      "properties": {
+        "includeWeight": {
+          "type": "boolean"
+        },
+        "includeWaist": {
+          "type": "boolean"
+        },
+        "includeExpenses": {
+          "type": "boolean"
+        },
+        "includeActivity": {
+          "type": "boolean"
+        },
+        "includeProfile": {
+          "type": "boolean"
+        },
+        "includeNotes": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "includeWeight",
+        "includeWaist",
+        "includeExpenses",
+        "includeActivity",
+        "includeProfile",
+        "includeNotes"
+      ],
+      "additionalProperties": true
+    },
+    "WeeklyContext": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "through": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "privacy": {
+          "$ref": "#/$defs/ExportPrivacy"
+        },
+        "settings": {
+          "$ref": "#/$defs/ApplicationSettings"
+        },
+        "batches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PreparedBatch"
+          },
+          "maxItems": 100000
+        },
+        "consumptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConsumptionLog"
+          },
+          "maxItems": 100000
+        },
+        "measurements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BodyMeasurement"
+          },
+          "maxItems": 100000
+        },
+        "waste": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryTransaction"
+          },
+          "maxItems": 100000
+        },
+        "purchases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryTransaction"
+          },
+          "maxItems": 100000
+        },
+        "plans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MealPlan"
+          },
+          "maxItems": 100000
+        },
+        "nutritionSummary": {
+          "$ref": "#/$defs/NutritionEstimate"
+        },
+        "grocerySpending": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "from",
+        "through",
+        "privacy",
+        "settings",
+        "batches",
+        "consumptions",
+        "measurements",
+        "waste",
+        "purchases",
+        "plans",
+        "nutritionSummary"
+      ],
+      "additionalProperties": true
+    },
+    "DocumentPayload": {
+      "type": "object",
+      "properties": {
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IngredientDefinition"
+          },
+          "maxItems": 100000
+        },
+        "lots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryLot"
+          },
+          "maxItems": 100000
+        },
+        "recipes": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "meals": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "tasks": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "shopping": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "batchRequirements": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "plan": {
+          "type": "null"
+        },
+        "state": {
+          "type": "null"
+        },
+        "context": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "lots"
+      ],
+      "additionalProperties": true
+    },
+    "DocumentEnvelope": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "documentType": {
+          "const": "pantry"
+        },
+        "documentID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "compatibility": {
+          "$ref": "#/$defs/DocumentCompatibility"
+        },
+        "payload": {
+          "$ref": "#/$defs/DocumentPayload"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "documentType",
+        "documentID",
+        "revision",
+        "createdAt",
+        "compatibility",
+        "payload"
+      ],
+      "additionalProperties": true
+    }
+  }
+}
