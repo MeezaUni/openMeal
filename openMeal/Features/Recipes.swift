@@ -62,7 +62,7 @@ struct RecipeEditor: View {
                     TextField("Substitution guidance, one per line", text: Binding(get: { recipe.substitutions.joined(separator: "\n") }, set: { recipe.substitutions = $0.split(separator: "\n").map(String.init) }), axis: .vertical)
                 }
             }.toolbar { EditButton() }
-        }.onAppear { if !initialized { initialized = true; servings = Format.number(recipe.servings) } }
+        }.onAppear { if !initialized { initialized = true; servings = Format.input(recipe.servings) } }
             .sheet(isPresented: $addIngredient) { RecipeLineEditor { recipe.ingredients.append($0) } }
             .sheet(item: $editingLine) { line in RecipeLineEditor(existing: line) { replacement in if let index = recipe.ingredients.firstIndex(where: { $0.id == line.id }) { recipe.ingredients[index] = replacement } } }
             .sheet(isPresented: $addStep) { StepEditor { recipe.steps.append($0) } }
@@ -94,7 +94,7 @@ struct RecipeLineEditor: View {
         }) {
             Form { Picker("Ingredient", selection: $ingredientID) { Text("Choose ingredient").tag(""); ForEach(store.state.ingredients.filter { !$0.archived }) { Text($0.name).tag($0.id) } }; NumericField(title: "Quantity", text: $quantity); UnitPicker(unit: $unit); Picker("Basis", selection: $basis) { ForEach(NutritionBasis.allCases, id: \.self) { Text($0.rawValue).tag($0) } }; Toggle("Optional", isOn: $optional); TextField("Preparation instructions", text: $preparation) }
         }.onChange(of: ingredientID) { old, id in if (existing == nil || !old.isEmpty), old != id, let item = store.ingredient(id) { unit = item.defaultUnit; basis = item.basis } }
-            .onAppear { guard !initialized else { return }; initialized = true; if let existing { ingredientID = existing.ingredientID; quantity = Format.number(existing.quantity); preparation = existing.preparation ?? ""; unit = existing.unit; basis = existing.basis; optional = existing.optional } }
+            .onAppear { guard !initialized else { return }; initialized = true; if let existing { ingredientID = existing.ingredientID; quantity = Format.input(existing.quantity); preparation = existing.preparation ?? ""; unit = existing.unit; basis = existing.basis; optional = existing.optional } }
     }
 }
 struct StepEditor: View {

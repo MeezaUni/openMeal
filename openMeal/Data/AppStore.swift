@@ -20,16 +20,20 @@ import OpenMealCore
         try ModelContainer(for: Snapshot.self, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none))
     }
     init(container: ModelContainer, saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }) throws {
-        context = ModelContext(container)
-        self.saveContext = saveContext
-        context.autosaveEnabled = false
-        let records = try context.fetch(FetchDescriptor<Snapshot>())
+        let loadedContext = ModelContext(container)
+        loadedContext.autosaveEnabled = false
+        let records = try loadedContext.fetch(FetchDescriptor<Snapshot>())
         guard records.count <= 1 else { throw DomainError("Multiple databases found. Restore a validated backup before continuing.") }
-        snapshot = records.first
-        if let snapshot {
-            state = try CoreJSON.decoder().decode(StoreState.self, from: snapshot.payload)
-            try PlanImporter.validateState(state)
-        } else { state = StoreState() }
+        let loadedSnapshot = records.first
+        let loadedState: StoreState
+        if let loadedSnapshot {
+            loadedState = try CoreJSON.decoder().decode(StoreState.self, from: loadedSnapshot.payload)
+            try PlanImporter.validateState(loadedState)
+        } else { loadedState = StoreState() }
+        context = loadedContext
+        self.saveContext = saveContext
+        snapshot = loadedSnapshot
+        state = loadedState
     }
     @discardableResult func commit(_ operation: (inout StoreState) throws -> Void) -> Bool {
         do { try transaction(operation); return true }
@@ -67,7 +71,19 @@ import OpenMealCore
 }
 
 enum Format {
-    static func number(_ value: Decimal?) -> String { value.map { NSDecimalNumber(decimal: $0).stringValue } ?? "Unknown" }
+    static func number(_ value: Decimal?) -> String { number(value, locale: .current) }
+    static func number(_ value: Decimal?, locale: Locale) -> String {
+        guard let value else { return "Unknown" }
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 3
+        formatter.roundingMode = .halfUp
+        return formatter.string(from: NSDecimalNumber(decimal: value)) ?? input(value)
+    }
+    /// Exact, ungrouped edit text. Display rounding must never enter persisted data.
+    static func input(_ value: Decimal?) -> String { value.map { NSDecimalNumber(decimal: $0).stringValue } ?? "" }
     static func decimal(_ text: String, allowZero: Bool = false) throws -> Decimal {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.range(of: "^[0-9]+(?:\\.[0-9]+)?$", options: .regularExpression) != nil, let value = Decimal(string: trimmed, locale: Locale(identifier: "en_US_POSIX")), !value.isNaN, value >= 0, allowZero || value > 0 else { throw DomainError("Enter a valid \(allowZero ? "nonnegative" : "positive") number.") }

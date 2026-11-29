@@ -59,8 +59,8 @@ struct IngredientEditor: View {
             }
         }.onAppear {
             guard !initialized else { return }; initialized = true
-            reference = Format.number(ingredient.referenceQuantity); calories = ingredient.nutrition.calories.map(Format.number) ?? ""; protein = ingredient.nutrition.protein.map(Format.number) ?? ""; carbs = ingredient.nutrition.carbohydrates.map(Format.number) ?? ""; fat = ingredient.nutrition.fat.map(Format.number) ?? ""; fiber = ingredient.nutrition.fiber.map(Format.number) ?? ""; serving = ingredient.servingWeightGrams.map(Format.number) ?? ""; density = ingredient.densityGramsPerML.map(Format.number) ?? ""
-            sugar = ingredient.nutrition.sugar.map(Format.number) ?? ""; sodium = ingredient.nutrition.sodium.map(Format.number) ?? ""
+            reference = Format.input(ingredient.referenceQuantity); calories = Format.input(ingredient.nutrition.calories); protein = Format.input(ingredient.nutrition.protein); carbs = Format.input(ingredient.nutrition.carbohydrates); fat = Format.input(ingredient.nutrition.fat); fiber = Format.input(ingredient.nutrition.fiber); serving = Format.input(ingredient.servingWeightGrams); density = Format.input(ingredient.densityGramsPerML)
+            sugar = Format.input(ingredient.nutrition.sugar); sodium = Format.input(ingredient.nutrition.sodium)
         }
     }
     private func save() {

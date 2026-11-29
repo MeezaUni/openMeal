@@ -126,7 +126,7 @@ struct MealEditor: View {
                 Text("Date and time are anchored to the selected IANA time zone. Travel does not move the scheduled instant.").font(.footnote).foregroundStyle(.secondary)
             }.environment(\.timeZone, TimeZone(identifier: zone) ?? .current)
         }.onAppear {
-            guard !initialized else { return }; initialized = true; selectedRecipe = existing?.recipeID ?? recipeID; zone = existing?.timeZone ?? store.state.settings.timeZone; name = existing?.name ?? store.recipe(recipeID)?.name ?? ""; servings = Format.number(existing?.servings ?? 1); type = existing?.type ?? "Meal"; notes = existing?.notes ?? ""; scheduled = existing.flatMap { try? DateRules.instant(date: $0.date, time: $0.time, timeZone: $0.timeZone) } ?? initialDate
+            guard !initialized else { return }; initialized = true; selectedRecipe = existing?.recipeID ?? recipeID; zone = existing?.timeZone ?? store.state.settings.timeZone; name = existing?.name ?? store.recipe(recipeID)?.name ?? ""; servings = Format.input(existing?.servings ?? 1); type = existing?.type ?? "Meal"; notes = existing?.notes ?? ""; scheduled = existing.flatMap { try? DateRules.instant(date: $0.date, time: $0.time, timeZone: $0.timeZone) } ?? initialDate
         }.onChange(of: selectedRecipe) { _, id in if name.isEmpty { name = store.recipe(id)?.name ?? "" } }
     }
     private func save() {

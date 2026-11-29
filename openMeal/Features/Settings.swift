@@ -68,7 +68,7 @@ struct SettingsView: View {
             } message: { Text("This cannot be undone without a backup. All current records and local photos will be deleted.") }
             .onAppear {
                 guard !initialized else { return }; initialized = true; settings = store.state.settings
-                calories = settings.targets.values.calories.map(Format.number) ?? ""; protein = settings.targets.values.protein.map(Format.number) ?? ""; carbs = settings.targets.values.carbohydrates.map(Format.number) ?? ""; fat = settings.targets.values.fat.map(Format.number) ?? ""; water = settings.targets.waterML.map(Format.number) ?? ""; age = settings.age.map(String.init) ?? ""; height = settings.heightCM.map(Format.number) ?? ""; foods = settings.preferredFoods.joined(separator: ", "); dislikes = settings.dislikes.joined(separator: ", "); equipment = settings.equipment.joined(separator: ", ")
+                calories = Format.input(settings.targets.values.calories); protein = Format.input(settings.targets.values.protein); carbs = Format.input(settings.targets.values.carbohydrates); fat = Format.input(settings.targets.values.fat); water = Format.input(settings.targets.waterML); age = settings.age.map(String.init) ?? ""; height = Format.input(settings.heightCM); foods = settings.preferredFoods.joined(separator: ", "); dislikes = settings.dislikes.joined(separator: ", "); equipment = settings.equipment.joined(separator: ", ")
             }
     }
     private func updatePermission() async { let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus; notificationStatus = status == .authorized || status == .provisional ? "Enabled" : status == .denied ? "Denied — open iOS Settings" : "Not requested" }

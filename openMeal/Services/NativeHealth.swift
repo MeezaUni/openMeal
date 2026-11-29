@@ -20,7 +20,10 @@ import OpenMealCore
     private var types: Set<HKSampleType> {
         Set([HKQuantityType.quantityType(forIdentifier: .bodyMass)!, HKQuantityType.quantityType(forIdentifier: .dietaryEnergyConsumed)!, HKQuantityType.quantityType(forIdentifier: .dietaryProtein)!, HKQuantityType.quantityType(forIdentifier: .dietaryCarbohydrates)!, HKQuantityType.quantityType(forIdentifier: .dietaryFatTotal)!, HKQuantityType.quantityType(forIdentifier: .dietaryWater)!])
     }
-    func authorize() async throws { try await store().requestAuthorization(toShare: types, read: Set(types.compactMap { $0 as HKObjectType })) }
+    func authorize() async throws {
+        let bodyMass = HKQuantityType.quantityType(forIdentifier: .bodyMass)!
+        try await store().requestAuthorization(toShare: types, read: [bodyMass])
+    }
     func latestWeight() async throws -> (date: Date, kilograms: Double)? {
         let hk = try store()
         let type = HKQuantityType.quantityType(forIdentifier: .bodyMass)!
@@ -53,7 +56,7 @@ import OpenMealCore
         // Each record uses deterministic HealthKit sync identifiers and a monotonic revision.
         // Metadata is persisted only after a successful HealthKit save. Retry replaces same revisions.
         for (id, record) in desired {
-            let fingerprint = try CoreJSON.encoder().encode(["timestamp:\(record.0.timeIntervalSince1970)"] + record.1.map { "\($0.0.rawValue):\(Format.number($0.1))" }).base64EncodedString()
+            let fingerprint = try CoreJSON.encoder().encode(["timestamp:\(record.0.timeIntervalSince1970)"] + record.1.map { "\($0.0.rawValue):\(Format.input($0.1))" }).base64EncodedString()
             let previous = app.state.healthSync.first { $0.id == id }
             if previous?.sampleIDs.first == fingerprint { unchanged += 1; continue }
             let revision = (previous?.revision ?? 0) + 1

@@ -48,6 +48,7 @@ jobs:
           mkdir -p artifacts
           xcodebuild build-for-testing -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native CODE_SIGNING_ALLOWED=NO | tee native-build.log
       - name: Boot selected simulator
+        id: boot
         timeout-minutes: 10
         run: |
           xcrun simctl boot "$SIMULATOR_UDID"
@@ -58,10 +59,21 @@ jobs:
           mkdir -p artifacts
           xcodebuild test-without-building -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native -parallel-testing-enabled NO -resultBundlePath artifacts/openMeal.xcresult CODE_SIGNING_ALLOWED=NO | tee native-tests.log
       - name: Simulator screenshot
+        if: always() && steps.boot.outcome == 'success'
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$SIMULATOR_UDID" app.openmeal.personal || true
+          xcrun simctl launch "$SIMULATOR_UDID" app.openmeal.personal --ui-testing
+          xcrun simctl ui "$SIMULATOR_UDID" appearance light
+          sleep 2
+          xcrun simctl io "$SIMULATOR_UDID" screenshot artifacts/simulator-light.png
+          xcrun simctl ui "$SIMULATOR_UDID" appearance dark
+          sleep 2
+          xcrun simctl io "$SIMULATOR_UDID" screenshot artifacts/simulator-dark.png
+      - name: Preserve build and test logs
         if: always()
         run: |
           mkdir -p artifacts
-          xcrun simctl io "$SIMULATOR_UDID" screenshot artifacts/simulator.png || true
           cp native-tests.log artifacts/ 2>/dev/null || true
           cp native-build.log artifacts/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4

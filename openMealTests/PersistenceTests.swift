@@ -17,6 +17,14 @@ import OpenMealCore
         XCTAssertEqual(try Format.decimal("12.5"), Decimal(string: "12.5"))
         XCTAssertEqual(try Format.decimal("0", allowZero: true), 0)
     }
+    func testDisplayRoundingNeverChangesExactEditValue() throws {
+        let value = try XCTUnwrap(Decimal(string: "1.234567", locale: Locale(identifier: "en_US_POSIX")))
+        XCTAssertEqual(Format.number(value, locale: Locale(identifier: "en_US_POSIX")), "1.235")
+        XCTAssertEqual(Format.input(value), "1.234567")
+        XCTAssertEqual(try Format.decimal(Format.input(value)), value)
+        XCTAssertEqual(Format.number(nil), "Unknown")
+        XCTAssertEqual(Format.input(nil), "")
+    }
     func testRollingWeightTrendDoesNotInsertMissingDays() {
         let records = [BodyMeasurement(date: "2026-11-01", kind: "weight", value: 72, unit: "kg"), BodyMeasurement(date: "2026-11-10", kind: "weight", value: 74, unit: "kg")]
         let trend = MeasurementTrend.rolling(records)

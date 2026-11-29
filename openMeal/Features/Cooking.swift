@@ -61,7 +61,7 @@ struct CookingView: View {
                 let servings = requestedServings ?? mealID.flatMap { store.meal($0)?.servings } ?? recipe.servings
                 let scale = servings / recipe.servings
                 actual = recipe.ingredients.map { line in var copy = line; copy.quantity *= scale; return copy }
-                for line in actual { amounts[line.id] = Format.number(line.quantity) }; portions = Format.number(servings)
+                for line in actual { amounts[line.id] = Format.input(line.quantity) }; portions = Format.input(servings)
             }
 
             UIApplication.shared.isIdleTimerDisabled = store.state.settings.keepScreenAwake
