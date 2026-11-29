@@ -20,3 +20,6 @@ UI execution is bounded through xcodebuild timeouts. The longer cooking flow all
 
 
 Run46312327661 executes all13 integration and6 UI tests successfully, but its15-minute step expires during xcodebuild result finalization. The log shows about4m34s before integration tests start and9m24s of UI execution on that runner. The step now allows20 minutes for startup/execution/finalization, while individual test limits remain180 seconds (cooking240) and the job remains capped at40 minutes. This changes CI collection time, not test assertions or application behavior.
+
+
+After consumption, target-aware scrolling toward the top reveals the virtualized Remaining portions row before asserting its value. A single full-screen swipe was intermittent: run46314468306 retained the batch but left that row offscreen. The test keeps the exact1.5 prepared-portion and3 raw-egg assertions. The shopping test targets the nested native UISwitch, checks value1, then enters reserve/package fields.

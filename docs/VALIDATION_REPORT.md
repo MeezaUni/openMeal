@@ -49,3 +49,6 @@ The grounded shopping-switch test fix is running in [46312327661](https://github
 
 
 Run46312327661 logs all19 native cases passing,0 failed (13 integration +6 UI), including the corrected nested-switch action and exact shopping quantities. The workflow itself fails: its15-minute step times out after XCTest passes, during result finalization. Startup consumes4m34s and the6 UI cases take9m24s. The step is now bounded at20 minutes; per-test limits/assertions are unchanged. A successful workflow rerun is still required; this timed-out run is not described as green CI.
+
+
+Run46314468306 finishes collection successfully within the expanded step budget, but reports18/19 native cases passing: all13 integration and5/6 UI cases. Shopping editor/350g shortage/500g suggestion passes. Cooking has an intermittent visibility failure: its single downward swipe leaves Remaining portions above the viewport. Recording/hierarchy confirms the batch remains open in its lower sections. Bounded scrolling toward that specific top row replaces the fixed swipe; the1.5 prepared-portion and3 raw-stock assertions are preserved. Application/core source remains unchanged.

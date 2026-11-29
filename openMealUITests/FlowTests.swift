@@ -49,8 +49,8 @@ import XCTest
         app.buttons["Done typing"].firstMatch.tap()
         reveal(app.buttons["Log consumed food"], in: app); app.buttons["Log consumed food"].tap()
         app.buttons["Confirm consumption"].tap()
-        app.swipeDown()
         let remaining = app.descendants(matching: .any).matching(identifier: "batch-remaining-portions").firstMatch
+        reveal(remaining, in: app, towardTop: true)
         XCTAssertTrue(remaining.waitForExistence(timeout: 5))
         XCTAssertEqual(remaining.value as? String, "1.5", "Only the half portion eaten is removed from prepared food")
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -63,14 +63,14 @@ import XCTest
         XCTAssertEqual(balance.value as? String, "3 count, exact", "Preparation used 3 of 6 eggs; eating did not deduct another 3")
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Raw-stock-after-partial-eating"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
         if app.keyboards.firstMatch.exists {
             guard let done = app.buttons.matching(identifier: "Done typing").allElementsBoundByIndex.first(where: { $0.isHittable }) else { XCTFail("An open numeric keyboard must provide Done typing"); return }
             done.tap()
         }
         for _ in 0..<10 {
             if element.exists && element.isHittable { return }
-            let above = element.exists && element.frame.height > 0 && element.frame.midY < app.frame.midY
+            let above = element.exists ? (element.frame.height > 0 && element.frame.midY < app.frame.midY) : towardTop
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.4 : 0.65))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.65 : 0.4))
             start.press(forDuration: 0.05, thenDragTo: end)
