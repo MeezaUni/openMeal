@@ -129,7 +129,12 @@ import XCTest
         app.navigationBars["Ingredient"].buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Rice"].waitForExistence(timeout: 5)); app.staticTexts["Rice"].tap()
         reveal(app.buttons["Shopping preferences"], in: app); app.buttons["Shopping preferences"].tap()
-        app.switches["Use shopping preferences"].tap()
+        let preferenceRow = app.switches["Use shopping preferences"]
+        XCTAssertTrue(preferenceRow.waitForExistence(timeout: 5))
+        let preferenceSwitch = preferenceRow.switches.firstMatch
+        XCTAssertTrue(preferenceSwitch.exists, "Use the native switch control within the labelled row")
+        preferenceSwitch.tap()
+        XCTAssertEqual(preferenceSwitch.value as? String, "1", "Preferences must be enabled before their fields appear")
         let minimum = app.textFields["Minimum to keep (optional)"]
         reveal(minimum, in: app); minimum.tap(); minimum.typeText("350")
         let package = app.textFields["Package size (optional)"]

@@ -1,55 +1,45 @@
 # Validation evidence
 
-Status: native app builds and launches, all12 Apple persistence/input integration tests pass, and an unsigned device archive/IPA has been generated. The latest completed simulator run has16/17 native tests passing; a grounded accessibility-query fix awaits a rerun. This is not yet a signed, device-tested personal-use release.
+The native app builds and launches, and the last completed simulator run passes all17 native tests. The expanded19-test run passes18 cases, with one shopping UI interaction failure now diagnosed. The unsigned archive and separate optional-HealthKit compile pass. No signed export or physical iPhone verification has occurred.
 
-## Local checks — November30, 2026 (Asia/Kolkata)
+## Current checks — November30,2026 (Asia/Kolkata)
 
-- Windows11; official Swift6.2.4 Linux Docker image `swift:6.2.4-noble`, digest `sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f`.
-- Stable copied source/fixture snapshot: **90 tests executed,90 passed,0 failures,0 skips**. Accounting33, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping6. Actual output is retained locally in ignored `build/core-tests.log`.
-- Python3.14/jsonschema4.26.0: all9 examples and2 synthetic UI fixtures validate against7 Draft2020-12 schemas. Swift tests additionally import the examples and both UI fixtures using the real parser.
-- Deterministic Xcode project generation and native Swift frontend syntax parsing pass. Syntax parsing is not Apple SDK type checking.
-- An earlier snapshot omitted the examples directory and failed that fixture test; the corrected snapshot includes all fixtures and passes. No product fix was inferred from that environment error.
+| Check | Actual result | Source/evidence |
+|---|---|---|
+| Foundation suite, Windows Docker Swift6.2.4 |90 executed,90 passed,0 failures,0 skipped|e6beb18; ignored build/core-tests.log|
+| JSON schemas/examples |11 documents pass7 Draft2020-12 schemas|9 opt-in examples +2 UI fixtures; Python3.14/jsonschema4.26.0|
+| Project generation / native syntax / whitespace |Pass|79 deterministic project objects; syntax parsing does not establish SDK type checking|
+| Xcode26.2 native app + tests |17 executed,17 passed,0 failed,0 skipped|1bb03e9; [native46302645805](https://github.com/MeezaUni/openMeal/actions/runs/46302645805)|
+| Expanded Apple suite |19 executed;18 pass,1 UI case fails (2 assertions),0 skipped|e6beb18; [native46304174691](https://github.com/MeezaUni/openMeal/actions/runs/46304174691)|
+| Release device archive + optional HealthKit compile |Pass|e6beb18; [46304174982](https://github.com/MeezaUni/openMeal/actions/runs/46304174982)|
+| Signing, installation, physical HealthKit/notifications/camera |Not run|Requires suitable Apple provisioning and a physical iPhone|
 
-## Accounting and interoperability coverage
+The official Linux image is swift:6.2.4-noble, digest sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f. Core suites:Accounting33, BatchAssignment5, Containers8, Documents24, EndToEnd1, Images2, Planning11, Shopping6. macOS CI independently reruns the same package before building Apple targets. No runtime third-party dependency is introduced by test tools.
 
-Tests cover Decimal units and explicit conversions; unresolved/count/raw-cooked bases; unknown nutrition; FEFO/manual lot allocation; purchase/preparation/consumption idempotency after reload; insufficient-stock rollback; partial and weighed consumption; raw/prepared waste; reconciliation; freeze/defrost and dependent reversals; historical references after undo; immutable nutrition; named containers with balanced transfers; one meal completed across several containers without changing its primary preparation link; unique imported batch requirements; calendar/DST/time zones; timer deadlines; bounded quiet-hour reminders; missing-day statistics; version/reference/revision conflicts; atomic import and no-op retries; privacy context; full backup round trips; standalone portable pantry/catalogue/recipe exports; seven-calendar-day selected-plan shopping forecasts; stale-preview rejection; and historical/undo/filename-alias photo protection.
+## What the tests establish
+
+Domain coverage includes Decimal units/explicit conversions; unknown nutrition/stock; FEFO/manual lot allocation; durable purchase/preparation/consumption retries; rollback/overdraw; weighed/partial consumption; waste/spoilage; reconciliation/storage; safe and dependent reversals; historical nutrition/recipe snapshots; multiple containers/meal allocation; unique batch requirements; calendar/DST/time zones; bounded quiet-hour reminders; persisted timer deadlines; missing-day statistics; version/reference/revision conflicts; atomic/no-op imports; privacy context; portable pantry/catalogue/recipe exports; backup/restore; stale shopping preview rejection; and protected historical/undo/photo-alias references.
 
 The integrated domain scenario imports a dated plan, calculates shortages, purchases stock, prepares measured-yield food once, logs portions and weight separately, records waste, reconciles, revises the plan without rewriting actual history, exports context, backs up/restores and retries operations without duplicate deductions.
 
-## Actual Apple runner evidence
+New pantry tests preserve unknown original quantities/dates/prices for opening balances, distinguish them from purchases, persist receipts through restore, correct metadata without changing stock, and reject unsafe undo after subsequent preparation. New shopping tests verify unscheduled reserves, conversion of explicit preference units, Decimal package rounding, optional stores/currency-specific estimates, archived staples, unknown-stock warnings and removal of private prices from context exports. Existing examples/backups without the optional fields remain valid; all9 examples decode through the real engine.
 
-[Run46292230412](https://github.com/MeezaUni/openMeal/actions/runs/46292230412), Xcode26.2/iPhone16Pro simulator: app and test bundles compile; app launches. **12 native XCTest integration tests pass,0 failures/skips.** These exercise SwiftData save/reopen/rollback/save failure, corrupt payload retention, strict/exact numeric input, optional cooking ingredients, bulk reconciliation, image packages and named containers. **3 UI tests ran:2 passed,1 failed two visibility/recovery assertions.** Navigation/ingredient/water/Settings and accessibility-XXXL navigation passed.
+The12 passing Apple integration tests at1bb03e9 verify SwiftData save/reopen/rollback/save failure/corrupt payload retention; strict/exact numeric input; optional cooking ingredients; bulk reconciliation; photo backup round trips and unsafe names; trend calculations; and named containers. The new13th test passes and verifies native reload of opening balances and shopping preferences.
 
-[Run46294760519](https://github.com/MeezaUni/openMeal/actions/runs/46294760519), fee6f9d: native rebuild and72 macOS core tests pass. Again all12 integration tests and2 UI tests pass. The error/recovery test fails because XCTest rejects `hittable` as a query predicate key. The extracted screenshot confirms that the moved editor banner and Save are visible. Cancellation was requested during diagnostic collection; the overall run is cancelled, while its completed test output records this selector failure. The selector now enumerates elements and checks `isHittable` directly.
+All5 completed UI flows pass: actual3-of6 eggs preparation followed by eating0.5-of2 portions retains1.5 prepared portions and3 raw eggs; five-tab/ingredient/water/Settings navigation; import schedule/nutrition preview and explicit confirmation; invalid-save draft preservation/recovery; and accessibility-XXXL navigation. The new6th flow edits a350g pantry reserve and500g package, verifies the distinction in preview, then explicitly applies the purchase suggestion. Run46304174691 fails before field entry: XCTest taps the labelled full-row switch at its center, over the text; its nested native switch remains off. The recording and hierarchy confirm value0. The test now targets the nested control and asserts value1 before entering fields; a rerun is required.
 
-[Run46295918017](https://github.com/MeezaUni/openMeal/actions/runs/46295918017),9d25166: all76 macOS domain tests and schemas pass; app/test bundles compile. Native summary: **16 tests executed,15 passed,1 failed,0 skipped** (all12 integration tests and3/4 UI tests pass). The validation/recovery UI regression is fixed and passes. The cooking UI test saves actual3-of6 eggs successfully, then its full-screen swipe helper overscrolls past the consumption button while the decimal keyboard is open. The retained screen recording confirms this interaction failure. A smaller direction-aware drag and a native Done typing keyboard action now address it. New image management, complete target fields, filters and import-detail UI await the next native run, now with5 UI tests.
+## Native evidence and previous failures
 
-Actual light/dark Today screenshots, Settings, large-text and validation-error attachments were downloaded and inspected. The failed banner test retained the draft category and displayed the required-name error with its toolbar accessible. Screenshots prove those observed screens, not full accessibility or device acceptance.
+Xcode26.2 runs on macos-26 with an iPhone16Pro/iOS26.5 simulator. The build selects the available runtime explicitly, compiles before boot, then runs serial test-without-building with bounded timeouts. Artifacts retain xcresult, exported summary/attachments/logs and light/dark screenshots for14 days.
 
-## Device executable and signing boundary
+Early failures were diagnosed and fixed: simulator architecture mismatch, observable-store initialization before all properties existed, editor error-banner placement, an unsupported XCTest hittable predicate, scrolling over a decimal keyboard, and querying a combined accessibility row as standalone text. Run46302645805 validates the resulting cooking/navigation/recovery fixes, including the exact retained-stock assertions. Earlier failed runs remain visible in GitHub history; they are not counted as passing validation.
 
-[Run46295918184](https://github.com/MeezaUni/openMeal/actions/runs/46295918184),9d25166: **Release arm64/iPhoneOS archive, separate optional-HealthKit compile and unsigned IPA packaging all pass.** Artifact:`unsigned-device-NOT-INSTALLABLE`.
+Actual light/dark Today, Settings, large-text and error screenshots and cooking recordings have been downloaded and inspected. They establish those observed screens only. A green navigation test does not establish full VoiceOver/Reduce Motion acceptance.
 
-Downloaded `openMeal-UNSIGNED-NONINSTALLABLE.ipa`:1,010,841 bytes; bundle`app.openmeal.personal`; version0.1.0(1); minimum iOS18.0; arm64 Mach-O. No provisioning profile or signature resources. SHA256:`affd7f6131b5c29b5ec27792d20a255152e20ea20b65b9842befbc8765ee81d8`.
+## Device packaging and remaining gates
 
-This IPA is not installable until appropriately signed. No signed export, physical iPhone installation, HealthKit authorization/sync, camera permission or background-notification delivery is claimed.
+The manual unsigned workflow archives Release for arm64/iPhoneOS, separately compiles the optional HealthKit code without running or packaging it, and produces openMeal-UNSIGNED-NONINSTALLABLE.ipa. That package requires suitable signing before installation. Downloaded e6beb18 artifact:1,130,685 bytes, bundle app.openmeal.personal, version0.1.0(1), minimum iOS18.0, arm64/iPhoneOS. ZIP and Mach-O inspection finds no provisioning profile, signature resources or LC_CODE_SIGNATURE command. SHA256:`1203af788a8b14bbf1d29ddd9fa72aa7073429ca6044f04d0bdc09bd667b0a81`. Local path:`build/unsigned-e6beb18/openMeal-UNSIGNED-NONINSTALLABLE.ipa`. Artifact retention is7 days. These packaging checks do not establish installability.
 
-## Remaining acceptance
+Files picker/import/export/restore UI, permission denial, background timers/notification delivery, camera, VoiceOver/Reduce Motion, larger-data performance and the complete native/device acceptance scenario remain unverified. See KNOWN_LIMITATIONS.md for the exact scope boundaries. No release or deployment was published, signing secrets were not configured, and the signed workflow was not dispatched.
 
-Rerun the corrected cooking test and all5 UI flows on the final source, fixing observed failures before claiming a fully passing CI run. Verify Files import/export/restore UI, real permission/background behavior, VoiceOver/Reduce Motion and large-dataset performance. Documented scope gaps remain in KNOWN_LIMITATIONS.md. Signing credentials and physical-device testing are external requirements; no release/deployment has been published.
-
-The user explicitly authorized committing/pushing codex/native-foundation and CI fixes, including opt-in pantry/exam fixtures. Initial native CI failures were diagnosed as a simulator architecture mismatch and observable-store initialization order; both are fixed and subsequent native builds succeed. Automatic registration of the previously unindexed manual device workflows succeeded; signed execution remains gated to manual dispatch.
-
-Run46297884597 (2ff37fc) completed: all78 macOS core tests pass, the expanded native code builds, and **17 native tests execute:16 pass,1 fails,0 skip**. All12 integration and4/5 UI tests pass, including explicit import schedule review/confirmation. The cooking test attempted a drag starting over the open decimal keyboard before reaching Prepared portions. Its recording shows the edited3 eggs and visible Done typing action; the helper now uses that action before scrolling. The longer cold-launch cooking case is individually bounded at240 seconds. Latest local83-test source adds mixed-currency spending, spoilage/reversal and archived-reminder regressions; it still needs its final native run.
-
-Latest local83-test run also verifies per-meal preview nutrition for an existing recipe:200g of a synthetic23g-protein/100g ingredient yields46g per two-serving recipe and69g for a three-serving meal. Missing fat remains unknown, and preview leaves state unchanged. The UI now uses this per-meal map rather than the recipe-keyed map.
-
-
-## Current source awaiting final Apple validation
-
-[Run46300052418](https://github.com/MeezaUni/openMeal/actions/runs/46300052418),79bc011:83 macOS core tests pass;17 native tests execute,16 pass,1 fails,0 skips. All12 integration tests and4/5 UI tests pass. The cooking recording confirms1.5 remaining portions after eating0.5 of2, with actual preparation3 eggs. Its standalone static-text query could not locate the combined accessibility row. Stable semantic labels/values/identifiers now retain numerical assertions for prepared and raw stock. The remaining navigation/raw-stock assertion still needs execution.
-
-Four new local tests (87 total) cover reversible metadata correction and existing pantry balances, including unknown preservation, backup/restore retries, changed-input conflicts and dependent-undo rejection. New native editors await Apple compilation/testing. [Unsigned run46300052632](https://github.com/MeezaUni/openMeal/actions/runs/46300052632) passes archive, optional-HealthKit compilation and packaging at79bc011; the final-source artifact must be regenerated.
-
-
-Latest local source adds3 shopping preference regressions (90 total). Optional reserve/package/store/price metadata round-trips through backup; package rounding uses Decimal, and unknown stock remains flagged. Nine examples plus2 UI fixtures validate7 schemas. The native suite now authors13 integration and6 UI tests, including persistence/reload of an opening balance and an editor→350g shortage→500g suggestion→apply flow; those new Apple tests have not run yet.
+The user explicitly authorized committing/pushing codex/native-foundation and routine CI fixes, including opt-in pantry/exam fixtures. Public examples contain synthetic opt-in data with unknown nutrition where no label is supplied; they are never seeded into the production database.

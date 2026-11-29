@@ -29,3 +29,10 @@ Recipes have stable IDs/revisions, ordered ingredient lines/steps and optional l
 Nutrients are optional independently. A missing protein/calorie value remains unknown, with incomplete-estimate warnings, and does not contribute a fabricated zero. Recipe lines scale to servings only after valid units and compatible raw/cooked basis. Prepared weight is measured, never derived from a universal cooking-loss ratio. Weighed consumption allocates batch nutrition by actual recorded yield; equal portions allocate by original portions. Marinade/retained-oil estimates remain explicitly estimates.
 
 Shopping forecasts offset prepared portions once across selected meals, then sum residual recipe requirements and compare compatible units against available lots. Future reservations are forecasts only. Unknown stock and stock approaching expiry produce warnings; no stock is automatically discarded. Missing/invalid conversion produces an explicit error rather than an invented weight.
+
+
+## Existing stock, corrections and shopping preferences
+
+A manually added opening balance is an adjustment, not a fabricated purchase; original quantity/date/price may remain unknown. Its durable receipt supports safe retries and undo, blocked by subsequent dependent stock use. Lot metadata corrections append a zero-quantity adjustment and preserve current quantities, confidence and storage.
+
+IngredientDefinition optionally stores ShoppingPreference with explicit unit, optional minimum reserve/package quantity/store/package price and currency. Missing preferences decode as nil, preserving v1 backups. Reviewed shopping forecasts add the reserve after prepared food offsets planned meals, subtract known stock, and round positive shortages to whole packages using Decimal arithmetic. Forecast/apply never creates inventory or intake. Expense-private context removes package prices; estimates in different currencies are not summed.
