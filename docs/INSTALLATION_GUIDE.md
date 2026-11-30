@@ -4,7 +4,11 @@ The user reported installing the previous IPA on an iPhone through SideStore. Au
 
 ## Updating the existing SideStore installation
 
-Use the updated IPA with the same SideStore signing account and existing bundle identifier. Install it as an update to openMeal. Keep the existing app installed: do not uninstall, reset its database or reimport pantry/meal plans for the stock fix. Version 0.1.1 (2) recognizes existing `active` lots at read time and retains the stored records unchanged. The delivered package is unsigned until SideStore signs it. Default HealthKit configuration remains disabled.
+Keep an external photo-inclusive backup first. Use `openMeal-preparation-workflow.ipa`, version 0.2.0 (3), with the same SideStore signing account and existing effective bundle identifier. Install as an update while retaining the app. The delivered package is unsigned and SideStore must sign it. Do not uninstall, reset the database, restore an older backup or reimport pantry stock. Exact tested source, checksums and successful native/archive runs are in VALIDATION_REPORT.md; physical update on this iPhone remains unverified.
+
+After updating, import only `openMeal-dec26-w1-revision-2.json` and review its transactional preview before confirmation. The companion marinade reference JSON is reference material, not another import. Existing actual stock, photographs, purchases and history are retained. Then explicitly undo the preserved accidental tandoori task completion from its detail screen; no preparation occurred. Confirm a new preparation only after physically mixing/portioning the food. New-feature saves use store version 2; do not downgrade. If later phone edits cause a conflict, resolve the conflict without replacing the database.
+
+Bread's incorrect saved count unit is unchanged/excluded from the plan; whole lemons require measured stock debit and usable juice quantity. Partial nutrition does not establish target adequacy. The private READ-ME-FIRST.html and nutrition/stock report explain the supplied plan's assumptions.
 
 ## Mac simulator
 
