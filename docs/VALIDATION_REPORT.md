@@ -1,8 +1,18 @@
 # Validation evidence
 
-Source 3350c07 passes 92 Foundation tests on Windows/macOS and 19 native tests with Xcode. The unsigned device archive and optional-HealthKit compilation also pass. No signed export or physical iPhone verification has occurred.
+## Inventory update — current validation
 
-## Current checks — November 30, 2026 (Asia/Kolkata)
+Source `7fdb2425f2a090f46791fb3aaad3ac4e9c702576` fixes the confirmed `active` versus `available` mismatch with shared read-only inventory calculations. See [the detailed root cause and regression report](INVENTORY_STOCK_FIX.md). All 101 Foundation tests pass on Windows Docker and macOS. All 12 JSON documents pass 7 schemas; deterministic generation (81 objects), native syntax and whitespace checks pass. Apple app/test compilation and **22 native tests pass (15 integration +7 UI), with 0 failures/skips/expected failures**, in [native run46375189397](https://github.com/MeezaUni/openMeal/actions/runs/46375189397). Downloaded `build/ci-stock-7fdb242/test-summary.json` confirms all 22; the real import-refresh case passes and its inspected screenshot shows `≈5,000 g in stock`. The persistence test confirms an existing saved snapshot retains byte-identical payload/generation and its recipes/plans/meals.
+
+[Unsigned run46375203643](https://github.com/MeezaUni/openMeal/actions/runs/46375203643) passes Release archive, separate optional-HealthKit compilation and packaging at the same source. Inspected IPA: 1,140,830 bytes, arm64/iPhoneOS, iOS18 minimum, `app.openmeal.personal`, version0.1.1(2); no profile/signature resources/LC_CODE_SIGNATURE. SHA256: `586e99eb1bad2c41dc7651a7458ea4da3e9965505bed1c236977c925ba5cee59`. Desktop copy: `C:/Users/MAK/Desktop/openMeal-stock-fix.ipa`. Prior Desktop IPA retained.
+
+The user reported installing the prior IPA through SideStore; this update has not been verified on a physical device. There is no database migration/reset/reimport, and the saved snapshot is not rewritten on load. Update using the existing signing identity/bundle identifier rather than uninstalling. HealthKit configuration is unchanged.
+
+## Previous validated source
+
+Source 3350c07 passes 92 Foundation tests on Windows/macOS and 19 native tests with Xcode. The unsigned device archive and optional-HealthKit compilation also pass. The results below refer to that previous source, not the pending inventory update.
+
+## Previous checks — November 30, 2026 (Asia/Kolkata)
 
 | Check | Actual result | Evidence |
 |---|---|---|

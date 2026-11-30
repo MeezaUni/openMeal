@@ -4,13 +4,15 @@ Repository: MeezaUni/openMeal. Default branch: codex/native-foundation. Working 
 
 The user explicitly authorized committing/pushing this branch and routine CI fixes, including opt-in pantry/exam fixtures. This authorization persists across continuations; do not re-ask. No release, deployment or signing-secret changes were authorized. No signed workflow has been dispatched.
 
-## Inventory stock compatibility fix — validation in progress
+## Inventory stock compatibility fix — verified source 7fdb242
 
 Confirmed before production changes: pantry imports retain `status: "active"`, but the Pantry list, grocery forecast and cooking selected only literal `available`; ingredient detail listed all matching lots. A read-only engine reproduction showed the same 5,000 g estimated lot works when only status changes to `available`. Estimated confidence and SwiftUI publication were not the root cause.
 
 The fix introduces shared read-only stock rules supporting `available` and legacy `active`. Exact, estimated and unknown quantities remain distinct; status strings and all stored payload/history stay unchanged. No migration, reset or reimport. Pantry and detail share formatting, forecasts and cooking share eligibility/conversion rules, and expiry/reconciliation recognize the alias. Version 0.1.1 (2) retains bundle ID `app.openmeal.personal`.
 
-Local results: 101 Foundation tests pass, 0 failures; native syntax parsing passes; 12 JSON documents pass 7 schemas; project generator produces 81 objects; whitespace check passes. New coverage includes actual import/backup/retry/undo, active and available FEFO lots, unknown quantities, unit groups and direct conversions. Apple formatting/persistence and real UI import-refresh tests await macOS CI. Independent review is pending. Previous device installation was reported successful by the user; this new update has not been installed or verified on a physical device.
+Verified source: **7fdb2425f2a090f46791fb3aaad3ac4e9c702576**. All **101 Foundation tests pass locally and on macOS**. [Native46375189397](https://github.com/MeezaUni/openMeal/actions/runs/46375189397) passes **22 native tests:15 integration +7 UI**, 0 failures/skips. The new real import-refresh case passes, and its inspected screenshot shows `≈5,000 g in stock`. The Apple persistence case verifies byte-identical saved payload/generation on loading existing active inventory. New core coverage includes actual import/backup/retry/undo, mixed-status FEFO, unknown quantities, unit groups and direct conversions. Native syntax, 12 JSON documents/7 schemas, deterministic 81-object project and whitespace checks pass.
+
+[Unsigned46375203643](https://github.com/MeezaUni/openMeal/actions/runs/46375203643) passes Release archive, separate optional-HealthKit compilation and packaging. Inspected IPA: 1,140,830 bytes, version0.1.1(2), arm64/iPhoneOS, minimum iOS18, same bundle ID, no embedded profile/signature resources/LC_CODE_SIGNATURE. SHA256: `586e99eb1bad2c41dc7651a7458ea4da3e9965505bed1c236977c925ba5cee59`. Desktop copy: `C:/Users/MAK/Desktop/openMeal-stock-fix.ipa`; previous IPA retained. Update through the existing SideStore identity without uninstall/reset/reimport. Previous device installation was reported successful by the user; this update has not been physically verified. No release/signing secrets/HealthKit configuration changed. See docs/INVENTORY_STOCK_FIX.md for diagnosis and evidence.
 
 ## Previously verified application code
 

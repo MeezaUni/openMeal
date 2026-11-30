@@ -10,6 +10,8 @@ Pantry → Add ingredient creates a reusable definition. Enter a source when sup
 
 Use **Add existing stock** for food already in your pantry. Enter what remains; the original amount, purchase date and price can stay unknown. This records a reversible opening balance, without adding a purchase to spending history. Choose unknown confidence if you have not measured the quantity; reconcile it before cooking.
 
+Pantry and ingredient detail show the same usable total: `5,000 g in stock` for exact quantities, `≈5,000 g in stock` when estimates contribute, `Quantity unknown` for unmeasured stock, and `No stock` when none is usable. Compatible lots add together; unknown additional stock stays labelled separately. Forecasts count known estimates with a warning, while unknown quantities cannot cover demand or supply cooking amounts. Existing imported `active` lots work automatically after updating the app; no reset or reimport is needed.
+
 Record each new purchase as its own lot with actual amount/unit, confidence, storage and optional dates/price. Purchase mode starts with today's date; clear it if unknown. Never invent a use-by date or purchase date to complete a form. Weigh uncertain stock later using reconciliation. Marking a shopping item checked is separate from the explicit purchase operation.
 
 ## Import and manually plan meals

@@ -1,6 +1,10 @@
 # Installation guide
 
-The native app builds and launches through macOS/Xcode CI, with all12 native persistence/input tests passing. Expanded UI validation is still in progress. It has not been installed on an iPhone; signing and device acceptance remain required before a personal-use release. See VALIDATION_REPORT.md for current artifacts and results.
+The user reported installing the previous IPA on an iPhone through SideStore. Automated build/test results and remaining device acceptance gates are recorded in VALIDATION_REPORT.md; installation alone does not verify all workflows or HealthKit.
+
+## Updating the existing SideStore installation
+
+Use the updated IPA with the same SideStore signing account and existing bundle identifier. Install it as an update to openMeal. Keep the existing app installed: do not uninstall, reset its database or reimport pantry/meal plans for the stock fix. Version 0.1.1 (2) recognizes existing `active` lots at read time and retains the stored records unchanged. The delivered package is unsigned until SideStore signs it. Default HealthKit configuration remains disabled.
 
 ## Mac simulator
 

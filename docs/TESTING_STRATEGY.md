@@ -29,3 +29,7 @@ Conversion/package boundaries test360g and0.36kg at60g per piece → exactly6 co
 
 
 An explicit chained bridge (3g/ml,3 pieces/ml) also checks1g → exactly1 piece and one package/80INR. Conversion carries numerator/denominator factors through the selected path and divides only at the destination, preventing intermediate reciprocal residue. The regression fails3 assertions before this extension and passes afterward. Full local suite:92 tests.
+
+## Inventory compatibility regression
+
+The `active` status regression was reproduced before production changes and core tests were run red before the shared read-time fix. At7fdb242 all101 Foundation tests and22 Apple cases (15 integration +7 UI) pass. Coverage includes imported estimated stock, exact/unknown/empty quantities, mixed lots and units, FEFO/forecasting/cooking, saved-payload preservation and returning to an already visible Pantry after confirming import. The stock screenshot was inspected. See INVENTORY_STOCK_FIX.md and VALIDATION_REPORT.md for actual evidence.

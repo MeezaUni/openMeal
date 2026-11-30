@@ -2,7 +2,7 @@
 
 An independent offline iPhone app for pantry stock, dated meal plans, cooking, prepared batches, nutrition logs and weekly planning with an external assistant. SwiftUI + SwiftData, iOS 18 or later. No account, server, embedded AI, subscription, advertisements or analytics.
 
-**Development status:** native builds and automated checks pass. See [PROGRESS.md](PROGRESS.md) and the [validation report](docs/VALIDATION_REPORT.md) for evidence and remaining gates. The downloadable IPA requires Apple signing; physical iPhone and HealthKit verification remain pending.
+**Development status:** see [PROGRESS.md](PROGRESS.md) and the [validation report](docs/VALIDATION_REPORT.md) for current checks and remaining gates. The user reported installing the previous IPA through SideStore; this does not verify every device workflow or HealthKit. The inventory compatibility update is documented in [the stock fix report](docs/INVENTORY_STOCK_FIX.md).
 
 ## Daily flow
 

@@ -4,7 +4,7 @@ openMeal is an independent native iPhone app for offline pantry tracking, date-s
 
 ## Implemented workflows
 
-- Pantry definitions and separate lots: exact/estimated/unknown quantities, purchases, existing stock, date/price corrections, reconciliation, FEFO/manual allocation, storage/freezing, waste/spoilage, durable receipts and safe reversals.
+- Pantry definitions and separate lots: shared exact/estimated/unknown stock summaries, legacy `active` status compatibility, purchases, existing stock, date/price corrections, reconciliation, FEFO/manual allocation, storage/freezing, waste/spoilage, durable receipts and safe reversals.
 - Reusable recipes with sourced optional nutrition, explicit units/conversions, actual quantities, ordered instructions/timers, photos, revisions, archive/favorites/search and preserved historical recipe/nutrition snapshots.
 - Calendar meal plans with specific dates/times/IANA zones, events/preparation tasks, targets, manual edits/duplication/rescheduling, preview/confirmation, activation/archive and protected prepared/consumed history.
 - Cooking that deducts raw stock only on confirmed preparation. Prepared portions or measured yield are eaten separately, with partial consumption, leftovers, multiple named containers and apportioned saved nutrition.
@@ -23,7 +23,7 @@ The five tabs are Today, Plan, Log, Pantry and Stats. Grouped native forms, conc
 
 ## JSON and external planning
 
-Seven standalone Draft2020-12 schemas cover meal plans, ingredient catalogues, pantry, recipes, events, weekly context and full backup. Nine opt-in examples include minimal/weekly plans, exam events, initial pantry and a fictional shopping-preference example. Two synthetic fixtures belong only to Debug UI testing. The parser previews counts, dated schedules, scaled meal nutrition, shortages and conflicts before explicit atomic confirmation. Stable revisions/IDs prevent duplicate or stale imports.
+Seven standalone Draft2020-12 schemas cover meal plans, ingredient catalogues, pantry, recipes, events, weekly context and full backup. Nine opt-in examples include minimal/weekly plans, exam events, initial pantry and a fictional shopping-preference example. Three synthetic fixtures belong only to Debug UI testing. The parser previews counts, dated schedules, scaled meal nutrition, shortages and conflicts before explicit atomic confirmation. Stable revisions/IDs prevent duplicate or stale imports.
 
 CHATGPT_HANDOFF.md and JSON_SCHEMA.md describe generation without source access. Weekly context has privacy controls; private expenses/notes/profile/measurements can be omitted. Existing definitions should be reused by ID reference because privacy-filtered copies may differ. Backups retain full accounting receipts/history; ordinary plan JSON does not embed photos.
 
@@ -42,4 +42,4 @@ CHATGPT_HANDOFF.md and JSON_SCHEMA.md describe generation without source access.
 
 ## Delivery status
 
-All 92 Foundation tests and all 11 JSON documents pass locally; the final macOS domain suite and Apple target compilation also pass. The final-source simulator workflow passes all 19 cases (13 integration +6 UI). Independent review confirmed both package-conversion boundary defects resolved. Final source 3350c07 native validation, unsigned device archive and optional-HealthKit compilation pass. Consult VALIDATION_REPORT.md for current counts, source SHA, run links, artifact hash and unverified gates. The unsigned IPA requires suitable Apple signing before installation. No signed export, physical iPhone test or release publication is claimed.
+The inventory compatibility update at 7fdb242 passes 101 Foundation tests locally and on macOS, all 22 native cases (15 integration +7 UI), 12 JSON documents, project generation and Apple compilation. Release archive, optional-HealthKit compilation and packaging also pass. The import-refresh screenshot and version0.1.1(2) IPA were inspected. Consult VALIDATION_REPORT.md and INVENTORY_STOCK_FIX.md for source, runs, checksum and remaining gates. The user reported installing the previous IPA through SideStore. No independently verified physical-device test or release publication is claimed.
