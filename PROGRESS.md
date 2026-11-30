@@ -4,7 +4,15 @@ Repository: MeezaUni/openMeal. Default branch: codex/native-foundation. Working 
 
 The user explicitly authorized committing/pushing this branch and routine CI fixes, including opt-in pantry/exam fixtures. This authorization persists across continuations; do not re-ask. No release, deployment or signing-secret changes were authorized. No signed workflow has been dispatched.
 
-## Verified final application code
+## Inventory stock compatibility fix — validation in progress
+
+Confirmed before production changes: pantry imports retain `status: "active"`, but the Pantry list, grocery forecast and cooking selected only literal `available`; ingredient detail listed all matching lots. A read-only engine reproduction showed the same 5,000 g estimated lot works when only status changes to `available`. Estimated confidence and SwiftUI publication were not the root cause.
+
+The fix introduces shared read-only stock rules supporting `available` and legacy `active`. Exact, estimated and unknown quantities remain distinct; status strings and all stored payload/history stay unchanged. No migration, reset or reimport. Pantry and detail share formatting, forecasts and cooking share eligibility/conversion rules, and expiry/reconciliation recognize the alias. Version 0.1.1 (2) retains bundle ID `app.openmeal.personal`.
+
+Local results: 101 Foundation tests pass, 0 failures; native syntax parsing passes; 12 JSON documents pass 7 schemas; project generator produces 81 objects; whitespace check passes. New coverage includes actual import/backup/retry/undo, active and available FEFO lots, unknown quantities, unit groups and direct conversions. Apple formatting/persistence and real UI import-refresh tests await macOS CI. Independent review is pending. Previous device installation was reported successful by the user; this new update has not been installed or verified on a physical device.
+
+## Previously verified application code
 
 Tested source: **3350c07efb43060bdbff56b1cdeb9fef840fb6ce**.
 

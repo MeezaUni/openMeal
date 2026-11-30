@@ -71,6 +71,19 @@ import OpenMealCore
 }
 
 enum Format {
+    static func stockSummary(_ stock: InventoryStockSummary, locale: Locale = .current) -> String {
+        var parts = stock.groups.map { group in
+            let quantity = group.quantity < Decimal(string: "0.0005")! ? input(group.quantity) : number(group.quantity, locale: locale)
+            return (group.estimatedQuantity > 0 ? "≈" : "") + quantity + " " + group.unit.rawValue + " in stock"
+        }
+        if stock.hasUnknownQuantity { parts.append("Quantity unknown") }
+        return parts.isEmpty ? "No stock" : parts.joined(separator: " · ")
+    }
+    static func lotQuantity(_ lot: InventoryLot) -> String {
+        guard lot.confidence != .unknown, let quantity = lot.remainingQuantity else { return "Quantity unknown" }
+        let amount = quantity > 0 && quantity < Decimal(string: "0.0005")! ? input(quantity) : number(quantity)
+        return (lot.confidence == .estimated ? "≈" : "") + amount + " " + lot.unit.rawValue
+    }
     static func number(_ value: Decimal?) -> String { number(value, locale: .current) }
     static func number(_ value: Decimal?, locale: Locale) -> String {
         guard let value else { return "Unknown" }

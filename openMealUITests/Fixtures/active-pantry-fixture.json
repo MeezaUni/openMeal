@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "documentType": "pantry",
+  "documentID": "ui-active-pantry",
+  "revision": 1,
+  "createdAt": "2026-11-30T00:00:00Z",
+  "source": "Synthetic UI regression for imported status compatibility; not seeded in production",
+  "compatibility": {
+    "minimumReaderVersion": 1
+  },
+  "payload": {
+    "ingredients": [
+      {
+        "id": "om-atta",
+        "name": "Whole wheat atta",
+        "aliases": [],
+        "category": "Grains and flour",
+        "defaultUnit": "g",
+        "nutrition": {},
+        "referenceQuantity": 100,
+        "referenceUnit": "g",
+        "basis": "asSold",
+        "conversions": {},
+        "archived": false
+      }
+    ],
+    "lots": [
+      {
+        "id": "ui-atta-lot",
+        "ingredientID": "om-atta",
+        "originalQuantity": 5000,
+        "remainingQuantity": 5000,
+        "unit": "g",
+        "confidence": "estimated",
+        "currency": "INR",
+        "storage": "Pantry",
+        "isOpened": false,
+        "status": "active"
+      }
+    ]
+  }
+}

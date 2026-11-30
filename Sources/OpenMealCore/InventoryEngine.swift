@@ -144,15 +144,18 @@ public enum InventoryEngine {
                 var required = line.quantity
                 let candidates = next.lots.indices.filter { index in
                     let lot = next.lots[index]
-                    return lot.ingredientID == line.ingredientID && (line.lotID == nil || line.lotID == lot.id) && lot.status == "available"
+                    return lot.ingredientID == line.ingredientID && (line.lotID == nil || line.lotID == lot.id) && InventoryStock.isAvailable(lot)
                 }.sorted { a, b in
                     let lhs = next.lots[a], rhs = next.lots[b]
                     return (lhs.expiryDate ?? "9999-99-99", lhs.purchaseDate ?? "9999-99-99", lhs.id) < (rhs.expiryDate ?? "9999-99-99", rhs.purchaseDate ?? "9999-99-99", rhs.id)
                 }
                 for index in candidates where required > 0 {
-                    guard let available = next.lots[index].remainingQuantity, next.lots[index].confidence != .unknown, available > 0 else { continue }
+                    guard let available = next.lots[index].remainingQuantity else { continue }
                     let availableInLine: Decimal
-                    do { availableInLine = try UnitConverter.convert(available, from: next.lots[index].unit, to: line.unit, ingredient: ingredient) }
+                    do {
+                        guard let quantity = try InventoryStock.knownQuantity(of: next.lots[index], ingredient: ingredient, unit: line.unit) else { continue }
+                        availableInLine = quantity
+                    }
                     catch { if line.lotID != nil { throw error }; continue }
                     let usedInLine = min(required, availableInLine)
                     let used = usedInLine == availableInLine ? available : try UnitConverter.convert(usedInLine, from: line.unit, to: next.lots[index].unit, ingredient: ingredient)

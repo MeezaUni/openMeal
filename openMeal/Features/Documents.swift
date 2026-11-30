@@ -155,7 +155,7 @@ private struct ImportDetails: View {
             DisclosureGroup("Pantry lots (\(envelope.payload.lots.count))") {
                 ForEach(envelope.payload.lots) { lot in
                     let name = envelope.payload.ingredients.first { $0.id == lot.ingredientID }?.name ?? lot.ingredientID
-                    VStack(alignment: .leading, spacing: 4) { Text(name); Text("\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue) · \(lot.confidence.rawValue) · \(lot.storage)").font(.caption).foregroundStyle(.secondary) }
+                    VStack(alignment: .leading, spacing: 4) { Text(name); Text("\(Format.lotQuantity(lot)) · \(lot.confidence.rawValue) · \(lot.storage)").font(.caption).foregroundStyle(.secondary) }
                 }
             }
         }

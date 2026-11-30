@@ -1,6 +1,33 @@
 import XCTest
 
 @MainActor final class FlowTests: XCTestCase {
+    func testPantryImportRefreshesPreviouslyVisibleStockAndMatchesIngredientDetail() throws {
+        continueAfterFailure = false
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "active-pantry-fixture", withExtension: "json"))
+        let data = try Data(contentsOf: url)
+        var catalogue = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let payload = try XCTUnwrap(catalogue["payload"] as? [String: Any])
+        catalogue["documentType"] = "ingredientCatalogue"; catalogue["documentID"] = "ui-stock-catalogue"
+        catalogue["payload"] = ["ingredients": try XCTUnwrap(payload["ingredients"])]
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchEnvironment["OPENMEAL_UI_TEST_DOCUMENT"] = String(decoding: try JSONSerialization.data(withJSONObject: catalogue), as: UTF8.self)
+        app.launchEnvironment["OPENMEAL_UI_TEST_PREVIEW"] = String(decoding: data, as: UTF8.self)
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Pantry"].waitForExistence(timeout: 10)); app.tabBars.buttons["Pantry"].tap()
+        let listStock = app.staticTexts["pantry-stock-om-atta"]
+        XCTAssertTrue(listStock.waitForExistence(timeout: 5)); XCTAssertTrue(listStock.label.contains("No stock"))
+        app.tabBars.buttons["Plan"].tap(); app.buttons["Import & export"].tap()
+        let confirm = app.buttons["Confirm import"]; reveal(confirm, in: app); confirm.tap()
+        XCTAssertFalse(confirm.exists); app.buttons["Done"].tap(); app.tabBars.buttons["Pantry"].tap()
+        XCTAssertTrue(listStock.waitForExistence(timeout: 5))
+        XCTAssertTrue(listStock.label.contains("≈5,000 g in stock"), "The existing Pantry view must refresh after the real import commit")
+        let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Pantry-active-estimated-after-import"; screenshot.lifetime = .keepAlways; add(screenshot)
+        app.staticTexts["Whole wheat atta"].firstMatch.tap()
+        let detailStock = app.staticTexts["ingredient-stock-om-atta"]
+        XCTAssertTrue(detailStock.waitForExistence(timeout: 5)); XCTAssertEqual(detailStock.label, "≈5,000 g in stock")
+        let lot = app.descendants(matching: .any).matching(identifier: "pantry-lot-ui-atta-lot").firstMatch
+        reveal(lot, in: app); XCTAssertTrue(lot.exists)
+    }
     func testImportPreviewShowsScheduleBeforeExplicitConfirmation() throws {
         continueAfterFailure = false
         let fixtureURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cooking-fixture", withExtension: "json"))

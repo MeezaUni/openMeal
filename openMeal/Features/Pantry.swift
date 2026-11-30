@@ -12,11 +12,11 @@ struct PantryView: View {
     @State private var hideEmpty = false
     @State private var sort = "name"
     private func visibleIngredients(_ lotsByIngredient: [String: [InventoryLot]]) -> [IngredientDefinition] {
-        let expiryDates = lotsByIngredient.mapValues { $0.filter { ($0.remainingQuantity ?? 1) > 0 }.compactMap(\.expiryDate).min() ?? "9999-12-31" }
+        let expiryDates = lotsByIngredient.mapValues { $0.filter { InventoryStock.hasStock($0) }.compactMap(\.expiryDate).min() ?? "9999-12-31" }
         return store.state.ingredients.filter { ingredient in
             let lots = lotsByIngredient[ingredient.id] ?? []
             let matches = search.isEmpty || ([ingredient.name, ingredient.brand ?? "", ingredient.barcode ?? ""] + ingredient.aliases).contains { $0.localizedCaseInsensitiveContains(search) }
-            return (showArchived || !ingredient.archived) && matches && (category.isEmpty || ingredient.category == category) && (storage.isEmpty || lots.contains { $0.storage == storage }) && (!hideEmpty || lots.contains { ($0.remainingQuantity ?? 1) > 0 })
+            return (showArchived || !ingredient.archived) && matches && (category.isEmpty || ingredient.category == category) && (storage.isEmpty || lots.contains { $0.storage == storage }) && (!hideEmpty || lots.contains { InventoryStock.hasStock($0) })
         }.sorted { left, right in
             if sort == "category", left.category != right.category { return left.category.localizedStandardCompare(right.category) == .orderedAscending }
             if sort == "expiry" {
@@ -26,18 +26,8 @@ struct PantryView: View {
             return left.name == right.name ? left.id < right.id : left.name.localizedStandardCompare(right.name) == .orderedAscending
         }
     }
-    private func stockDescription(_ lots: [InventoryLot]) -> String {
-        guard !lots.isEmpty else { return "No stock" }
-        let groups = Dictionary(grouping: lots, by: \.unit)
-        return groups.keys.sorted { $0.rawValue < $1.rawValue }.map { unit in
-            let records = groups[unit] ?? []
-            let known = records.compactMap(\.remainingQuantity)
-            let total = known.isEmpty ? "Unknown" : Format.number(known.reduce(0, +))
-            return total + " " + unit.rawValue + (records.contains { $0.confidence == .estimated } ? " estimated" : "") + (!known.isEmpty && known.count < records.count ? " + unknown" : "")
-        }.joined(separator: " · ")
-    }
     var body: some View {
-        let lotsByIngredient = Dictionary(grouping: store.state.lots.filter { $0.status == "available" }, by: \.ingredientID)
+        let lotsByIngredient = Dictionary(grouping: store.state.lots.filter { InventoryStock.isAvailable($0) }, by: \.ingredientID)
         let ingredients = visibleIngredients(lotsByIngredient)
         return List {
             Section { NavigationLink("Prepared food", destination: BatchList()); NavigationLink("Shopping", destination: ShoppingView()); NavigationLink("Reconcile pantry", destination: BulkReconciliationView()); NavigationLink("Inventory history", destination: LedgerView()) }
@@ -46,7 +36,11 @@ struct PantryView: View {
                     NavigationLink { IngredientDetail(id: ingredient.id) } label: {
                         HStack {
                             FoodImage(imageID: ingredient.imageID, symbol: "carrot").frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8))
-                            VStack(alignment: .leading, spacing: 4) { Text(ingredient.name); Text(ingredient.category + " · " + stockDescription(lotsByIngredient[ingredient.id] ?? [])).font(.caption).foregroundStyle(.secondary) }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(ingredient.name)
+                                Text(ingredient.category + " · " + Format.stockSummary(InventoryStock.summary(for: ingredient, lots: lotsByIngredient[ingredient.id] ?? [])))
+                                    .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("pantry-stock-\(ingredient.id)")
+                            }
                         }.frame(minHeight: 48)
                     }
                 }
@@ -128,14 +122,23 @@ struct IngredientDetail: View {
     @State private var shoppingPreferences = false
     var body: some View {
         if let item = store.ingredient(id) {
+            let stock = InventoryStock.summary(for: item, lots: store.state.lots)
             List {
                 FoodImage(imageID: item.imageID, symbol: "carrot").frame(maxWidth: .infinity).frame(height: 150).listRowBackground(Color.clear)
+                Section("Stock") {
+                    Text(Format.stockSummary(stock)).accessibilityIdentifier("ingredient-stock-\(id)")
+                    if !stock.unconvertedUnits.isEmpty { Text("Some stock is shown separately because a unit conversion has not been recorded.").font(.caption).foregroundStyle(.secondary) }
+                }
                 Section("Nutrition per \(Format.number(item.referenceQuantity)) \(item.referenceUnit.rawValue) · \(item.basis.rawValue)") { NutritionSummary(nutrition: .init(values: item.nutrition)); if let source = item.source { Text(source).font(.caption) } }
                 Section("Inventory lots") {
                     ForEach(store.state.lots.filter { $0.ingredientID == id }) { lot in NavigationLink { LotDetail(id: lot.id) } label: {
-                        VStack(alignment: .leading, spacing: 4) { Text("\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue) · \(lot.confidence.rawValue)"); Text("\(lot.storage) · Use by \(lot.expiryDate ?? "not set")").font(.caption).foregroundStyle(.secondary) }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(Format.lotQuantity(lot)) · \(lot.confidence.rawValue)")
+                            Text("\(lot.storage) · Use by \(lot.expiryDate ?? "not set")").font(.caption).foregroundStyle(.secondary)
+                            if !InventoryStock.isAvailable(lot) { Text("Excluded from usable stock · \(lot.status)").font(.caption).foregroundStyle(.secondary) }
+                        }
                     }.accessibilityLabel("\(item.name), \(lot.storage), use by \(lot.expiryDate ?? "not set")")
-                        .accessibilityValue("\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue), \(lot.confidence.rawValue)").accessibilityIdentifier("pantry-lot-\(lot.id)") }
+                        .accessibilityValue("\(Format.lotQuantity(lot)), \(lot.confidence.rawValue)").accessibilityIdentifier("pantry-lot-\(lot.id)") }
                     Button("Record purchase", systemImage: "cart.badge.plus") { purchase = true }
                     Button("Add existing stock", systemImage: "shippingbox") { openingStock = true }
                 }
@@ -271,7 +274,7 @@ struct LotDetail: View {
     var body: some View {
         if let lot = store.state.lots.first(where: { $0.id == id }) {
             Form {
-                Section("Stock") { LabeledContent("Remaining", value: "\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue)"); LabeledContent("Confidence", value: lot.confidence.rawValue); LabeledContent("Storage", value: lot.storage); LabeledContent("Use by", value: lot.expiryDate ?? "Not set"); if lot.confidence != .unknown { Button("Mark quantity unknown") { store.commit { try InventoryEngine.markUnknown(state: &$0, lotID: id, reason: "Quantity needs weighing", operationID: unknownID) } } } }
+                Section("Stock") { LabeledContent("Remaining", value: Format.lotQuantity(lot)); LabeledContent("Confidence", value: lot.confidence.rawValue); LabeledContent("Storage", value: lot.storage); LabeledContent("Use by", value: lot.expiryDate ?? "Not set"); if lot.confidence != .unknown { Button("Mark quantity unknown") { store.commit { try InventoryEngine.markUnknown(state: &$0, lotID: id, reason: "Quantity needs weighing", operationID: unknownID) } } } }
                 DisclosureGroup("Purchase details") {
                     LabeledContent("Purchase date", value: lot.purchaseDate ?? "Unknown")
                     LabeledContent("Originally recorded", value: "\(Format.number(lot.originalQuantity)) \(lot.unit.rawValue)")
@@ -320,7 +323,7 @@ struct LotMetadataEditor: View {
                 if let lot = store.state.lots.first(where: { $0.id == id }) {
                     Section("Current stock") {
                         Text(store.ingredient(lot.ingredientID)?.name ?? "Ingredient").font(.headline)
-                        LabeledContent("Remaining", value: "\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue)")
+                        LabeledContent("Remaining", value: Format.lotQuantity(lot))
                         Text("Use reconciliation to correct quantities. These fields update dates, price and notes.").font(.caption).foregroundStyle(.secondary)
                     }
                     Section("Dates & purchase") {
@@ -370,9 +373,9 @@ struct BulkReconciliationView: View {
                 Text("Enter measured stock for any lots you have checked. Blank fields stay unchanged. All entered adjustments save together, with ledger history for each lot.").font(.subheadline).foregroundStyle(.secondary)
                 TextField("Reason (optional)", text: $reason)
             }
-            ForEach(store.state.lots.filter { $0.status == "available" }) { lot in
+            ForEach(store.state.lots.filter { InventoryStock.isAvailable($0) }) { lot in
                 Section(store.ingredient(lot.ingredientID)?.name ?? "Ingredient") {
-                    LabeledContent("Recorded", value: "\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue) · \(lot.confidence.rawValue)")
+                    LabeledContent("Recorded", value: "\(Format.lotQuantity(lot)) · \(lot.confidence.rawValue)")
                     Text("\(lot.storage) · Purchased \(lot.purchaseDate ?? "unknown") · Lot \(lot.id.suffix(8))").font(.caption).foregroundStyle(.secondary)
                     TextField("Actual remaining (\(lot.unit.rawValue))", text: Binding(get: { measured[lot.id] ?? "" }, set: { measured[lot.id] = $0 })).keyboardType(.decimalPad).accessibilityLabel("Actual remaining \(store.ingredient(lot.ingredientID)?.name ?? "ingredient") in \(lot.unit.rawValue), lot \(lot.id.suffix(8))")
                 }

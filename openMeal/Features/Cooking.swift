@@ -34,7 +34,7 @@ struct CookingView: View {
                                 HStack { TextField("Actual quantity", text: Binding(get: { amounts[line.id] ?? "" }, set: { amounts[line.id] = $0 })).keyboardType(.decimalPad).accessibilityLabel("Actual quantity for \(store.ingredient(line.ingredientID)?.name ?? "ingredient")"); Text(line.unit.rawValue) }
                                 Picker("Inventory lot", selection: Binding(get: { actual.first(where: { $0.id == line.id })?.lotID ?? "" }, set: { lotID in if let i = actual.firstIndex(where: { $0.id == line.id }) { actual[i].lotID = lotID.isEmpty ? nil : lotID } })) {
                                     Text("First expiring available").tag("")
-                                    ForEach(store.state.lots.filter { $0.ingredientID == line.ingredientID && ($0.remainingQuantity ?? 0) > 0 && $0.status == "available" }) { lot in Text("\(Format.number(lot.remainingQuantity)) \(lot.unit.rawValue) · \(lot.storage) · \(lot.expiryDate ?? "no expiry")").tag(lot.id) }
+                                    ForEach(usableLots(for: line)) { lot in Text("\(Format.lotQuantity(lot)) · \(lot.storage) · \(lot.expiryDate ?? "no expiry")").tag(lot.id) }
                                 }
                                 Text(line.preparation ?? "").font(.caption)
                                 if line.optional { Text("Optional · enter 0 to omit").font(.caption).foregroundStyle(.secondary) }
@@ -66,6 +66,10 @@ struct CookingView: View {
 
             UIApplication.shared.isIdleTimerDisabled = store.state.settings.keepScreenAwake
         }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+    private func usableLots(for line: RecipeIngredient) -> [InventoryLot] {
+        guard let ingredient = store.ingredient(line.ingredientID) else { return [] }
+        return store.state.lots.filter { (try? InventoryStock.knownQuantity(of: $0, ingredient: ingredient, unit: line.unit)) != nil }
     }
     private func commitPreparation() {
         let success = store.commit { state in

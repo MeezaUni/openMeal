@@ -596,7 +596,8 @@
         },
         "status": {
           "type": "string",
-          "maxLength": 100000
+          "maxLength": 100000,
+          "description": "Use available for new stock. Legacy active is also usable; availability checks trim whitespace and ignore case. Other statuses are retained but excluded from usable stock. Stored status strings are never rewritten."
         },
         "notes": {
           "anyOf": [

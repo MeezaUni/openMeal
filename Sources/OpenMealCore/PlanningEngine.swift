@@ -90,11 +90,12 @@ public enum PlanningEngine {
         }
         return try required.keys.sorted().map { id in
             guard let ingredient=state.ingredients.first(where:{$0.id==id}) else { throw DomainError("Missing ingredient \(id).") }
-            var available=Decimal(0)
-            for lot in state.lots where lot.ingredientID==id && lot.status=="available" {
-                guard let remaining=lot.remainingQuantity,lot.confidence != .unknown else { warnings[id,default:[]].append("Unknown stock: weigh or reconcile before relying on it."); continue }
-                available+=try UnitConverter.convert(remaining,from:lot.unit,to:ingredient.defaultUnit,ingredient:ingredient)
-                if lot.confidence == .estimated { warnings[id,default:[]].append("Available quantity includes estimated stock.") }
+            let stock = InventoryStock.summary(for: ingredient, lots: state.lots)
+            let available = stock.knownQuantity
+            if stock.hasUnknownQuantity { warnings[id,default:[]].append("Unknown stock: weigh or reconcile before relying on it.") }
+            if stock.hasEstimatedQuantity { warnings[id,default:[]].append("Available quantity includes estimated stock.") }
+            for unit in stock.unconvertedUnits { warnings[id,default:[]].append("Stock in \(unit.rawValue) needs an explicit conversion to \(ingredient.defaultUnit.rawValue); it is not included in available quantity.") }
+            for lot in state.lots where lot.ingredientID==id && InventoryStock.isKnownUsable(lot) {
                 if let expiry=lot.expiryDate,expiry<(latest[id] ?? "") { warnings[id,default:[]].append("A lot expires before a selected meal; verify use-by dates. Stock has not been discarded.") }
             }
             let need=required[id] ?? 0
@@ -144,7 +145,7 @@ public enum ReminderPlanner {
             let fire=try DateRules.instant(date:task.date,time:task.time,timeZone:task.timeZone).addingTimeInterval(-Double(settings.reminderLeadMinutes)*60)
             add(id:"task.\(task.id)",title:task.title,body:task.notes ?? "Preparation task",date:fire,route:task.mealID.map{"meal:\($0)"} ?? "today",category:task.kind,zone:task.timeZone)
         }
-        for lot in state.lots where lot.status=="available" {
+        for lot in state.lots where InventoryStock.hasStock(lot) {
             if let expiry=lot.expiryDate {
                 let fire=try DateRules.instant(date:expiry,time:"09:00",timeZone:settings.timeZone)
                 let name=state.ingredients.first{$0.id==lot.ingredientID}?.name ?? "Ingredient"

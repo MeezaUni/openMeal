@@ -5,6 +5,42 @@ import OpenMealCore
 @testable import openMeal
 
 @MainActor final class PersistenceTests: XCTestCase {
+    func testStockDisplayPreservesExactEstimatedUnknownAndMixedQuantities() {
+        let food = IngredientDefinition(id: "om-atta", name: "Whole wheat atta")
+        let locale = Locale(identifier: "en_US")
+        func text(_ lots: [InventoryLot]) -> String { Format.stockSummary(InventoryStock.summary(for: food, lots: lots), locale: locale) }
+        let exact = InventoryLot(ingredientID: food.id, remainingQuantity: 5000, confidence: .exact)
+        let estimated = InventoryLot(ingredientID: food.id, remainingQuantity: 5000, confidence: .estimated, status: "active")
+        let unknown = InventoryLot(ingredientID: food.id, confidence: .unknown, status: "active")
+        XCTAssertEqual(text([exact]), "5,000 g in stock")
+        XCTAssertEqual(text([estimated]), "≈5,000 g in stock")
+        XCTAssertEqual(text([unknown]), "Quantity unknown")
+        XCTAssertEqual(text([]), "No stock")
+        XCTAssertEqual(text([.init(ingredientID: food.id, remainingQuantity: 0, confidence: .estimated)]), "No stock")
+        XCTAssertEqual(text([.init(ingredientID: food.id, remainingQuantity: 5000, confidence: .exact, status: "inactive")]), "No stock")
+        XCTAssertEqual(text([exact, estimated, unknown]), "≈10,000 g in stock · Quantity unknown")
+        XCTAssertEqual(text([.init(ingredientID: food.id, remainingQuantity: Decimal(string: "0.0001"), confidence: .exact)]), "0.0001 g in stock")
+    }
+    func testExistingActiveInventoryLoadsWithoutReimportResetOrPayloadRewrite() throws {
+        let container = try AppStore.container(inMemory: true)
+        var legacy = StoreState()
+        legacy.ingredients = [.init(id: "om-atta", name: "Whole wheat atta", basis: .asSold)]
+        legacy.lots = [.init(id: "lot", ingredientID: "om-atta", originalQuantity: 5000, remainingQuantity: 5000, confidence: .estimated, status: "active")]
+        legacy.recipes = [.init(id: "recipe", name: "Existing recipe", ingredients: [.init(ingredientID: "om-atta", quantity: 75, basis: .asSold)])]
+        legacy.plans = [.init(id: "plan", name: "Existing plan", startDate: "2026-12-01", endDate: "2026-12-01")]
+        legacy.meals = [.init(id: "meal", planID: "plan", recipeID: "recipe", name: "Existing meal", date: "2026-12-01", time: "12:00")]
+        legacy.settings.displayName = "Existing profile"
+        let payload = try CoreJSON.encoder().encode(legacy)
+        let context = ModelContext(container); context.autosaveEnabled = false
+        let record = Snapshot(payload: payload); context.insert(record); try context.save()
+        let store = try AppStore(container: container)
+        XCTAssertEqual(store.state, legacy)
+        XCTAssertEqual(record.payload, payload); XCTAssertEqual(record.generation, 1)
+        XCTAssertEqual(Format.stockSummary(InventoryStock.summary(for: store.state.ingredients[0], lots: store.state.lots), locale: Locale(identifier: "en_US")), "≈5,000 g in stock")
+        XCTAssertEqual(try AppStore(container: container).state, legacy)
+        let persisted = try XCTUnwrap(try ModelContext(container).fetch(FetchDescriptor<Snapshot>()).first)
+        XCTAssertEqual(persisted.payload, payload); XCTAssertEqual(persisted.generation, 1)
+    }
     func testCookingCanOmitOptionalIngredientsWithoutInventingUsage() throws {
         let required=RecipeIngredient(id:"required",ingredientID:"chicken",quantity:100)
         let optional=RecipeIngredient(id:"optional",ingredientID:"oil",quantity:5,optional:true)
