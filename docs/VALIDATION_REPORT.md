@@ -2,13 +2,13 @@
 
 ## Preparation workflow 0.2.0 — native validation pending
 
-Local Swift6.2.4 Docker:128 core tests pass,0 failures. Includes27 new regressions for partial nutrition, safe revisions and raw preparation/task accounting. All14 public JSON documents validate7 schemas; native syntax, deterministic89-object project and whitespace checks pass. A separate ignored local regression restores the supplied private backup, previews/applies the personal revision, verifies inventory/photos/settings/history preservation, repeats import and roundtrips backup:1 passed,0 failed. Private inputs/output never enter Git or CI. Both source attachment hashes remain unchanged.
+Local Swift6.2.4 Docker:130 core tests pass,0 failures. Includes29 new regressions for partial nutrition, safe revisions and raw preparation/task accounting. All14 public JSON documents validate7 schemas; native syntax, deterministic89-object project and whitespace checks pass. A separate ignored local regression restores the supplied private backup, previews/applies the personal revision, verifies inventory/photos/settings/history preservation, repeats import and roundtrips backup:1 passed,0 failed. Private inputs/output never enter Git or CI. Both source attachment hashes remain unchanged.
 
-Read-only code review identified named raw portion split identity, changed-ingredient fallback evidence, standalone assigned-stock overpreparation and named-meal duplication pitfalls. Fixes reject unsafe raw splits, clear ingredient-specific evidence, account for assigned primary batches, and disable duplication until fresh allocations exist. Regression coverage was added. Xcode execution and the new IPA remain pending; no physical update is claimed. See PREPARATION_WORKFLOW.md.
+Read-only code review identified named raw portion split identity, changed-ingredient fallback evidence, standalone assigned-stock overpreparation and named-meal duplication pitfalls. Fixes reject unsafe raw splits, clear ingredient-specific evidence, account for assigned primary batches, and disable duplication until fresh allocations exist. Regression coverage was added. Initial native run46461888409 compiled and executed31 cases:28 passed and3 failed. All3 failures were prior stock-label assertions caused by a Windows cp1252 editing roundtrip corrupting Unicode display symbols. Source bytes were restored to UTF-8 and an editing rule added. The9 UI/22 integration cases include the new task flows. Late-completion regression also verifies actual defrost date rather than scheduled date. Updated native execution and matching IPA remain pending; no physical update is claimed. See PREPARATION_WORKFLOW.md.
 
-## Inventory update â€” current validation
+## Inventory update — current validation
 
-Source `7fdb2425f2a090f46791fb3aaad3ac4e9c702576` fixes the confirmed `active` versus `available` mismatch with shared read-only inventory calculations. See [the detailed root cause and regression report](INVENTORY_STOCK_FIX.md). All 101 Foundation tests pass on Windows Docker and macOS. All 12 JSON documents pass 7 schemas; deterministic generation (81 objects), native syntax and whitespace checks pass. Apple app/test compilation and **22 native tests pass (15 integration +7 UI), with 0 failures/skips/expected failures**, in [native run46375189397](https://github.com/MeezaUni/openMeal/actions/runs/46375189397). Downloaded `build/ci-stock-7fdb242/test-summary.json` confirms all 22; the real import-refresh case passes and its inspected screenshot shows `â‰ˆ5,000 g in stock`. The persistence test confirms an existing saved snapshot retains byte-identical payload/generation and its recipes/plans/meals.
+Source `7fdb2425f2a090f46791fb3aaad3ac4e9c702576` fixes the confirmed `active` versus `available` mismatch with shared read-only inventory calculations. See [the detailed root cause and regression report](INVENTORY_STOCK_FIX.md). All 101 Foundation tests pass on Windows Docker and macOS. All 12 JSON documents pass 7 schemas; deterministic generation (81 objects), native syntax and whitespace checks pass. Apple app/test compilation and **22 native tests pass (15 integration +7 UI), with 0 failures/skips/expected failures**, in [native run46375189397](https://github.com/MeezaUni/openMeal/actions/runs/46375189397). Downloaded `build/ci-stock-7fdb242/test-summary.json` confirms all 22; the real import-refresh case passes and its inspected screenshot shows `≈5,000 g in stock`. The persistence test confirms an existing saved snapshot retains byte-identical payload/generation and its recipes/plans/meals.
 
 [Unsigned run46375203643](https://github.com/MeezaUni/openMeal/actions/runs/46375203643) passes Release archive, separate optional-HealthKit compilation and packaging at the same source. Inspected IPA: 1,140,830 bytes, arm64/iPhoneOS, iOS18 minimum, `app.openmeal.personal`, version0.1.1(2); no profile/signature resources/LC_CODE_SIGNATURE. SHA256: `586e99eb1bad2c41dc7651a7458ea4da3e9965505bed1c236977c925ba5cee59`. Desktop copy: `C:/Users/MAK/Desktop/openMeal-stock-fix.ipa`. Prior Desktop IPA retained.
 
@@ -18,7 +18,7 @@ The user reported installing the prior IPA through SideStore; this update has no
 
 Source 3350c07 passes 92 Foundation tests on Windows/macOS and 19 native tests with Xcode. The unsigned device archive and optional-HealthKit compilation also pass. The results below refer to that previous source, not the pending inventory update.
 
-## Previous checks â€” November 30, 2026 (Asia/Kolkata)
+## Previous checks — November 30, 2026 (Asia/Kolkata)
 
 | Check | Actual result | Evidence |
 |---|---|---|
@@ -57,9 +57,9 @@ Native validation uses Xcode 26.2 on macOS 26.7.2, iPhone 16 Pro/iOS 26.5 simula
 
 ## Independent review and precision regressions
 
-Read-only independent review covered pantry/shopping additions since79bc011 and the subsequent precision fixes. It found one Important defect: converting a 360g package at60g per piece through a rounded reciprocal produced5.999â€¦ count, doubling a six-count purchase and its price. Regression tests fail before the fix and pass afterward. An additional explicit3g/ml,3 pieces/ml bridge exposed intermediate-division residue. Conversion now retains numerator/denominator factors through the selected route and divides at the destination; no epsilon suppresses genuine shortages.
+Read-only independent review covered pantry/shopping additions since79bc011 and the subsequent precision fixes. It found one Important defect: converting a 360g package at60g per piece through a rounded reciprocal produced5.999… count, doubling a six-count purchase and its price. Regression tests fail before the fix and pass afterward. An additional explicit3g/ml,3 pieces/ml bridge exposed intermediate-division residue. Conversion now retains numerator/denominator factors through the selected route and divides at the destination; no epsilon suppresses genuine shortages.
 
-Independent current-source execution confirms360g and0.36kg â†’6 count;9tsp â†’3tbsp; six-count shortage â†’6 count/80INR; genuine tiny excess â†’12 count/160INR; and the chained1g â†’1 count/80INR case. Both reproduced defects are confirmed resolved at3350c07, with no open Critical/Important/Minor findings in that scoped review. Saved historical values are not recomputed.
+Independent current-source execution confirms360g and0.36kg →6 count;9tsp →3tbsp; six-count shortage →6 count/80INR; genuine tiny excess →12 count/160INR; and the chained1g →1 count/80INR case. Both reproduced defects are confirmed resolved at3350c07, with no open Critical/Important/Minor findings in that scoped review. Saved historical values are not recomputed.
 
 ## Build artifact
 

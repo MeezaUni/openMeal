@@ -26,7 +26,7 @@ public enum PreparationTasks {
                 guard let batchIndex = next.batches.firstIndex(where: { $0.id == batchID }), next.batches[batchIndex].remainingPortions > 0 else { throw DomainError("The batch is no longer available") }
                 let destination = task.toStorage ?? "Refrigerator"
                 let before = next.batches[batchIndex].storage
-                next.batches[batchIndex].storage = destination; next.batches[batchIndex].defrostedDate = task.date
+                next.batches[batchIndex].storage = destination; next.batches[batchIndex].defrostedDate = localDate(.now, zone: next.settings.timeZone)
                 next.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: batchID, quantity: 0, unit: .count, reason: "Defrost transfer from \(before) to \(destination)"))
             } else {
                 next.transactions.append(.init(operationID: operationID, kind: .transfer, quantity: 0, unit: .count, reason: "Explicit task completion: " + task.title))
@@ -56,12 +56,19 @@ public enum PreparationTasks {
 public enum BatchPlanning {
     public static func unpreparedServings(for mealID: String, state: StoreState) -> Decimal {
         guard let meal = state.meals.first(where: { $0.id == mealID }) else { return 0 }
-        var prepared = state.batches.filter { $0.mealID == mealID && $0.effectiveStage == .readyToEat && $0.recipeSnapshot?.id == meal.recipeID }.reduce(Decimal.zero) { $0 + $1.originalPortions }
-        if let primary = state.batches.first(where: { $0.id == meal.batchID }), primary.mealID != mealID,
-           primary.effectiveStage == .readyToEat, primary.recipeSnapshot?.id == meal.recipeID {
-            prepared += min(meal.servings, primary.originalPortions)
+        var linked = Set(state.batches.filter { $0.mealID == mealID && $0.effectiveStage == .readyToEat && $0.recipeSnapshot?.id == meal.recipeID }.map(\.id))
+        if let primary = meal.batchID { linked.insert(primary) }
+        var grew = true
+        while grew {
+            let previous = linked.count
+            for batch in state.batches where batch.effectiveStage == .readyToEat && batch.recipeSnapshot?.id == meal.recipeID {
+                if batch.parentBatchID.map(linked.contains) == true { linked.insert(batch.id) }
+            }
+            grew = linked.count > previous
         }
-        return max(0, meal.servings - prepared)
+        let remaining = state.batches.filter { linked.contains($0.id) && $0.effectiveStage == .readyToEat && $0.status == "available" }.reduce(Decimal.zero) { $0 + $1.remainingPortions }
+        let eaten = state.consumptions.filter { !$0.reversed && $0.mealID == mealID }.reduce(Decimal.zero) { $0 + $1.portions }
+        return max(0, meal.servings - remaining - eaten)
     }
     public static func requirementID(of batch: PreparedBatch, in state: StoreState) -> String? {
         var current: PreparedBatch? = batch, visited = Set<String>()

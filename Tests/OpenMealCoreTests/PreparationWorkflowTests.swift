@@ -89,10 +89,11 @@ final class PreparationWorkflowTests: XCTestCase {
         let recipe=Recipe(id: "raw-recipe",name: "Raw",ingredients: [.init(ingredientID: "food",quantity: 180)],stage: .rawMarinated)
         state.ingredients = [.init(id: "food",name: "Food")]; state.recipes=[recipe]
         state.batches = [.init(id: "portion",name: "Raw portion",recipeSnapshot: recipe,actualIngredients: recipe.ingredients,storage: "Freezer",stage: .rawMarinated,portionID: "p")]
-        state.tasks = [.init(id: "thaw",title: "Defrost named portion",kind: "Defrost",date: "2026-12-01",time: "21:00",portionID: "p",toStorage: "Refrigerator")]
+        state.tasks = [.init(id: "thaw",title: "Defrost named portion",kind: "Defrost",date: "2000-01-01",time: "21:00",portionID: "p",toStorage: "Refrigerator")]
         let before=state
         try PreparationTasks.complete(state: &state,taskID: "thaw",operationID: "transfer")
         XCTAssertEqual(state.batches[0].storage,"Refrigerator"); XCTAssertEqual(state.batches[0].remainingPortions,1)
+        XCTAssertEqual(state.batches[0].defrostedDate,PreparationTasks.localDate(.now,zone: state.settings.timeZone))
         XCTAssertTrue(state.consumptions.isEmpty); XCTAssertTrue(state.transactions.allSatisfy { $0.quantity == 0 })
         try PreparationTasks.undo(state: &state,taskID: "thaw",reversalID: "undo")
         XCTAssertEqual(state.batches,before.batches); XCTAssertEqual(state.tasks,before.tasks)
@@ -133,6 +134,39 @@ final class PreparationWorkflowTests: XCTestCase {
         let before=state
         XCTAssertThrowsError(try InventoryEngine.prepare(state: &state,batch: .init(id: "duplicate",name: "Food",recipeSnapshot: recipe,actualIngredients: recipe.ingredients,mealID: "meal"),operationID: "duplicate"))
         XCTAssertEqual(state,before)
+    }
+
+    func testAssignedPartialStandaloneLeftoversAllowOnlyTheMissingHalf() throws {
+        var state=StoreState()
+        let recipe=Recipe(id: "recipe",name: "Food",ingredients: [.init(ingredientID: "food",quantity: 100)])
+        state.ingredients=[.init(id: "food",name: "Food")];state.recipes=[recipe]
+        state.lots=[.init(id: "lot",ingredientID: "food",remainingQuantity: 200,confidence: .exact)]
+        state.plans=[.init(id: "plan",name: "Plan",startDate: "2026-12-01",endDate: "2026-12-01")]
+        state.meals=[.init(id: "meal",planID: "plan",recipeID: "recipe",name: "Food",date: "2026-12-01",time: "12:00")]
+        let half=Decimal(string: "0.5")!
+        try InventoryEngine.prepare(state: &state,batch: .init(id: "standalone",name: "Food",recipeSnapshot: recipe,actualIngredients: recipe.ingredients),operationID: "prepare")
+        try InventoryEngine.consume(state: &state,batchID: "standalone",portions: half,mealID: nil,operationID: "unplanned")
+        try InventoryEngine.assignBatch(state: &state,batchID: "standalone",mealID: "meal",operationID: "assign")
+        XCTAssertEqual(BatchPlanning.unpreparedServings(for: "meal",state: state),half)
+        var actual=recipe.ingredients;actual[0].quantity=50
+        try InventoryEngine.prepare(state: &state,batch: .init(id: "missing-half",name: "Half",recipeSnapshot: recipe,actualIngredients: actual,originalPortions: half,remainingPortions: half,mealID: "meal"),operationID: "prepare-half")
+        XCTAssertEqual(BatchPlanning.unpreparedServings(for: "meal",state: state),0)
+        try InventoryEngine.consume(state: &state,batchID: "standalone",portions: half,mealID: "meal",operationID: "planned-first")
+        XCTAssertEqual(BatchPlanning.unpreparedServings(for: "meal",state: state),0)
+        try InventoryEngine.consume(state: &state,batchID: "missing-half",portions: half,mealID: "meal",operationID: "planned-second")
+        XCTAssertEqual(state.meals[0].status,.consumed)
+    }
+
+    func testEatingFromAnotherRecipeContainerCountsTowardMealRemainder() throws {
+        var state=StoreState();let half=Decimal(string: "0.5")!,quarter=Decimal(string: "0.25")!
+        let recipe=Recipe(id: "recipe",name: "Food",ingredients: [.init(ingredientID: "food",quantity: 100)])
+        state.ingredients=[.init(id: "food",name: "Food")];state.recipes=[recipe]
+        state.plans=[.init(id: "plan",name: "Plan",startDate: "2026-12-01",endDate: "2026-12-01")]
+        state.meals=[.init(id: "meal",planID: "plan",recipeID: "recipe",name: "Meal",date: "2026-12-01",time: "12:00",status: .prepared,batchID: "own")]
+        state.batches=[.init(id: "own",name: "Own half",recipeSnapshot: recipe,actualIngredients: recipe.ingredients,originalPortions: half,remainingPortions: half,mealID: "meal"),.init(id: "other",name: "Other quarter",recipeSnapshot: recipe,actualIngredients: recipe.ingredients,originalPortions: quarter,remainingPortions: quarter)]
+        try InventoryEngine.consume(state: &state,batchID: "own",portions: half,mealID: "meal",operationID: "eat-own")
+        try InventoryEngine.consume(state: &state,batchID: "other",portions: quarter,mealID: "meal",operationID: "eat-other")
+        XCTAssertEqual(BatchPlanning.unpreparedServings(for: "meal",state: state),quarter)
     }
 
 }
