@@ -19,11 +19,11 @@ struct TodayView: View {
                         NutritionSummary(nutrition: .init())
                         DailyTargetProgress(date: today, consumed: .init(), waterML: 0)
                     }
-                    ForEach(store.state.timers.filter { !$0.cancelled && $0.remaining(at: context.date) > 0 }) { timer in HStack { Image(systemName: "timer"); Text(timer.title); Spacer(); Text("\(Int(timer.remaining(at: context.date))) s").monospacedDigit() } }
+                    ForEach(store.state.timers.filter { !$0.cancelled && $0.remaining(at: context.date) > 0 }) { timer in HStack { Image(systemName: "timer"); Text(timer.title); Spacer(); Text(Format.duration(Int(timer.remaining(at: context.date).rounded(.up)))).monospacedDigit() } }
                 }
                 Section("Meals") { ForEach(meals) { meal in NavigationLink { MealDetail(id: meal.id) } label: { MealRow(meal: meal) } }; if meals.isEmpty { Text("No meals scheduled for today.").foregroundStyle(.secondary); NavigationLink("Plan a meal", destination: PlanView()) } }
-                let tasks = store.state.tasks.filter { !$0.completed && $0.date <= today && ($0.planID.map(visiblePlans.contains) ?? $0.mealID.map(visibleMealIDs.contains) ?? true) }
-                if !tasks.isEmpty { Section("Preparation & defrosting") { ForEach(tasks) { task in Button { store.commit { state in if let i = state.tasks.firstIndex(where: { $0.id == task.id }) { state.tasks[i].completed = true } } } label: { Label("\(task.time) · \(task.title)", systemImage: "circle") }.tint(.primary) } } }
+                let tasks = PreparationTasks.ordered(store.state.tasks.filter { $0.date <= today && ($0.planID.map(visiblePlans.contains) ?? $0.mealID.map(visibleMealIDs.contains) ?? true) })
+                if !tasks.isEmpty { Section("Preparation & defrosting") { ForEach(tasks) { task in PreparationTaskRow(task: task) } } }
                 let events = store.state.events.filter { $0.date == today }.sorted { $0.startTime < $1.startTime }
                 if !events.isEmpty { Section("Your schedule") { ForEach(events) { event in VStack(alignment: .leading) { Text(event.title); Text("\(event.startTime)–\(event.endTime) · \(event.type)").font(.caption).foregroundStyle(.secondary) } } } }
                 let expiring = store.state.lots.filter { InventoryStock.hasStock($0) && ($0.expiryDate.map { $0 <= Format.date(context.date.addingTimeInterval(3 * 86400), zone: store.state.settings.timeZone) } ?? false) }
@@ -77,6 +77,7 @@ struct PlanView: View {
         let visibleMeals = store.state.meals.filter { visiblePlans.contains($0.planID) }
         let visibleMealIDs = Set(visibleMeals.map(\.id))
         let dayMeals = visibleMeals.filter { $0.date == day }
+        let canDuplicateDay = dayMeals.allSatisfy { MealDuplicationDraft.isAllowed(meal: $0, recipe: store.recipe($0.recipeID)) }
         List {
             Section {
                 DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).environment(\.timeZone, TimeZone(identifier: store.state.settings.timeZone) ?? .current)
@@ -93,7 +94,8 @@ struct PlanView: View {
                     for source in dayMeals { var copy = source; copy.id = UUID().uuidString; copy.date = tomorrow; copy.status = .planned; copy.batchID = nil
                         if let p = state.plans.firstIndex(where: { $0.id == copy.planID }) { state.plans[p].endDate = max(state.plans[p].endDate, tomorrow) }; state.meals.append(copy)
                     }
-                } }.disabled(dayMeals.isEmpty)
+                } }.disabled(dayMeals.isEmpty || !canDuplicateDay)
+                if !canDuplicateDay { Text("Named portions are allocated to these dated meals. Create/revise allocations before duplicating.").font(.footnote).foregroundStyle(.secondary) }
             }
             Section("Batch preparation") {
                 ForEach(store.state.batchRequirements.filter { requirement in requirement.mealIDs.contains(where: visibleMealIDs.contains) && !store.state.batches.contains(where: { $0.requirementID == requirement.id }) }) { requirement in
@@ -101,7 +103,7 @@ struct PlanView: View {
                 }
             }
             Section("Events") { ForEach(store.state.events.filter { $0.date == day }) { event in VStack(alignment: .leading) { Text(event.title); Text("\(event.startTime)–\(event.endTime) · \(event.timeZone)").font(.caption).foregroundStyle(.secondary) }.swipeActions { Button("Delete", role: .destructive) { store.commit { $0.events.removeAll { $0.id == event.id } } } } }; Button("Add event", systemImage: "calendar.badge.plus") { addEvent = true } }
-            Section("Preparation tasks") { ForEach(store.state.tasks.filter { $0.date == day && ($0.planID.map(visiblePlans.contains) ?? $0.mealID.map(visibleMealIDs.contains) ?? true) }) { task in Label("\(task.time) · \(task.title)", systemImage: task.completed ? "checkmark.circle" : "circle").swipeActions { Button("Delete", role: .destructive) { store.commit { $0.tasks.removeAll { $0.id == task.id } } } } }; Button("Add preparation or defrosting", systemImage: "snowflake") { addTask = true } }
+            Section("Preparation tasks") { ForEach(PreparationTasks.ordered(store.state.tasks.filter { $0.date == day && ($0.planID.map(visiblePlans.contains) ?? $0.mealID.map(visibleMealIDs.contains) ?? true) })) { task in PreparationTaskRow(task: task) }; Button("Add preparation or defrosting", systemImage: "snowflake") { addTask = true } }
             Section("Plans") { ForEach(store.state.plans) { PlanListRow(plan: $0) } }
         }.navigationTitle("Plan")
             .fullScreenCover(item: $requirement) { requirement in if let recipe = store.recipe(requirement.recipeID) { CookingView(recipe: recipe, mealID: nil, requestedServings: requirement.servings, requirementID: requirement.id) } }
@@ -209,6 +211,7 @@ struct MealDetail: View {
     @State private var swapping = false
     @State private var edit = false
     @State private var cook = false
+    @State private var cookingServings: Decimal? = nil
     var body: some View {
         if let meal = store.meal(id), let recipe = store.recipe(meal.recipeID) {
             List {
@@ -217,14 +220,24 @@ struct MealDetail: View {
                 if let batchID = meal.batchID {
                     NavigationLink("Prepared food & consumption") { BatchDetail(id: batchID) }
                     NavigationLink("Eat from another prepared container") { BatchList() }
+                    let remaining = BatchPlanning.unpreparedServings(for: meal.id, state: store.state)
+                    if remaining > 0 {
+                        Button("Cook remaining planned portions", systemImage: "frying.pan") { cookingServings = remaining; cook = true }
+                        Text("\(Format.input(remaining)) planned servings still need cooking.").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 else if meal.status != .skipped { Button("Use prepared batch", systemImage: "takeoutbag.and.cup.and.straw") { chooseBatch = true }; Button("Start cooking", systemImage: "frying.pan") { cook = true }; Button("Skip meal") { var updated = meal; updated.status = .skipped; store.updateMeal(updated) } }
                 if meal.status == .skipped { Button("Restore planned meal") { var updated = meal; updated.status = .planned; store.updateMeal(updated) } }
-                if let historical = meal.batchID.flatMap({ store.batch($0)?.recipeSnapshot }) {
-                    NavigationLink("Recipe used for this preparation") { RecipeDetail(id: historical.id, snapshot: historical) }
+                if let historicalBatch = meal.batchID.flatMap({ store.batch($0) }), let historical = historicalBatch.recipeSnapshot {
+                    NavigationLink("Recipe used for this preparation") { RecipeDetail(id: historical.id, snapshot: historical, savedNutrition: historicalBatch.nutrition, savedServings: historicalBatch.originalPortions) }
                 } else { NavigationLink("Recipe & instructions") { RecipeDetail(id: recipe.id) } }
                 if let needs = try? PlanningEngine.shoppingNeeds(state: store.state, meals: [meal]) { Section("Shortages") { ForEach(needs) { need in Text("\(need.name): \(Format.number(need.shortage)) \(need.unit.rawValue)") } } }
-                Section { Button("Duplicate meal") { store.commit { state in var copy = meal; copy.id = UUID().uuidString; copy.status = .planned; copy.batchID = nil; state.meals.append(copy) } }; if meal.batchID == nil && (meal.status == .planned || meal.status == .rescheduled) { Button("Swap recipe & portions with another meal") { swapping = true } } }
+                Section {
+                    let canDuplicate = MealDuplicationDraft.isAllowed(meal: meal, recipe: recipe)
+                    Button("Duplicate meal") { store.commit { state in var copy = meal; copy.id = UUID().uuidString; copy.status = .planned; copy.batchID = nil; state.meals.append(copy) } }.disabled(!canDuplicate)
+                    if !canDuplicate { Text("Named portions are allocated to these dated meals. Create/revise allocations before duplicating.").font(.footnote).foregroundStyle(.secondary) }
+                    if meal.batchID == nil && (meal.status == .planned || meal.status == .rescheduled) { Button("Swap recipe & portions with another meal") { swapping = true } }
+                }
             }.navigationTitle(meal.name).toolbar { if meal.batchID == nil { Button("Edit / reschedule") { edit = true } } }
                 .sheet(isPresented: $chooseBatch) {
                     NavigationStack {
@@ -235,7 +248,7 @@ struct MealDetail: View {
                 }
                 .sheet(isPresented: $edit) { MealEditor(existing: meal) }
                 .sheet(isPresented: $swapping) { SwapMealSheet(sourceID: id) }
-                .fullScreenCover(isPresented: $cook) { CookingView(recipe: recipe, mealID: id) }
+                .fullScreenCover(isPresented: $cook) { CookingView(recipe: recipe, mealID: id, requestedServings: cookingServings) }
         }
     }
 }
@@ -261,5 +274,11 @@ struct SwapMealSheet: View {
                 }
             }.navigationTitle("Swap meal").toolbar { Button("Cancel") { dismiss() } }
         }
+    }
+}
+
+enum MealDuplicationDraft {
+    static func isAllowed(meal: ScheduledMeal, recipe: Recipe?) -> Bool {
+        (meal.portionIDs ?? []).isEmpty && !(recipe?.batchInputs ?? []).contains { $0.requirementID != nil }
     }
 }

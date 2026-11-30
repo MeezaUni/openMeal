@@ -42,6 +42,7 @@ import OpenMealCore
     func transaction(_ operation: (inout StoreState) throws -> Void) throws {
         var staged = state
         try operation(&staged)
+        if PlanImporter.minimumReaderVersion(for: staged) == 2 { staged.schemaVersion = 2 }
         try PlanImporter.validateState(staged)
         let payload = try CoreJSON.encoder().encode(staged)
         do {
@@ -71,18 +72,24 @@ import OpenMealCore
 }
 
 enum Format {
+    static func duration(_ seconds: Int) -> String {
+        let value = max(0, seconds)
+        let minutes = value / 60, remainder = value % 60
+        if minutes == 0 { return "\(remainder) sec" }
+        return "\(minutes) min" + (remainder == 0 ? "" : " \(remainder) sec")
+    }
     static func stockSummary(_ stock: InventoryStockSummary, locale: Locale = .current) -> String {
         var parts = stock.groups.map { group in
             let quantity = group.quantity < Decimal(string: "0.0005")! ? input(group.quantity) : number(group.quantity, locale: locale)
-            return (group.estimatedQuantity > 0 ? "≈" : "") + quantity + " " + group.unit.rawValue + " in stock"
+            return (group.estimatedQuantity > 0 ? "â‰ˆ" : "") + quantity + " " + group.unit.rawValue + " in stock"
         }
         if stock.hasUnknownQuantity { parts.append("Quantity unknown") }
-        return parts.isEmpty ? "No stock" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "No stock" : parts.joined(separator: " Â· ")
     }
     static func lotQuantity(_ lot: InventoryLot) -> String {
         guard lot.confidence != .unknown, let quantity = lot.remainingQuantity else { return "Quantity unknown" }
         let amount = quantity > 0 && quantity < Decimal(string: "0.0005")! ? input(quantity) : number(quantity)
-        return (lot.confidence == .estimated ? "≈" : "") + amount + " " + lot.unit.rawValue
+        return (lot.confidence == .estimated ? "â‰ˆ" : "") + amount + " " + lot.unit.rawValue
     }
     static func number(_ value: Decimal?) -> String { number(value, locale: .current) }
     static func number(_ value: Decimal?, locale: Locale) -> String {

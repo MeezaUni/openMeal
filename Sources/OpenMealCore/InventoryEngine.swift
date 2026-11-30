@@ -16,12 +16,13 @@ public enum InventoryEngine {
             try splitPrepared(&next, batchID: batchID, containerID: containerID, name: name, portions: quantity * parent.originalPortions / original, quantity: quantity, storage: storage, operationID: operationID)
         }
     }
-    private static func splitPrepared(_ state: inout StoreState, batchID: String, containerID: String, name: String, portions requestedPortions: Decimal, quantity: Decimal?, storage: String, operationID: String) throws {
+    private static func splitPrepared(_ state: inout StoreState, batchID: String, containerID: String, name: String, portions requestedPortions: Decimal, quantity: Decimal?, storage: String, operationID: String, recordTransfer: Bool = true) throws {
         try DecimalRules.positive(requestedPortions, "Container portions")
         guard !containerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !storage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("Container ID, name and storage are required") }
         guard !state.batches.contains(where: { $0.id == containerID }), !state.receipts.contains(where: { $0.undo?.batchesAfter.contains(where: { $0.id == containerID }) == true }) else { throw DomainError("Container ID already has prepared food history") }
         guard let index = state.batches.firstIndex(where: { $0.id == batchID }) else { throw DomainError("Unknown prepared batch") }
         let parent = state.batches[index]
+        guard parent.effectiveStage != .rawMarinated || parent.portionID == nil else { throw DomainError("Named raw portions retain their meal allocation; cook a partial amount instead of splitting this label") }
         let portions = quantity != nil && quantity == parent.remainingQuantity ? parent.remainingPortions : requestedPortions
         guard parent.status == "available", portions > 0, portions <= parent.remainingPortions else { throw DomainError("Not enough prepared portions for this container") }
         let movedQuantity = quantity ?? (portions == parent.remainingPortions ? parent.remainingQuantity : parent.preparedQuantity.map { $0 * portions / parent.originalPortions })
@@ -38,20 +39,21 @@ public enum InventoryEngine {
         var child = parent
         child.id = containerID; child.name = name.trimmingCharacters(in: .whitespacesAndNewlines); child.storage = storage.trimmingCharacters(in: .whitespacesAndNewlines)
         child.originalPortions = portions; child.remainingPortions = portions; child.preparedQuantity = movedQuantity; child.remainingQuantity = movedQuantity
-        child.actualIngredients = parent.actualIngredients.map { line in var result = line; if numerator != denominator { result.quantity = line.quantity * numerator / denominator }; return result }
+        child.actualIngredients = parent.actualIngredients.map { line in var result = line; if numerator != denominator { result.quantity = line.quantity * numerator / denominator; if let stock = line.stockQuantity { result.stockQuantity = stock * numerator / denominator } }; return result }
         child.nutrition = numerator == denominator ? parent.nutrition : NutritionEngine.scale(parent.nutrition, numerator: numerator, denominator: denominator)
-        child.status = "available"; child.mealID = nil; child.requirementID = nil
+        child.status = "available"; child.mealID = nil; child.requirementID = nil; child.portionRecords = nil; child.preparationTaskID = nil; child.parentBatchID = parent.id; child.portionID = nil; child.assignedMealID = nil
+        if let grams = parent.rawProteinGrams { child.rawProteinGrams = grams * portions / parent.originalPortions }
         state.batches.append(child)
         let moved = movedQuantity ?? portions, unit = movedQuantity == nil ? MeasureUnit.count : parent.unit
         let reason = "Split prepared food from \(batchID) into \(containerID)"
-        state.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: batchID, quantity: -moved, unit: unit, reason: reason))
-        state.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: containerID, quantity: moved, unit: unit, reason: reason))
+        if recordTransfer { state.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: batchID, quantity: -moved, unit: unit, reason: reason))
+        state.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: containerID, quantity: moved, unit: unit, reason: reason)) }
     }
     /// Explicitly attach already-prepared stock to a dated meal. This is an allocation link,
     /// not preparation or consumption; the batch can serve several meals.
     public static func assignBatch(state: inout StoreState, batchID: String, mealID: String, operationID: String) throws {
         try mutate(&state, operationID: operationID, fingerprint: try fingerprint("assignBatch", [batchID,mealID])) { next in
-            guard let batch=next.batches.first(where:{$0.id==batchID}),batch.status=="available",batch.remainingPortions>0 else { throw DomainError("No prepared portions remain in this batch.") }
+            guard let batch=next.batches.first(where:{$0.id==batchID}),batch.status=="available",batch.effectiveStage == .readyToEat,batch.remainingPortions>0 else { throw DomainError("No prepared portions remain in this batch.") }
             guard let index=next.meals.firstIndex(where:{$0.id==mealID}) else { throw DomainError("Scheduled meal no longer exists.") }
             let meal=next.meals[index]
             guard [.planned,.preparing,.rescheduled].contains(meal.status),meal.batchID==nil else { throw DomainError("Meal already has preparation or consumption history.") }
@@ -129,19 +131,24 @@ public enum InventoryEngine {
             guard !next.batches.contains(where: { $0.id == batch.id }) else { throw DomainError("Batch ID already exists") }
             if let requirementID=batch.requirementID {
                 guard let requirement=next.batchRequirements.first(where:{$0.id==requirementID}),requirement.recipeID==batch.recipeSnapshot?.id else { throw DomainError("Batch requirement is missing or uses another recipe.") }
+                if let planned = requirement.portions { guard batch.originalPortions == requirement.servings, batch.portionRecords?.count == planned.count else { throw DomainError("Confirm each planned portion and the matching batch serving count") } }
                 guard !next.batches.contains(where:{$0.requirementID==requirementID}) else { throw DomainError("This batch requirement has already been prepared.") }
             }
             try DecimalRules.positive(batch.originalPortions, "Batch portions")
             guard batch.remainingPortions == batch.originalPortions, batch.remainingQuantity == batch.preparedQuantity else { throw DomainError("New batch must have its full original yield") }
-            guard !batch.actualIngredients.isEmpty else { throw DomainError("Enter actual ingredients before preparing") }
+            guard !batch.actualIngredients.isEmpty || !(batch.batchInputs ?? []).isEmpty else { throw DomainError("Enter actual ingredients before preparing") }
             if let mealID = batch.mealID {
-                guard let index = next.meals.firstIndex(where: { $0.id == mealID }), [.planned, .preparing, .rescheduled].contains(next.meals[index].status), next.meals[index].batchID == nil else { throw DomainError("Meal is missing or already prepared") }
-                next.meals[index].batchID = batch.id; next.meals[index].status = .prepared
+                guard let index = next.meals.firstIndex(where: { $0.id == mealID }), [.planned, .preparing, .rescheduled, .prepared, .partiallyConsumed].contains(next.meals[index].status) else { throw DomainError("Meal is missing or cannot receive this preparation") }
+                if next.meals[index].batchID != nil {
+                    guard batch.recipeSnapshot?.id == next.meals[index].recipeID, batch.originalPortions <= BatchPlanning.unpreparedServings(for: mealID, state: next) else { throw DomainError("The planned meal already has these prepared portions") }
+                } else { next.meals[index].batchID = batch.id; next.meals[index].status = .prepared }
             }
             for line in batch.actualIngredients {
                 try DecimalRules.positive(line.quantity, "Actual ingredient quantity")
                 guard let ingredient = next.ingredients.first(where: { $0.id == line.ingredientID }) else { throw DomainError("Unknown ingredient") }
-                var required = line.quantity
+                if line.requiresStockMeasurement == true && line.stockQuantity == nil { throw DomainError("Weigh the whole ingredient used separately from the edible yield before preparing") }
+                var required = line.stockQuantity ?? line.quantity
+                try DecimalRules.positive(required, "Actual stock used")
                 let candidates = next.lots.indices.filter { index in
                     let lot = next.lots[index]
                     return lot.ingredientID == line.ingredientID && (line.lotID == nil || line.lotID == lot.id) && InventoryStock.isAvailable(lot)
@@ -168,8 +175,69 @@ public enum InventoryEngine {
                 guard required == 0 else { throw DomainError("Insufficient known stock for \(ingredient.name); reconcile unknown quantities or record a purchase") }
             }
             var prepared = batch
-            prepared.nutrition = try NutritionEngine.estimate(batch.actualIngredients, ingredients: next.ingredients)
+            var contributions: [NutritionEstimate] = []
+            if !batch.actualIngredients.isEmpty { contributions.append(try NutritionEngine.estimate(batch.actualIngredients, ingredients: next.ingredients)) }
+            if !(batch.batchInputs ?? []).isEmpty {
+                guard batch.effectiveStage == .readyToEat, let recipe = batch.recipeSnapshot else { throw DomainError("Only cooking a recipe can use raw marinated portions") }
+                try unique((batch.batchInputs ?? []).map(\.batchID))
+                for input in batch.batchInputs ?? [] {
+                    guard let source = next.batches.first(where: { $0.id == input.batchID }), source.effectiveStage == .rawMarinated,
+                          let sourceRecipe = source.recipeSnapshot?.id, (recipe.batchInputs ?? []).contains(where: { $0.recipeID == sourceRecipe }) else { throw DomainError("Choose raw marinated portions from this recipe's required batch") }
+                    try DecimalRules.positive(input.portions, "Raw batch portions")
+                    guard source.status == "available", input.portions <= source.remainingPortions else { throw DomainError("Not enough raw marinated portions") }
+                    if let assigned = source.assignedMealID, let meal = batch.mealID, assigned != meal { throw DomainError("This portion is allocated to a different meal") }
+                    let requirementIDs = (recipe.batchInputs ?? []).filter { $0.recipeID == sourceRecipe }.compactMap(\.requirementID)
+                    let requirement = BatchPlanning.requirementID(of: source, in: next)
+                    guard requirementIDs.isEmpty || requirement.map(requirementIDs.contains) == true else { throw DomainError("Raw portion belongs to another planned batch") }
+                    let index = next.batches.firstIndex { $0.id == source.id }!
+                    next.batches[index].remainingPortions -= input.portions
+                    if let weight = source.preparedQuantity, let remaining = source.remainingQuantity {
+                        next.batches[index].remainingQuantity = remaining - (input.portions == source.remainingPortions ? remaining : weight * input.portions / source.originalPortions)
+                    }
+                    if next.batches[index].remainingPortions == 0 { next.batches[index].status = "cooked"; if source.remainingQuantity != nil { next.batches[index].remainingQuantity = 0 } }
+                    contributions.append(NutritionEngine.scale(source.nutrition, numerator: input.portions, denominator: source.originalPortions))
+                    next.transactions.append(.init(operationID: operationID, kind: .preparation, batchID: source.id, quantity: -input.portions, unit: .count, reason: "Raw marinated portions transformed into " + batch.id, mealID: batch.mealID))
+                }
+                for required in recipe.batchInputs ?? [] {
+                    guard (batch.batchInputs ?? []).contains(where: { use in next.batches.first { $0.id == use.batchID }?.recipeSnapshot?.id == required.recipeID }) else { throw DomainError("A required marinated batch input is missing") }
+                }
+            } else if !(batch.recipeSnapshot?.batchInputs ?? []).isEmpty { throw DomainError("Choose the recipe's marinated batch portions before cooking") }
+            guard batch.recipeSnapshot?.stage != .rawMarinated || batch.effectiveStage == .rawMarinated else { throw DomainError("Marinade must be saved as raw marinated stock") }
+            prepared.nutrition = NutritionEngine.combine(contributions)
             next.batches.append(prepared)
+            if let records = batch.portionRecords {
+                guard batch.effectiveStage == .rawMarinated, let requirement = next.batchRequirements.first(where: { $0.id == batch.requirementID }), let plans = requirement.portions,
+                      Decimal(records.count) == batch.originalPortions, Set(records.map(\.id)) == Set(plans.map(\.id)), records.count == Set(records.map(\.id)).count else { throw DomainError("Record each planned marinade portion exactly once") }
+                if let totalWeight = batch.preparedQuantity {
+                    let measured = records.compactMap(\.measuredWeightGrams).reduce(Decimal.zero,+)
+                    guard measured <= totalWeight, records.allSatisfy({ $0.measuredWeightGrams != nil }) ? measured == totalWeight : true else { throw DomainError("Measured portion weights must agree with the measured batch total") }
+                }
+                for record in records {
+                    let planned = plans.first { $0.id == record.id }!
+                    let childID = batch.id + "." + record.id
+                    try splitPrepared(&next, batchID: batch.id, containerID: childID, name: batch.name + " ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· " + record.id, portions: 1, quantity: nil, storage: record.storage, operationID: operationID, recordTransfer: false)
+                    let index = next.batches.firstIndex { $0.id == childID }!
+                    next.transactions.append(.init(operationID: operationID, kind: .transfer, batchID: childID, quantity: 0, unit: .count, reason: "Labelled raw portion from " + batch.id))
+                    next.batches[index].portionID = record.id; next.batches[index].assignedMealID = planned.mealID
+                    next.batches[index].rawProteinGrams = nil
+                    if let proteinID = batch.recipeSnapshot?.rawProteinIngredientID, let ingredient = next.ingredients.first(where: { $0.id == proteinID }) {
+                        let actualProtein = try batch.actualIngredients.filter { $0.ingredientID == proteinID }.reduce(Decimal.zero) { sum, line in sum + (try UnitConverter.convert(line.quantity, from: line.unit, to: .g, ingredient: ingredient)) }
+                        next.batches[index].rawProteinGrams = actualProtein / batch.originalPortions
+                    }
+                    next.batches[index].preparedQuantity = nil; next.batches[index].remainingQuantity = nil
+                    if let weight = record.measuredWeightGrams { try DecimalRules.positive(weight, "Measured portion weight"); next.batches[index].preparedQuantity = weight; next.batches[index].remainingQuantity = weight }
+                    if record.storage.localizedCaseInsensitiveContains("freez") { next.batches[index].frozenDate = PreparationTasks.localDate(batch.preparedAt, zone: next.settings.timeZone) }
+                }
+            }
+            if let taskID = batch.preparationTaskID {
+                guard let index = next.tasks.firstIndex(where: { $0.id == taskID }), !next.tasks[index].completed else { throw DomainError("Task is missing or already completed; undo accidental completion first") }
+                let task = next.tasks[index]
+                guard task.batchRequirementID == nil || task.batchRequirementID == batch.requirementID,
+                      task.mealID == nil || task.mealID == batch.mealID,
+                      task.recipeID == nil || task.recipeID == batch.recipeSnapshot?.id else { throw DomainError("Task does not match this preparation") }
+                next.tasks[index].completed = true; next.tasks[index].completionOperationID = operationID
+            }
+            if batch.stage != nil || batch.batchInputs != nil || batch.preparationTaskID != nil { next.schemaVersion = 2 }
         }
     }
 
@@ -255,16 +323,19 @@ public enum InventoryEngine {
         try validate(state)
         guard let receiptIndex = state.receipts.firstIndex(where: { $0.id == operationID }), let undo = state.receipts[receiptIndex].undo else { throw DomainError("Operation has no reversible snapshot") }
         guard state.receipts[receiptIndex].reversedBy == nil else { throw DomainError("Operation is already reversed") }
+        let affectedTasks = Set(((undo.tasksBefore ?? []) + (undo.tasksAfter ?? [])).map(\.id))
         let affectedLots = Set((undo.lotsBefore + undo.lotsAfter).map(\.id)), affectedBatches = Set((undo.batchesBefore + undo.batchesAfter).map(\.id)), affectedMeals = Set((undo.mealsBefore + undo.mealsAfter).map(\.id))
         for later in state.receipts.dropFirst(receiptIndex + 1) where later.reversedBy == nil {
             guard let other = later.undo else { continue }
-            if !affectedLots.isDisjoint(with: (other.lotsBefore + other.lotsAfter).map(\.id)) || !affectedBatches.isDisjoint(with: (other.batchesBefore + other.batchesAfter).map(\.id)) || !affectedMeals.isDisjoint(with: (other.mealsBefore + other.mealsAfter).map(\.id)) { throw DomainError("Reverse dependent operations first") }
+            if !affectedTasks.isDisjoint(with: ((other.tasksBefore ?? []) + (other.tasksAfter ?? [])).map(\.id)) || !affectedLots.isDisjoint(with: (other.lotsBefore + other.lotsAfter).map(\.id)) || !affectedBatches.isDisjoint(with: (other.batchesBefore + other.batchesAfter).map(\.id)) || !affectedMeals.isDisjoint(with: (other.mealsBefore + other.mealsAfter).map(\.id)) { throw DomainError("Reverse dependent operations first") }
         }
+        try requireUnchanged(state.tasks, after: undo.tasksAfter ?? [])
         try requireUnchanged(state.lots, after: undo.lotsAfter)
         try requireUnchanged(state.batches, after: undo.batchesAfter)
         try requireUnchanged(state.meals, after: undo.mealsAfter)
         guard !reversalID.isEmpty, reversalID != operationID else { throw DomainError("A distinct reversal ID is required") }
         var next = state
+        restore(&next.tasks, before: undo.tasksBefore ?? [], after: undo.tasksAfter ?? [])
         restore(&next.lots, before: undo.lotsBefore, after: undo.lotsAfter)
         restore(&next.batches, before: undo.batchesBefore, after: undo.batchesAfter)
         restore(&next.meals, before: undo.mealsBefore, after: undo.mealsAfter)
@@ -275,6 +346,7 @@ public enum InventoryEngine {
         }
         next.receipts[receiptIndex].reversedBy = reversalID
         next.receipts.append(.init(id: reversalID, fingerprint: identity))
+        if PlanImporter.minimumReaderVersion(for: next) == 2 { next.schemaVersion = 2 }
         try validate(next); state = next
     }
 
@@ -282,6 +354,7 @@ public enum InventoryEngine {
         try DecimalRules.positive(requestedPortions, "Portions")
         guard let index = state.batches.firstIndex(where: { $0.id == batchID }) else { throw DomainError("Unknown prepared batch") }
         let before = state.batches[index]
+        guard waste || before.effectiveStage == .readyToEat else { throw DomainError("Raw marinated food must be cooked before consumption") }
         let portions = quantity != nil && quantity == before.remainingQuantity ? before.remainingPortions : requestedPortions
         guard portions <= before.remainingPortions, before.status == "available" else { throw DomainError("Not enough prepared portions") }
         let actualQuantity = quantity ?? (portions == before.remainingPortions ? before.remainingQuantity : before.preparedQuantity.map { $0 * portions / before.originalPortions })
@@ -294,7 +367,7 @@ public enum InventoryEngine {
             // Weighed intake scales directly by its yield, avoiding a repeating
             // portion ratio as an intermediate nutrition calculation.
             let numerator = quantity ?? portions, denominator = quantity == nil ? before.originalPortions : before.preparedQuantity!
-            let scaled = before.actualIngredients.map { line in var result = line; if numerator != denominator { result.quantity = line.quantity * numerator / denominator }; return result }
+            let scaled = before.actualIngredients.map { line in var result = line; if numerator != denominator { result.quantity = line.quantity * numerator / denominator; if let stock = line.stockQuantity { result.stockQuantity = stock * numerator / denominator } }; return result }
             let nutrition = numerator == denominator ? before.nutrition : NutritionEngine.scale(before.nutrition, numerator: numerator, denominator: denominator)
             state.consumptions.append(.init(operationID: operationID, name: before.name, mealID: mealID, batchID: batchID, portions: portions, quantity: actualQuantity, unit: actualQuantity == nil ? nil : before.unit, nutrition: nutrition, ingredientsSnapshot: scaled))
             if let mealID {
@@ -311,10 +384,10 @@ public enum InventoryEngine {
         }
     }
 
-    private static func fingerprint<T: Encodable>(_ kind: String, _ input: T) throws -> String {
+    internal static func fingerprint<T: Encodable>(_ kind: String, _ input: T) throws -> String {
         kind + ":" + String(decoding: try CoreJSON.encoder().encode(input), as: UTF8.self)
     }
-    private static func mutate(_ state: inout StoreState, operationID: String, fingerprint: String, body: (inout StoreState) throws -> Void) throws {
+    internal static func mutate(_ state: inout StoreState, operationID: String, fingerprint: String, body: (inout StoreState) throws -> Void) throws {
         guard !operationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("An operation ID is required") }
         if let receipt = state.receipts.first(where: { $0.id == operationID }) {
             guard receipt.fingerprint == fingerprint else { throw DomainError("Operation ID was reused with changed input") }; return
@@ -322,8 +395,10 @@ public enum InventoryEngine {
         try validate(state)
         var next = state; try body(&next)
         let lots = differences(state.lots, next.lots), batches = differences(state.batches, next.batches), meals = differences(state.meals, next.meals)
+        let tasks = differences(state.tasks, next.tasks)
         let ids = Set(state.consumptions.map(\.id))
-        next.receipts.append(.init(id: operationID, fingerprint: fingerprint, undo: .init(lotsBefore: lots.0, lotsAfter: lots.1, batchesBefore: batches.0, batchesAfter: batches.1, mealsBefore: meals.0, mealsAfter: meals.1, consumptionIDs: next.consumptions.filter { !ids.contains($0.id) }.map(\.id))))
+        next.receipts.append(.init(id: operationID, fingerprint: fingerprint, undo: .init(lotsBefore: lots.0, lotsAfter: lots.1, batchesBefore: batches.0, batchesAfter: batches.1, mealsBefore: meals.0, mealsAfter: meals.1, consumptionIDs: next.consumptions.filter { !ids.contains($0.id) }.map(\.id), tasksBefore: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.0, tasksAfter: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.1)))
+        if PlanImporter.minimumReaderVersion(for: next) == 2 { next.schemaVersion = 2 }
         try validate(next); state = next
     }
     private static func differences<T: Identifiable & Equatable>(_ before: [T], _ after: [T]) -> ([T], [T]) where T.ID == String {
@@ -403,5 +478,7 @@ public enum InventoryEngine {
         guard batch.remainingPortions <= batch.originalPortions, (batch.preparedQuantity == nil) == (batch.remainingQuantity == nil) else { throw DomainError("Invalid batch yield") }
         if let original = batch.preparedQuantity, let remaining = batch.remainingQuantity { try DecimalRules.positive(original, "Prepared yield"); try DecimalRules.nonnegative(remaining, "Remaining yield"); guard remaining <= original, (remaining == 0) == (batch.remainingPortions == 0) else { throw DomainError("Remaining weight and portions have inconsistent capacity") } }
         try DecimalRules.nutrition(batch.nutrition.values)
+        if let known = batch.nutrition.knownValues { try DecimalRules.nutrition(known) }
+        for input in batch.batchInputs ?? [] { try DecimalRules.positive(input.portions, "Batch input portions") }
     }
 }

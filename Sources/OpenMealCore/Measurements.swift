@@ -62,44 +62,95 @@ public enum NutritionEngine {
     internal static var keys: [WritableKeyPath<NutritionValues, Decimal?>] { [\.calories, \.protein, \.carbohydrates, \.fat, \.fiber, \.sugar, \.sodium] }
     private static let labels = ["calories", "protein", "carbohydrates", "fat", "fiber", "sugar", "sodium"]
     public static func estimate(_ lines: [RecipeIngredient], ingredients: [IngredientDefinition]) throws -> NutritionEstimate {
-        var result = NutritionEstimate()
-        guard !lines.isEmpty else { result.warnings = ["No ingredient nutrition is available"]; return result }
-        var totals = Array<Decimal?>(repeating: 0, count: keys.count)
+        var estimates: [NutritionEstimate] = []
         for line in lines {
             try DecimalRules.nonnegative(line.quantity, "Ingredient quantity")
             if line.quantity == 0 { continue }
             guard let ingredient = ingredients.first(where: { $0.id == line.ingredientID }) else { throw DomainError("Missing ingredient \(line.ingredientID)") }
             try DecimalRules.positive(ingredient.referenceQuantity, "Nutrition reference quantity")
             try DecimalRules.nutrition(ingredient.nutrition)
-            let basisMatches = line.basis == ingredient.basis && line.basis != .unspecified
-            guard basisMatches else {
-                totals = Array(repeating: nil, count: keys.count)
-                result.warnings.append("\(ingredient.name): nutrition basis \(ingredient.basis.rawValue) cannot estimate \(line.basis.rawValue) quantity")
-                continue
+            var contribution = NutritionEstimate()
+            func converted(to unit: MeasureUnit, basis: NutritionBasis) -> Decimal? {
+                guard line.basis == basis, basis != .unspecified else {
+                    contribution.warnings.append("\(ingredient.name): nutrition basis \(basis.rawValue) cannot estimate \(line.basis.rawValue) quantity")
+                    return nil
+                }
+                do { return try UnitConverter.convert(line.quantity, from: line.unit, to: unit, ingredient: ingredient) }
+                catch { contribution.warnings.append("\(ingredient.name): \(error.localizedDescription)"); return nil }
             }
-            let converted: Decimal
-            do { converted = try UnitConverter.convert(line.quantity, from: line.unit, to: ingredient.referenceUnit, ingredient: ingredient) }
-            catch {
-                totals = Array(repeating: nil, count: keys.count)
-                result.warnings.append("\(ingredient.name): \(error.localizedDescription)")
-                continue
+            let quantity = converted(to: ingredient.referenceUnit, basis: ingredient.basis)
+            var referenceQuantity: Decimal?
+            if let reference = line.nutritionReference, keys.contains(where: { ingredient.nutrition[keyPath: $0] == nil }) {
+                try DecimalRules.positive(reference.referenceQuantity, "Nutrition reference quantity")
+                try DecimalRules.nutrition(reference.values)
+                guard !reference.source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("Nutrition reference requires an identifiable source") }
+                referenceQuantity = converted(to: reference.referenceUnit, basis: reference.basis)
             }
+            var usedReference = false
             for (index, key) in keys.enumerated() {
-                if let value = ingredient.nutrition[keyPath: key], let total = totals[index] {
-                    let next = total + value * converted / ingredient.referenceQuantity
-                    try DecimalRules.nonnegative(next, "Estimated nutrient"); totals[index] = next
-                } else {
-                    totals[index] = nil
-                    if ingredient.nutrition[keyPath: key] == nil { result.warnings.append("\(ingredient.name): \(labels[index]) is unknown") }
+                if let value = ingredient.nutrition[keyPath: key], let quantity {
+                    contribution.values[keyPath: key] = value * quantity / ingredient.referenceQuantity
+                } else if ingredient.nutrition[keyPath: key] == nil, let reference = line.nutritionReference, let value = reference.values[keyPath: key], let referenceQuantity {
+                    contribution.values[keyPath: key] = value * referenceQuantity / reference.referenceQuantity
+                    usedReference = true
+                }
+                if let value = contribution.values[keyPath: key] { try DecimalRules.nonnegative(value, "Estimated nutrient") }
+                else { contribution.warnings.append("\(ingredient.name): \(labels[index]) is unknown") }
+            }
+            if usedReference, let reference = line.nutritionReference {
+                let kind = reference.kind == .genericEstimate ? "generic estimate" : "product label"
+                contribution.warnings.append("\(ingredient.name): \(kind) from \(reference.source) (per \(reference.referenceQuantity) \(reference.referenceUnit.rawValue), \(reference.basis.rawValue))")
+            }
+            estimates.append(contribution)
+        }
+        guard !estimates.isEmpty else { return .init(warnings: ["No ingredient nutrition is available"]) }
+        return combine(estimates)
+    }
+
+    /// Expands prepared components by their own recipe yield, never by guessed cooked weights.
+    public static func estimate(recipe: Recipe, recipes: [Recipe], ingredients: [IngredientDefinition]) throws -> NutritionEstimate {
+        func expand(_ recipe: Recipe, path: Set<String>) throws -> NutritionEstimate {
+            guard !path.contains(recipe.id) else { throw DomainError("Recipe batch inputs contain a cycle at \(recipe.name)") }
+            try DecimalRules.positive(recipe.servings, "Recipe servings")
+            let nextPath = path.union([recipe.id])
+            var estimates: [NutritionEstimate] = []
+            if !recipe.ingredients.isEmpty { estimates.append(try estimate(recipe.ingredients, ingredients: ingredients)) }
+            for input in recipe.batchInputs ?? [] {
+                try DecimalRules.positive(input.portions, "Batch input portions")
+                guard let source = recipes.first(where: { $0.id == input.recipeID }) else { throw DomainError("Missing batch input recipe \(input.recipeID)") }
+                let sourceEstimate = try expand(source, path: nextPath)
+                estimates.append(scale(sourceEstimate, numerator: input.portions, denominator: source.servings))
+            }
+            return estimates.isEmpty ? .init(warnings: ["No ingredient nutrition is available"]) : combine(estimates)
+        }
+        return try expand(recipe, path: [])
+    }
+
+    /// Sums saved estimates without replacing unavailable contributions with zero.
+    public static func combine(_ estimates: [NutritionEstimate]) -> NutritionEstimate {
+        guard !estimates.isEmpty else { return .init() }
+        var result = NutritionEstimate(warnings: estimates.flatMap(\.warnings), knownValues: .init())
+        for key in keys {
+            var complete = true
+            var subtotal: Decimal?
+            for estimate in estimates {
+                if estimate.values[keyPath: key] == nil { complete = false }
+                if let known = estimate.values[keyPath: key] ?? estimate.knownValues?[keyPath: key] {
+                    subtotal = (subtotal ?? 0) + known
                 }
             }
+            result.knownValues?[keyPath: key] = subtotal
+            result.values[keyPath: key] = complete ? subtotal : nil
         }
-        for (index, key) in keys.enumerated() { result.values[keyPath: key] = totals[index] }
         return result
     }
-    internal static func scale(_ estimate: NutritionEstimate, numerator: Decimal, denominator: Decimal) -> NutritionEstimate {
+    /// Scales an existing snapshot. Callers supply nonnegative numerator and positive denominator.
+    public static func scale(_ estimate: NutritionEstimate, numerator: Decimal, denominator: Decimal) -> NutritionEstimate {
         var result = estimate
-        for key in keys { if let value = estimate.values[keyPath: key] { result.values[keyPath: key] = value * numerator / denominator } }
+        for key in keys {
+            if let value = estimate.values[keyPath: key] { result.values[keyPath: key] = value * numerator / denominator }
+            if let value = estimate.knownValues?[keyPath: key] { result.knownValues?[keyPath: key] = value * numerator / denominator }
+        }
         return result
     }
 }

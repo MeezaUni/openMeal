@@ -52,7 +52,7 @@ for name, folder, producttype, extension in [('openMeal','openMeal','application
     settings={'PRODUCT_NAME':q('$(TARGET_NAME)'), 'PRODUCT_BUNDLE_IDENTIFIER':q('app.openmeal.personal' + ('.tests' if name=='openMealTests' else '.uitests' if name=='openMealUITests' else '')), 'SWIFT_VERSION':q('6.0'), 'IPHONEOS_DEPLOYMENT_TARGET':q('18.0'), 'TARGETED_DEVICE_FAMILY':q('1'), 'CODE_SIGN_STYLE':q('Automatic'), 'GENERATE_INFOPLIST_FILE':'YES', 'SDKROOT':q('iphoneos'), 'SUPPORTED_PLATFORMS':q('iphoneos iphonesimulator'), 'SWIFT_STRICT_CONCURRENCY':q('complete')}
     dependencies=[]
     if name=='openMeal':
-        settings.update({'GENERATE_INFOPLIST_FILE':'NO','INFOPLIST_FILE':q('openMeal/Resources/Info.plist'), 'ENABLE_PREVIEWS':'YES', 'MARKETING_VERSION':q('0.1.1'),'CURRENT_PROJECT_VERSION':q('2'),'SUPPORTS_MACCATALYST':'NO','ASSETCATALOG_COMPILER_APPICON_NAME':q('AppIcon')})
+        settings.update({'GENERATE_INFOPLIST_FILE':'NO','INFOPLIST_FILE':q('openMeal/Resources/Info.plist'), 'ENABLE_PREVIEWS':'YES', 'MARKETING_VERSION':q('0.2.0'),'CURRENT_PROJECT_VERSION':q('3'),'SUPPORTS_MACCATALYST':'NO','ASSETCATALOG_COMPILER_APPICON_NAME':q('AppIcon')})
     else:
         proxy=obj('proxy-'+name,'PBXContainerItemProxy',containerPortal=ident('project'),proxyType='1',remoteGlobalIDString=app_id,remoteInfo=q('openMeal'))
         dependencies.append(obj('dependency-'+name,'PBXTargetDependency',target=app_id,targetProxy=proxy))

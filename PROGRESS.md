@@ -67,3 +67,7 @@ The final native summary and screenshots are retained in ignored build/ci-final-
 3. Rerun appropriate checks and rebuild artifacts after future application/core/project/workflow changes.
 
 This evidence does not mark all 13 product phases verified. Documented metadata/Health/recovery scope limits remain. No release/deployment was published.
+
+## Preparation workflow update in progress
+
+App version0.2.0(3) extends raw marinade portion accounting, explicit task detail/completion/undo, partial nutrition and data-preserving revision imports. Design/plan: docs/superpowers/specs/2026-11-30-preparation-workflow-design.md and docs/superpowers/plans/2026-11-30-preparation-workflow.md. No user backup, photos, private revision or personal report is committed/bundled. Local supplied-backup validation and native CI are being completed; see docs/PREPARATION_WORKFLOW.md. No reset/reimport of inventory is required. New reader supports old store1 and explicit new-feature store2; do not downgrade after saving new data.

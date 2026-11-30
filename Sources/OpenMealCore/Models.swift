@@ -28,7 +28,8 @@ public struct NutritionValues: Codable, Equatable, Sendable {
 public struct NutritionEstimate: Codable, Equatable, Sendable {
     public var values: NutritionValues
     public var warnings: [String]
-    public init(values: NutritionValues = .init(), warnings: [String] = []) { self.values=values; self.warnings=warnings }
+    public var knownValues: NutritionValues?
+    public init(values: NutritionValues = .init(), warnings: [String] = [], knownValues: NutritionValues? = nil) { self.values=values; self.warnings=warnings; self.knownValues=knownValues }
     public var isComplete: Bool { values.calories != nil && values.protein != nil && values.carbohydrates != nil && values.fat != nil && warnings.isEmpty }
 }
 
@@ -120,8 +121,11 @@ public struct RecipeIngredient: Codable, Equatable, Identifiable, Sendable {
     public var optional: Bool
     public var preparation: String?
     public var lotID: String?
-    public init(id: String = UUID().uuidString, ingredientID: String, quantity: Decimal, unit: MeasureUnit = .g, basis: NutritionBasis = .raw, optional: Bool = false, preparation: String? = nil, lotID: String? = nil) {
-        self.id=id; self.ingredientID=ingredientID; self.quantity=quantity; self.unit=unit; self.basis=basis; self.optional=optional; self.preparation=preparation; self.lotID=lotID
+    public var nutritionReference: NutritionReference?
+    public var requiresStockMeasurement: Bool?
+    public var stockQuantity: Decimal?
+    public init(id: String = UUID().uuidString, ingredientID: String, quantity: Decimal, unit: MeasureUnit = .g, basis: NutritionBasis = .raw, optional: Bool = false, preparation: String? = nil, lotID: String? = nil, nutritionReference: NutritionReference? = nil, requiresStockMeasurement: Bool? = nil, stockQuantity: Decimal? = nil) {
+        self.id=id; self.ingredientID=ingredientID; self.quantity=quantity; self.unit=unit; self.basis=basis; self.optional=optional; self.preparation=preparation; self.lotID=lotID; self.nutritionReference=nutritionReference; self.requiresStockMeasurement=requiresStockMeasurement; self.stockQuantity=stockQuantity
     }
 }
 
@@ -158,8 +162,11 @@ public struct Recipe: Codable, Equatable, Identifiable, Sendable {
     public var notes: String?
     public var archived: Bool
     public var favorite: Bool
-    public init(id: String = UUID().uuidString, revision: Int = 1, name: String, description: String = "", imageID: String? = nil, category: String = "Meal", cuisine: String = "", prepMinutes: Int = 0, cookMinutes: Int = 0, marinateMinutes: Int = 0, servings: Decimal = 1, yieldQuantity: Decimal? = nil, yieldUnit: MeasureUnit? = nil, equipment: [String] = [], ingredients: [RecipeIngredient] = [], steps: [RecipeStep] = [], storageGuidance: String? = nil, safety: String? = nil, substitutions: [String] = [], tags: [String] = [], source: String? = nil, notes: String? = nil, archived: Bool = false, favorite: Bool = false) {
-        self.id=id; self.revision=revision; self.name=name; self.description=description; self.imageID=imageID; self.category=category; self.cuisine=cuisine; self.prepMinutes=prepMinutes; self.cookMinutes=cookMinutes; self.marinateMinutes=marinateMinutes; self.servings=servings; self.yieldQuantity=yieldQuantity; self.yieldUnit=yieldUnit; self.equipment=equipment; self.ingredients=ingredients; self.steps=steps; self.storageGuidance=storageGuidance; self.safety=safety; self.substitutions=substitutions; self.tags=tags; self.source=source; self.notes=notes; self.archived=archived; self.favorite=favorite
+    public var stage: BatchStage?
+    public var rawProteinIngredientID: String?
+    public var batchInputs: [RecipeBatchInput]?
+    public init(id: String = UUID().uuidString, revision: Int = 1, name: String, description: String = "", imageID: String? = nil, category: String = "Meal", cuisine: String = "", prepMinutes: Int = 0, cookMinutes: Int = 0, marinateMinutes: Int = 0, servings: Decimal = 1, yieldQuantity: Decimal? = nil, yieldUnit: MeasureUnit? = nil, equipment: [String] = [], ingredients: [RecipeIngredient] = [], steps: [RecipeStep] = [], storageGuidance: String? = nil, safety: String? = nil, substitutions: [String] = [], tags: [String] = [], source: String? = nil, notes: String? = nil, archived: Bool = false, favorite: Bool = false, stage: BatchStage? = nil, batchInputs: [RecipeBatchInput]? = nil, rawProteinIngredientID: String? = nil) {
+        self.id=id; self.revision=revision; self.name=name; self.description=description; self.imageID=imageID; self.category=category; self.cuisine=cuisine; self.prepMinutes=prepMinutes; self.cookMinutes=cookMinutes; self.marinateMinutes=marinateMinutes; self.servings=servings; self.yieldQuantity=yieldQuantity; self.yieldUnit=yieldUnit; self.equipment=equipment; self.ingredients=ingredients; self.steps=steps; self.storageGuidance=storageGuidance; self.safety=safety; self.substitutions=substitutions; self.tags=tags; self.source=source; self.notes=notes; self.archived=archived; self.favorite=favorite; self.stage=stage; self.batchInputs=batchInputs; self.rawProteinIngredientID=rawProteinIngredientID
     }
 }
 
@@ -195,8 +202,9 @@ public struct ScheduledMeal: Codable, Equatable, Identifiable, Sendable {
     public var servings: Decimal
     public var status: MealState
     public var batchID: String?
+    public var portionIDs: [String]?
     public var notes: String?
-    public init(id: String = UUID().uuidString, planID: String, recipeID: String, name: String, date: String, time: String, timeZone: String = "Asia/Kolkata", type: String = "Meal", servings: Decimal = 1, status: MealState = .planned, batchID: String? = nil, notes: String? = nil) { self.id=id; self.planID=planID; self.recipeID=recipeID; self.name=name; self.date=date; self.time=time; self.timeZone=timeZone; self.type=type; self.servings=servings; self.status=status; self.batchID=batchID; self.notes=notes }
+    public init(id: String = UUID().uuidString, planID: String, recipeID: String, name: String, date: String, time: String, timeZone: String = "Asia/Kolkata", type: String = "Meal", servings: Decimal = 1, status: MealState = .planned, batchID: String? = nil, notes: String? = nil, portionIDs: [String]? = nil) { self.portionIDs=portionIDs; self.id=id; self.planID=planID; self.recipeID=recipeID; self.name=name; self.date=date; self.time=time; self.timeZone=timeZone; self.type=type; self.servings=servings; self.status=status; self.batchID=batchID; self.notes=notes }
 }
 
 public struct ScheduleEvent: Codable, Equatable, Identifiable, Sendable {
@@ -223,8 +231,16 @@ public struct PreparationTask: Codable, Equatable, Identifiable, Sendable {
     public var time: String
     public var timeZone: String
     public var completed: Bool
+    public var recipeID: String?
+    public var batchRequirementID: String?
+    public var portionID: String?
+    public var quantity: Decimal?
+    public var unit: MeasureUnit?
+    public var fromStorage: String?
+    public var toStorage: String?
+    public var completionOperationID: String?
     public var notes: String?
-    public init(id: String = UUID().uuidString, planID: String? = nil, mealID: String? = nil, batchID: String? = nil, title: String, kind: String = "prepare", date: String, time: String, timeZone: String = "Asia/Kolkata", completed: Bool = false, notes: String? = nil) { self.id=id; self.planID=planID; self.mealID=mealID; self.batchID=batchID; self.title=title; self.kind=kind; self.date=date; self.time=time; self.timeZone=timeZone; self.completed=completed; self.notes=notes }
+    public init(id: String = UUID().uuidString, planID: String? = nil, mealID: String? = nil, batchID: String? = nil, title: String, kind: String = "prepare", date: String, time: String, timeZone: String = "Asia/Kolkata", completed: Bool = false, notes: String? = nil, recipeID: String? = nil, batchRequirementID: String? = nil, portionID: String? = nil, quantity: Decimal? = nil, unit: MeasureUnit? = nil, fromStorage: String? = nil, toStorage: String? = nil, completionOperationID: String? = nil) { self.recipeID=recipeID; self.batchRequirementID=batchRequirementID; self.portionID=portionID; self.quantity=quantity; self.unit=unit; self.fromStorage=fromStorage; self.toStorage=toStorage; self.completionOperationID=completionOperationID; self.id=id; self.planID=planID; self.mealID=mealID; self.batchID=batchID; self.title=title; self.kind=kind; self.date=date; self.time=time; self.timeZone=timeZone; self.completed=completed; self.notes=notes }
 }
 
 public struct PreparedBatch: Codable, Equatable, Identifiable, Sendable {
@@ -248,7 +264,15 @@ public struct PreparedBatch: Codable, Equatable, Identifiable, Sendable {
     public var status: String
     public var mealID: String?
     public var requirementID: String?
-    public init(id: String = UUID().uuidString, name: String, recipeSnapshot: Recipe? = nil, actualIngredients: [RecipeIngredient], preparedAt: Date = .now, originalPortions: Decimal = 1, remainingPortions: Decimal = 1, preparedQuantity: Decimal? = nil, remainingQuantity: Decimal? = nil, unit: MeasureUnit = .g, nutrition: NutritionEstimate = .init(), storage: String = "Refrigerator", useByDate: String? = nil, frozenDate: String? = nil, defrostedDate: String? = nil, imageID: String? = nil, notes: String? = nil, status: String = "available", mealID: String? = nil, requirementID: String? = nil) { self.id=id; self.name=name; self.recipeSnapshot=recipeSnapshot; self.actualIngredients=actualIngredients; self.preparedAt=preparedAt; self.originalPortions=originalPortions; self.remainingPortions=remainingPortions; self.preparedQuantity=preparedQuantity; self.remainingQuantity=remainingQuantity; self.unit=unit; self.nutrition=nutrition; self.storage=storage; self.useByDate=useByDate; self.frozenDate=frozenDate; self.defrostedDate=defrostedDate; self.imageID=imageID; self.notes=notes; self.status=status; self.mealID=mealID; self.requirementID=requirementID }
+    public var stage: BatchStage?
+    public var batchInputs: [BatchInputUse]?
+    public var portionRecords: [BatchPortionRecord]?
+    public var portionID: String?
+    public var parentBatchID: String?
+    public var assignedMealID: String?
+    public var rawProteinGrams: Decimal?
+    public var preparationTaskID: String?
+    public init(id: String = UUID().uuidString, name: String, recipeSnapshot: Recipe? = nil, actualIngredients: [RecipeIngredient], preparedAt: Date = .now, originalPortions: Decimal = 1, remainingPortions: Decimal = 1, preparedQuantity: Decimal? = nil, remainingQuantity: Decimal? = nil, unit: MeasureUnit = .g, nutrition: NutritionEstimate = .init(), storage: String = "Refrigerator", useByDate: String? = nil, frozenDate: String? = nil, defrostedDate: String? = nil, imageID: String? = nil, notes: String? = nil, status: String = "available", mealID: String? = nil, requirementID: String? = nil, stage: BatchStage? = nil, batchInputs: [BatchInputUse]? = nil, portionRecords: [BatchPortionRecord]? = nil, portionID: String? = nil, parentBatchID: String? = nil, assignedMealID: String? = nil, rawProteinGrams: Decimal? = nil, preparationTaskID: String? = nil) { self.stage=stage; self.batchInputs=batchInputs; self.portionRecords=portionRecords; self.portionID=portionID; self.parentBatchID=parentBatchID; self.assignedMealID=assignedMealID; self.rawProteinGrams=rawProteinGrams; self.preparationTaskID=preparationTaskID; self.id=id; self.name=name; self.recipeSnapshot=recipeSnapshot; self.actualIngredients=actualIngredients; self.preparedAt=preparedAt; self.originalPortions=originalPortions; self.remainingPortions=remainingPortions; self.preparedQuantity=preparedQuantity; self.remainingQuantity=remainingQuantity; self.unit=unit; self.nutrition=nutrition; self.storage=storage; self.useByDate=useByDate; self.frozenDate=frozenDate; self.defrostedDate=defrostedDate; self.imageID=imageID; self.notes=notes; self.status=status; self.mealID=mealID; self.requirementID=requirementID }
 }
 
 public struct ConsumptionLog: Codable, Equatable, Identifiable, Sendable {
@@ -297,7 +321,9 @@ public struct OperationUndo: Codable, Equatable, Sendable {
     public var batchesBefore: [PreparedBatch]; public var batchesAfter: [PreparedBatch]
     public var mealsBefore: [ScheduledMeal]; public var mealsAfter: [ScheduledMeal]
     public var consumptionIDs: [String]
-    public init(lotsBefore: [InventoryLot] = [], lotsAfter: [InventoryLot] = [], batchesBefore: [PreparedBatch] = [], batchesAfter: [PreparedBatch] = [], mealsBefore: [ScheduledMeal] = [], mealsAfter: [ScheduledMeal] = [], consumptionIDs: [String] = []) { self.lotsBefore=lotsBefore; self.lotsAfter=lotsAfter; self.batchesBefore=batchesBefore; self.batchesAfter=batchesAfter; self.mealsBefore=mealsBefore; self.mealsAfter=mealsAfter; self.consumptionIDs=consumptionIDs }
+    public var tasksBefore: [PreparationTask]?
+    public var tasksAfter: [PreparationTask]?
+    public init(lotsBefore: [InventoryLot] = [], lotsAfter: [InventoryLot] = [], batchesBefore: [PreparedBatch] = [], batchesAfter: [PreparedBatch] = [], mealsBefore: [ScheduledMeal] = [], mealsAfter: [ScheduledMeal] = [], consumptionIDs: [String] = [], tasksBefore: [PreparationTask]? = nil, tasksAfter: [PreparationTask]? = nil) { self.tasksBefore=tasksBefore; self.tasksAfter=tasksAfter; self.lotsBefore=lotsBefore; self.lotsAfter=lotsAfter; self.batchesBefore=batchesBefore; self.batchesAfter=batchesAfter; self.mealsBefore=mealsBefore; self.mealsAfter=mealsAfter; self.consumptionIDs=consumptionIDs }
 }
 public struct HealthSyncRecord: Codable, Equatable, Identifiable, Sendable {
     public var id: String; public var revision: Int; public var sampleIDs: [String]

@@ -176,6 +176,16 @@
             "maxLength": 100000
           },
           "maxItems": 100000
+        },
+        "knownValues": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NutritionValues"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -770,6 +780,38 @@
               "type": "null"
             }
           ]
+        },
+        "nutritionReference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NutritionReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requiresStockMeasurement": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stockQuantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -995,6 +1037,42 @@
         },
         "favorite": {
           "type": "boolean"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BatchStage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "batchInputs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RecipeBatchInput"
+              },
+              "maxItems": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rawProteinIngredientID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Explicit protein ingredient used to calculate actual original raw protein grams per portion, separately from wet marinade weight."
         }
       },
       "required": [
@@ -1189,6 +1267,24 @@
               "type": "null"
             }
           ]
+        },
+        "portionIDs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+                "maxLength": 128
+              },
+              "minItems": 1,
+              "maxItems": 100000,
+              "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1342,6 +1438,100 @@
           "anyOf": [
             {
               "type": "string",
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipeID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "batchRequirementID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portionID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completionOperationID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasureUnit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fromStorage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toStorage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
               "maxLength": 100000
             },
             {
@@ -1516,6 +1706,104 @@
             {
               "type": "string",
               "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BatchStage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "batchInputs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/BatchInputUse"
+              },
+              "maxItems": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portionRecords": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/BatchPortionRecord"
+              },
+              "maxItems": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portionID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parentBatchID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assignedMealID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preparationTaskID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rawProteinGrams": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000
             },
             {
               "type": "null"
@@ -1949,6 +2237,34 @@
             "maxLength": 100000
           },
           "maxItems": 100000
+        },
+        "tasksBefore": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PreparationTask"
+              },
+              "maxItems": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tasksAfter": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PreparationTask"
+              },
+              "maxItems": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -2125,8 +2441,10 @@
       "properties": {
         "schemaVersion": {
           "type": "integer",
-          "minimum": -1000000000,
-          "maximum": 1000000000
+          "enum": [
+            1,
+            2
+          ]
         },
         "ingredients": {
           "type": "array",
@@ -2503,7 +2821,11 @@
       "type": "object",
       "properties": {
         "minimumReaderVersion": {
-          "const": 1
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
         }
       },
       "required": [
@@ -2542,6 +2864,32 @@
             {
               "type": "string",
               "maxLength": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portions": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PlannedPortion"
+              },
+              "maxItems": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preparationTaskID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
             },
             {
               "type": "null"
@@ -2874,6 +3222,190 @@
           }
         }
       ]
+    },
+    "BatchStage": {
+      "type": "string",
+      "enum": [
+        "rawMarinated",
+        "readyToEat"
+      ]
+    },
+    "NutritionReferenceKind": {
+      "type": "string",
+      "enum": [
+        "genericEstimate",
+        "productLabel"
+      ]
+    },
+    "NutritionReference": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "$ref": "#/$defs/NutritionValues"
+        },
+        "referenceQuantity": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000
+        },
+        "referenceUnit": {
+          "$ref": "#/$defs/MeasureUnit"
+        },
+        "basis": {
+          "$ref": "#/$defs/NutritionBasis"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "kind": {
+          "$ref": "#/$defs/NutritionReferenceKind"
+        }
+      },
+      "required": [
+        "values",
+        "referenceQuantity",
+        "referenceUnit",
+        "basis",
+        "source",
+        "kind"
+      ],
+      "additionalProperties": true
+    },
+    "RecipeBatchInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "recipeID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "portions": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000
+        },
+        "requirementID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "recipeID",
+        "portions"
+      ],
+      "additionalProperties": true
+    },
+    "BatchInputUse": {
+      "type": "object",
+      "properties": {
+        "batchID": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "portions": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "batchID",
+        "portions"
+      ],
+      "additionalProperties": true
+    },
+    "PlannedPortion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "mealID": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rawProteinGrams": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "storage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        }
+      },
+      "required": [
+        "id",
+        "storage"
+      ],
+      "additionalProperties": true
+    },
+    "BatchPortionRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "measuredWeightGrams": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "storage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        }
+      },
+      "required": [
+        "id",
+        "storage"
+      ],
+      "additionalProperties": true
     }
   }
 }

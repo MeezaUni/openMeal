@@ -18,6 +18,11 @@ import UIKit
                         try loadedStore.transaction { state in _ = try PlanImporter.apply(data: Data(fixture.utf8), state: &state) }
                     }
                 }
+                if let fixture = ProcessInfo.processInfo.environment["OPENMEAL_UI_TEST_STATE"] {
+                    let syntheticState = try CoreJSON.decoder().decode(StoreState.self, from: Data(fixture.utf8))
+                    try PlanImporter.validateState(syntheticState)
+                    try loadedStore.restore(syntheticState)
+                }
             }
             #endif
             _store = State(initialValue: loadedStore)
@@ -71,6 +76,7 @@ struct NotificationDestination: View {
     let route: String
     var body: some View {
         if route.hasPrefix("meal:") { MealDetail(id: String(route.dropFirst(5))) }
+        else if route.hasPrefix("task:") { PreparationTaskDetail(id: String(route.dropFirst(5))) }
         else if route.hasPrefix("lot:") { LotDetail(id: String(route.dropFirst(4))) }
         else if route == "shopping" { ShoppingView() }
         else { Form { TimerList() }.navigationTitle("Cooking timers") }
@@ -123,12 +129,25 @@ extension View {
 
 struct NutritionSummary: View {
     let nutrition: NutritionEstimate
+    private func nutrient(_ label: String, _ key: KeyPath<NutritionValues, Decimal?>, unit: String) -> String {
+        if let complete = nutrition.values[keyPath: key] { return "\(label): \(Format.number(complete)) \(unit)" }
+        if let known = nutrition.knownValues?[keyPath: key] { return "\(label): Known subtotal \(Format.number(known)) \(unit)" }
+        return "\(label): Unknown"
+    }
+    private var incomplete: Bool {
+        [nutrition.values.calories, nutrition.values.protein, nutrition.values.carbohydrates, nutrition.values.fat].contains { $0 == nil }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(Format.number(nutrition.values.calories)) kcal").font(.title2.weight(.semibold))
-            Text("Protein \(Format.number(nutrition.values.protein)) g · Carbs \(Format.number(nutrition.values.carbohydrates)) g · Fat \(Format.number(nutrition.values.fat)) g").font(.subheadline).foregroundStyle(.secondary)
+            Text(nutrient("Calories", \.calories, unit: "kcal")).font(.title2.weight(.semibold))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(nutrient("Protein", \.protein, unit: "g"))
+                Text(nutrient("Carbs", \.carbohydrates, unit: "g"))
+                Text(nutrient("Fat", \.fat, unit: "g"))
+            }.font(.subheadline).foregroundStyle(.secondary)
+            if incomplete { Text("Nutrition incomplete. Known subtotals include only calculated contributions.").font(.caption).foregroundStyle(.secondary) }
             if !nutrition.warnings.isEmpty {
-                DisclosureGroup("Incomplete nutrition") { ForEach(Array(Set(nutrition.warnings)).sorted(), id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) } }
+                DisclosureGroup("Nutrition details") { ForEach(Array(Set(nutrition.warnings)).sorted(), id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) } }
             }
         }.accessibilityElement(children: .combine)
     }

@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 SCHEMAS={'mealPlan':'meal-plan','ingredientCatalogue':'ingredient-catalogue','pantry':'pantry','recipes':'recipes','weeklyContext':'weekly-context','backup':'backup','events':'events'}
 def main():
  failures=[]; count=0
- paths=sorted((ROOT/'examples').glob('*.json'))+sorted((ROOT/'openMealUITests'/'Fixtures').glob('*.json'))
+ paths=sorted((ROOT/'examples').rglob('*.json'))+sorted((ROOT/'openMealUITests'/'Fixtures').glob('*.json'))
  for path in paths:
   try:
    data=json.loads(path.read_text(encoding='utf-8-sig'));name=SCHEMAS[data['documentType']]

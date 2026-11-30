@@ -9,6 +9,15 @@ struct CookingView: View {
     let mealID: String?
     var requestedServings: Decimal? = nil
     var requirementID: String? = nil
+    var preparationTaskID: String? = nil
+    @State private var initialized = false
+    @State private var stockAmounts: [String: String] = [:]
+    @State private var batchInputs: [BatchInputUse] = []
+    @State private var inputAmounts: [Int: String] = [:]
+    @State private var portionWeights: [String: String] = [:]
+    @State private var portionStorage: [String: String] = [:]
+    private var plannedPortions: [PlannedPortion] { store.state.batchRequirements.first { $0.id == requirementID }?.portions ?? [] }
+    private var rawMarinade: Bool { recipe.stage == .rawMarinated }
     @State private var actual: [RecipeIngredient] = []
     @State private var amounts: [String: String] = [:]
     @State private var checked: Set<String> = []
@@ -25,13 +34,36 @@ struct CookingView: View {
         NavigationStack {
             Form {
                 if prepared {
-                    Section { Label("Preparation saved", systemImage: "checkmark.circle.fill"); Text("Ingredients have been deducted once. Log consumption separately when you eat."); NavigationLink("Log consumption / store leftovers") { BatchDetail(id: batchID) } }
+                    Section {
+                        Label("Preparation saved", systemImage: "checkmark.circle.fill")
+                        Text(rawMarinade ? "Raw marinated stock saved. Cook these portions before eating." : "Ingredients have been deducted once. Log consumption separately when you eat.")
+                        if rawMarinade {
+                            NavigationLink("View raw marinated portions") { BatchDetail(id: batchID) }
+                            ForEach(store.state.batches.filter { $0.parentBatchID == batchID }) { portion in
+                                NavigationLink { BatchDetail(id: portion.id) } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(portion.name)
+                                        Text("\(Format.number(portion.remainingPortions)) portions - \(portion.storage)").font(.caption)
+                                        if let weight = portion.remainingQuantity { Text("Measured quantity: \(Format.input(weight)) \(portion.unit.rawValue)").font(.caption) }
+                                        if let raw = portion.rawProteinGrams { Text("Original raw protein: \(Format.input(raw)) g, excluding marinade").font(.caption) }
+                                    }
+                                }
+                            }
+                        } else { NavigationLink("Log consumption / store leftovers") { BatchDetail(id: batchID) } }
+                    }
                 } else {
                     Section("Actual ingredients") {
                         ForEach(actual) { line in
                             VStack(alignment: .leading, spacing: 8) {
                                 Button { if checked.contains(line.id) { checked.remove(line.id) } else { checked.insert(line.id) } } label: { Label(store.ingredient(line.ingredientID)?.name ?? line.ingredientID, systemImage: checked.contains(line.id) ? "checkmark.circle.fill" : "circle").font(.title3) }.tint(.primary).frame(minHeight: 44)
                                 HStack { TextField("Actual quantity", text: Binding(get: { amounts[line.id] ?? "" }, set: { amounts[line.id] = $0 })).keyboardType(.decimalPad).accessibilityLabel("Actual quantity for \(store.ingredient(line.ingredientID)?.name ?? "ingredient")"); Text(line.unit.rawValue) }
+                                if line.requiresStockMeasurement == true {
+                                    HStack {
+                                        NumericField(title: "Whole ingredient stock used", text: Binding(get: { stockAmounts[line.id] ?? "" }, set: { stockAmounts[line.id] = $0 }))
+                                        Text(line.unit.rawValue)
+                                    }
+                                    Text("Weigh the whole ingredient used. The edible quantity above is for nutrition; no juice yield is assumed.").font(.caption).foregroundStyle(.secondary)
+                                }
                                 Picker("Inventory lot", selection: Binding(get: { actual.first(where: { $0.id == line.id })?.lotID ?? "" }, set: { lotID in if let i = actual.firstIndex(where: { $0.id == line.id }) { actual[i].lotID = lotID.isEmpty ? nil : lotID } })) {
                                     Text("First expiring available").tag("")
                                     ForEach(usableLots(for: line)) { lot in Text("\(Format.lotQuantity(lot)) · \(lot.storage) · \(lot.expiryDate ?? "no expiry")").tag(lot.id) }
@@ -41,12 +73,41 @@ struct CookingView: View {
                             }
                         }
                     }
+                    if !(recipe.batchInputs ?? []).isEmpty {
+                        Section("Actual raw marinated portions") {
+                            Text("Review the actual source portions used. Saving transforms this raw stock into ready food.").font(.footnote)
+                            if batchInputs.isEmpty { Text("No eligible prepared portions available. Prepare the required marinade first.").foregroundStyle(.secondary) }
+                            ForEach(Array(batchInputs.enumerated()), id: \.offset) { index, use in
+                                Picker("Source portion", selection: Binding(get: { batchInputs[index].batchID }, set: { batchInputs[index].batchID = $0 })) {
+                                    ForEach(sourceBatches(for: use)) { batch in Text("\(batch.name) · \(Format.number(batch.remainingPortions)) portions · \(batch.storage)").tag(batch.id) }
+                                }
+                                if let source = store.batch(use.batchID) {
+                                    LabeledContent("Actual current storage", value: source.storage)
+                                    if let grams = source.rawProteinGrams { LabeledContent("Original raw protein", value: "\(Format.input(grams)) g, excluding marinade") }
+                                }
+                                NumericField(title: "Actual portions from source \(index + 1)", text: Binding(get: { inputAmounts[index] ?? "" }, set: { inputAmounts[index] = $0 }))
+                            }
+                        }
+                    }
+                    if !plannedPortions.isEmpty {
+                        Section("Actual portion records") {
+                            ForEach(plannedPortions) { portion in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(portion.id).font(.headline)
+                                    if let raw = portion.rawProteinGrams { Text("\(Format.input(raw)) g original raw protein, excluding marinade weight").font(.caption) }
+                                    if let meal = portion.mealID.flatMap({ store.meal($0) }) { Text("\(meal.date) \(meal.time) · \(meal.name)").font(.caption) }
+                                    NumericField(title: "Measured portion weight including marinade, g (optional)", text: Binding(get: { portionWeights[portion.id] ?? "" }, set: { portionWeights[portion.id] = $0 }))
+                                    TextField("Actual storage", text: Binding(get: { portionStorage[portion.id] ?? portion.storage }, set: { portionStorage[portion.id] = $0 }))
+                                }
+                            }
+                        }
+                    }
                     if !recipe.steps.isEmpty {
                         Section("Step \(step + 1) of \(recipe.steps.count)") {
                             let current = recipe.steps[step]
                             Text(current.text).font(.title2).fixedSize(horizontal: false, vertical: true)
                             if let temperature = current.temperatureC { Label("\(Format.number(temperature)) °C", systemImage: "thermometer.medium") }
-                            if let seconds = current.timerSeconds { Button("Start \(seconds) second timer", systemImage: "timer") { store.commit { $0.timers.append(CookingTimer(title: "\(recipe.name) · Step \(step + 1)", duration: TimeInterval(seconds))) } } }
+                            if let seconds = current.timerSeconds { Button("Start \(Format.duration(seconds)) timer", systemImage: "timer") { store.commit { $0.timers.append(CookingTimer(title: "\(recipe.name) · Step \(step + 1)", duration: TimeInterval(seconds))) } } }
                             HStack { Button("Previous") { step -= 1 }.disabled(step == 0).frame(minWidth: 44, minHeight: 44); Spacer(); Button("Next") { step += 1 }.disabled(step == recipe.steps.count - 1).frame(minWidth: 44, minHeight: 44) }.buttonStyle(.borderless)
                         }
                     }
@@ -57,15 +118,31 @@ struct CookingView: View {
             }.operationErrors().keyboardDismissal().navigationTitle(recipe.name).toolbar { ToolbarItem(placement: .cancellationAction) { Button(prepared ? "Done" : "Close") { dismiss() } } }
                 .confirmationDialog("Deduct actual ingredients and save this preparation?", isPresented: $confirm, titleVisibility: .visible) { Button("Save preparation") { commitPreparation() }; Button("Cancel", role: .cancel) {} } message: { Text("Insufficient or unknown inventory requires reconciliation. No nutrition is logged until consumption.") }
         }.onAppear {
-            if actual.isEmpty {
+            if !initialized {
+                initialized = true
                 let servings = requestedServings ?? mealID.flatMap { store.meal($0)?.servings } ?? recipe.servings
                 let scale = servings / recipe.servings
                 actual = recipe.ingredients.map { line in var copy = line; copy.quantity *= scale; return copy }
-                for line in actual { amounts[line.id] = Format.input(line.quantity) }; portions = Format.input(servings)
+                for line in actual { amounts[line.id] = Format.input(line.quantity); stockAmounts[line.id] = Format.input(line.stockQuantity) }; portions = Format.input(servings)
+                do {
+                    batchInputs = try BatchPlanning.uses(for: recipe, servings: servings, mealID: mealID, state: store.state)
+                    for (index, use) in batchInputs.enumerated() { inputAmounts[index] = Format.input(use.portions) }
+                } catch { store.error = error.localizedDescription }
+                for portion in plannedPortions { portionStorage[portion.id] = portion.storage }
             }
 
             UIApplication.shared.isIdleTimerDisabled = store.state.settings.keepScreenAwake
         }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+    private func sourceBatches(for use: BatchInputUse) -> [PreparedBatch] {
+        let recipeID = store.batch(use.batchID)?.recipeSnapshot?.id
+        let requirementID = store.batch(use.batchID).flatMap { BatchPlanning.requirementID(of: $0, in: store.state) }
+        return store.state.batches.filter { batch in
+            batch.effectiveStage == .rawMarinated && batch.status == "available" && batch.remainingPortions > 0
+                && batch.recipeSnapshot?.id == recipeID
+                && (batch.assignedMealID == nil || batch.assignedMealID == mealID)
+                && (requirementID == nil || BatchPlanning.requirementID(of: batch, in: store.state) == requirementID)
+        }.sorted { ($0.useByDate ?? "9999", $0.id) < ($1.useByDate ?? "9999", $1.id) }
     }
     private func usableLots(for line: RecipeIngredient) -> [InventoryLot] {
         guard let ingredient = store.ingredient(line.ingredientID) else { return [] }
@@ -73,9 +150,15 @@ struct CookingView: View {
     }
     private func commitPreparation() {
         let success = store.commit { state in
-            let preparedLines = try CookingDraft.actualIngredients(lines: actual, amounts: amounts)
+            var preparedLines = try CookingDraft.actualIngredients(lines: actual, amounts: amounts)
+            for index in preparedLines.indices where preparedLines[index].requiresStockMeasurement == true {
+                preparedLines[index].stockQuantity = try Format.decimal(stockAmounts[preparedLines[index].id] ?? "")
+            }
+            let actualInputs = try batchInputs.enumerated().map { index, use in BatchInputUse(batchID: use.batchID, portions: try Format.decimal(inputAmounts[index] ?? "")) }
+            let records = try plannedPortions.map { portion in BatchPortionRecord(id: portion.id, measuredWeightGrams: try Format.optional(portionWeights[portion.id] ?? ""), storage: try Format.nonempty(portionStorage[portion.id] ?? portion.storage, field: "Portion storage")) }
             let count = try Format.decimal(portions); let weight = try Format.optional(yield)
-            let batch = PreparedBatch(id: batchID, name: recipe.name, recipeSnapshot: recipe, actualIngredients: preparedLines, originalPortions: count, remainingPortions: count, preparedQuantity: weight, remainingQuantity: weight, nutrition: try NutritionEngine.estimate(preparedLines, ingredients: state.ingredients), storage: try Format.nonempty(storage, field: "Storage"), useByDate: useBy.isEmpty ? nil : useBy, imageID: recipe.imageID, mealID: mealID, requirementID: requirementID)
+            let linkedTaskID = CookingDraft.preparationTaskID(explicit: preparationTaskID, requirementID: requirementID, mealID: mealID, state: state)
+            let batch = PreparedBatch(id: batchID, name: recipe.name, recipeSnapshot: recipe, actualIngredients: preparedLines, originalPortions: count, remainingPortions: count, preparedQuantity: weight, remainingQuantity: weight, nutrition: try NutritionEngine.estimate(preparedLines, ingredients: state.ingredients), storage: try Format.nonempty(storage, field: "Storage"), useByDate: useBy.isEmpty ? nil : useBy, imageID: recipe.imageID, mealID: mealID, requirementID: requirementID, stage: recipe.stage, batchInputs: actualInputs.isEmpty ? nil : actualInputs, portionRecords: records.isEmpty ? nil : records, preparationTaskID: linkedTaskID)
             try InventoryEngine.prepare(state: &state, batch: batch, operationID: operationID)
         }
         if success { prepared = true; UINotificationFeedbackGenerator().notificationOccurred(.success) }
@@ -91,7 +174,7 @@ struct TimerList: View {
                     ForEach(store.state.timers.filter { !$0.cancelled }) { timer in
                         VStack(alignment: .leading) {
                             Text(timer.title)
-                            Text(timer.remaining(at: context.date) <= 0 ? "Finished" : "\(Int(timer.remaining(at: context.date))) seconds\(timer.deadline == nil ? " · paused" : "")").font(.title2.monospacedDigit())
+                            Text(timer.remaining(at: context.date) <= 0 ? "Finished" : "\(Format.duration(Int(timer.remaining(at: context.date).rounded(.up))))\(timer.deadline == nil ? " · paused" : "")").font(.title2.monospacedDigit())
                             HStack {
                                 if timer.remaining(at: context.date) > 0 { Button(timer.deadline == nil ? "Resume" : "Pause") { store.commit { state in if let i = state.timers.firstIndex(where: { $0.id == timer.id }) { if state.timers[i].deadline == nil { state.timers[i].resume(at: .now) } else { state.timers[i].pause(at: .now) } } } } }
                                 Spacer(); Button("Cancel", role: .destructive) { store.commit { state in if let i = state.timers.firstIndex(where: { $0.id == timer.id }) { state.timers[i].cancel() } } }
@@ -105,6 +188,15 @@ struct TimerList: View {
 }
 
 enum CookingDraft {
+    static func preparationTaskID(explicit: String?, requirementID: String?, mealID: String?, state: StoreState) -> String? {
+        if let explicit { return explicit }
+        let requirementTaskID = state.batchRequirements.first { $0.id == requirementID }?.preparationTaskID
+        return state.tasks.first { task in
+            !task.completed && !task.kind.localizedCaseInsensitiveContains("defrost") &&
+            (task.id == requirementTaskID || (requirementID != nil && task.batchRequirementID == requirementID) || (mealID != nil && task.mealID == mealID))
+        }?.id
+    }
+
     static func actualIngredients(lines: [RecipeIngredient], amounts: [String: String]) throws -> [RecipeIngredient] {
         try lines.compactMap { line in
             let quantity = try Format.decimal(amounts[line.id] ?? "", allowZero: line.optional)
@@ -119,8 +211,12 @@ struct BatchList: View {
     var body: some View {
         List {
             Section { NavigationLink("Prepare a recipe", destination: RecipeList()) }
-            ForEach(store.state.batches) { batch in NavigationLink { BatchDetail(id: batch.id) } label: { VStack(alignment: .leading) { Text(batch.name); Text("\(Format.number(batch.remainingPortions)) portions · \(batch.storage)").font(.caption).foregroundStyle(.secondary); if let date = batch.useByDate { Text("Use by \(date)").font(.caption) } } } }
+            Section("Raw marinated - cook before eating") { ForEach(store.state.batches.filter { $0.effectiveStage == .rawMarinated }) { batch in batchRow(batch) } }
+            Section("Ready to eat") { ForEach(store.state.batches.filter { $0.effectiveStage == .readyToEat }) { batch in batchRow(batch) } }
         }.navigationTitle("Prepared food")
+    }
+    private func batchRow(_ batch: PreparedBatch) -> some View {
+        NavigationLink { BatchDetail(id: batch.id) } label: { VStack(alignment: .leading) { Text(batch.name); Text("\(Format.number(batch.remainingPortions)) portions · \(batch.storage)").font(.caption).foregroundStyle(.secondary); if let date = batch.useByDate { Text("Use by \(date)").font(.caption) } } }
     }
 }
 struct BatchDetail: View {
@@ -143,16 +239,23 @@ struct BatchDetail: View {
         if let batch = store.batch(id) {
             Form {
                 Section("Remaining") {
+                    LabeledContent("Stage", value: batch.effectiveStage == .rawMarinated ? "Raw marinated · cook before eating" : "Ready to eat")
+                    if let portion = batch.portionID { LabeledContent("Portion", value: portion) }
+                    if let raw = batch.rawProteinGrams { LabeledContent("Original raw protein for this portion", value: "\(Format.input(raw)) g, excluding marinade") }
                     LabeledContent("Portions", value: Format.number(batch.remainingPortions))
                         .accessibilityElement(children: .ignore).accessibilityLabel("Remaining portions").accessibilityValue(Format.number(batch.remainingPortions)).accessibilityIdentifier("batch-remaining-portions")
                     if let weight = batch.remainingQuantity { LabeledContent("Weight", value: "\(Format.number(weight)) \(batch.unit.rawValue)") }
                     LabeledContent("Storage", value: batch.storage); LabeledContent("Use by", value: batch.useByDate ?? "Not set"); NutritionSummary(nutrition: batch.nutrition); Text("Nutrition above describes the original complete batch.").font(.caption)
                 }
+                let children = store.state.batches.filter { $0.parentBatchID == batch.id }
+                if !children.isEmpty { Section("Portions & actual storage") { ForEach(children) { child in NavigationLink { BatchDetail(id: child.id) } label: { VStack(alignment: .leading) { Text(child.name); Text("\(Format.number(child.remainingPortions)) portions - \(child.storage)").font(.caption).foregroundStyle(.secondary) } } } } }
+                if let parent = batch.parentBatchID { Section { NavigationLink("Original preparation") { BatchDetail(id: parent) } } }
+                if !(batch.batchInputs ?? []).isEmpty { Section("Raw portions cooked") { ForEach(batch.batchInputs ?? []) { input in NavigationLink { BatchDetail(id: input.batchID) } label: { Text("\(Format.input(input.portions)) portions - \(store.batch(input.batchID)?.name ?? input.batchID)") } } } }
                 Section("Actual ingredients used") {
                     ForEach(batch.actualIngredients) { line in LabeledContent(store.ingredient(line.ingredientID)?.name ?? line.ingredientID, value: "\(Format.number(line.quantity)) \(line.unit.rawValue) · \(line.basis.rawValue)") }
-                    if let recipe = batch.recipeSnapshot { NavigationLink("Recipe saved with this batch") { RecipeDetail(id: recipe.id, snapshot: recipe) } }
+                    if let recipe = batch.recipeSnapshot { NavigationLink("Recipe saved with this batch") { RecipeDetail(id: recipe.id, snapshot: recipe, savedNutrition: batch.nutrition, savedServings: batch.originalPortions) } }
                 }
-                Section("Log consumption") {
+                if batch.effectiveStage == .readyToEat { Section("Log consumption") {
                     if batch.preparedQuantity != nil { Toggle("Measure by weight", isOn: $byWeight) }
                     Picker("Destination meal", selection: $selectedMeal) {
                         Text("Unplanned consumption").tag("")
@@ -161,9 +264,11 @@ struct BatchDetail: View {
                     NumericField(title: byWeight ? "Consumed \(batch.unit.rawValue)" : "Consumed portions", text: $amount)
                     Button("Log consumed food", systemImage: "fork.knife") { consuming = true }.disabled(batch.remainingPortions <= 0)
                 }
+                }
                 Section("Waste / shared food") { NumericField(title: byWeight ? "Quantity in \(batch.unit.rawValue)" : "Portions", text: $wasted); Toggle("Spoiled food", isOn: $spoiled); Button(spoiled ? "Record spoilage" : "Record waste / food given away", role: .destructive) { wasting = true }; Text("Food removed here does not count as consumed nutrition.").font(.caption).foregroundStyle(.secondary) }
                 Section("Storage") {
-                    Button("Separate into named container", systemImage: "shippingbox") { creatingContainer = true }.disabled(batch.remainingPortions <= 0 || batch.status != "available")
+                    Button("Separate into named container", systemImage: "shippingbox") { creatingContainer = true }.disabled(batch.remainingPortions <= 0 || batch.status != "available" || (batch.effectiveStage == .rawMarinated && batch.portionID != nil))
+                    if batch.effectiveStage == .rawMarinated && batch.portionID != nil { Text("This named raw portion keeps its planned identity. Use an actual partial cooking amount when preparing a meal instead.").font(.footnote).foregroundStyle(.secondary) }
                     TextField("New storage location", text: $destination)
                     Button("Transfer") { if store.commit({ try InventoryEngine.transfer(state: &$0, lotID: nil, batchID: id, storage: destination, operationID: transferID) }) { destination = "" } }
                     Button("Mark defrosted") { store.commit { state in

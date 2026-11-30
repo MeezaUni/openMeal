@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "documentType": "backup",
+  "documentID": "synthetic-preparation-history-ui-fixture",
+  "revision": 1,
+  "createdAt": "2026-11-30T00:00:00Z",
+  "source": "Synthetic native UI regression only; never seeded in production",
+  "compatibility": {
+    "minimumReaderVersion": 1
+  },
+  "payload": {
+    "state": {
+      "batchRequirements": [],
+      "batches": [],
+      "consumptions": [],
+      "events": [],
+      "healthSync": [],
+      "images": [],
+      "imports": [],
+      "ingredients": [],
+      "lots": [],
+      "meals": [],
+      "measurements": [],
+      "plans": [],
+      "receipts": [],
+      "recipes": [],
+      "schemaVersion": 1,
+      "settings": {
+        "appearance": "system",
+        "currency": "INR",
+        "dislikes": [],
+        "displayName": "",
+        "equipment": [],
+        "healthEnabled": false,
+        "keepScreenAwake": false,
+        "preferredFoods": [],
+        "quietEndHour": 7,
+        "quietStartHour": 22,
+        "reminderCategories": [],
+        "reminderLeadMinutes": 10,
+        "targets": {
+          "values": {}
+        },
+        "timeZone": "Asia/Kolkata"
+      },
+      "shopping": [],
+      "tasks": [
+        {
+          "completed": false,
+          "date": "2026-12-01",
+          "id": "pending",
+          "kind": "Custom",
+          "time": "10:00",
+          "timeZone": "Asia/Kolkata",
+          "title": "Synthetic task pending"
+        },
+        {
+          "completed": true,
+          "date": "2026-12-01",
+          "id": "old",
+          "kind": "Custom",
+          "time": "08:00",
+          "timeZone": "Asia/Kolkata",
+          "title": "Synthetic task old"
+        },
+        {
+          "completed": true,
+          "date": "2026-11-30",
+          "id": "past",
+          "kind": "Custom",
+          "time": "07:00",
+          "timeZone": "Asia/Kolkata",
+          "title": "Synthetic task past"
+        }
+      ],
+      "timers": [],
+      "transactions": [],
+      "water": []
+    }
+  }
+}

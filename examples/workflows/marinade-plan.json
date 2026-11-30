@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "documentType": "mealPlan",
+  "documentID": "synthetic-workflow-document",
+  "revision": 1,
+  "createdAt": "2026-11-29T00:00:00Z",
+  "source": "Synthetic workflow validation example",
+  "compatibility": {
+    "minimumReaderVersion": 2
+  },
+  "payload": {
+    "plan": {
+      "id": "synthetic-plan",
+      "revision": 1,
+      "name": "Synthetic workflow",
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-01",
+      "timeZone": "Asia/Kolkata",
+      "targets": [
+        {
+          "values": {}
+        }
+      ],
+      "archived": false,
+      "notes": "Opt-in demonstration. Set nutrition targets with suitable guidance; unknown is not zero."
+    },
+    "ingredients": [],
+    "recipes": [
+      {
+        "id": "synthetic-marinade",
+        "revision": 1,
+        "name": "Synthetic marinade workflow",
+        "description": "Synthetic validation example; not personal food or nutrition advice.",
+        "category": "Preparation",
+        "cuisine": "",
+        "prepMinutes": 0,
+        "cookMinutes": 0,
+        "marinateMinutes": 0,
+        "servings": 1,
+        "equipment": [],
+        "ingredients": [],
+        "steps": [],
+        "substitutions": [],
+        "tags": [
+          "synthetic"
+        ],
+        "archived": false,
+        "favorite": false,
+        "stage": "rawMarinated"
+      },
+      {
+        "id": "synthetic-daily",
+        "revision": 1,
+        "name": "Synthetic daily preparation",
+        "description": "Synthetic validation example; not personal food or nutrition advice.",
+        "category": "Preparation",
+        "cuisine": "",
+        "prepMinutes": 0,
+        "cookMinutes": 0,
+        "marinateMinutes": 0,
+        "servings": 1,
+        "equipment": [],
+        "ingredients": [],
+        "steps": [],
+        "substitutions": [],
+        "tags": [
+          "synthetic"
+        ],
+        "archived": false,
+        "favorite": false,
+        "stage": "readyToEat",
+        "batchInputs": [
+          {
+            "id": "synthetic-input",
+            "recipeID": "synthetic-marinade",
+            "portions": 1,
+            "requirementID": "synthetic-requirement"
+          }
+        ]
+      }
+    ],
+    "meals": [
+      {
+        "id": "synthetic-meal",
+        "planID": "synthetic-plan",
+        "recipeID": "synthetic-daily",
+        "name": "Synthetic meal",
+        "date": "2026-12-01",
+        "time": "12:00",
+        "timeZone": "Asia/Kolkata",
+        "type": "Meal",
+        "servings": 1,
+        "status": "planned"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "synthetic-task",
+        "planID": "synthetic-plan",
+        "title": "Prepare synthetic marinade",
+        "kind": "marinate",
+        "date": "2026-12-01",
+        "time": "08:00",
+        "timeZone": "Asia/Kolkata",
+        "completed": false,
+        "recipeID": "synthetic-marinade",
+        "batchRequirementID": "synthetic-requirement"
+      }
+    ],
+    "batchRequirements": [
+      {
+        "id": "synthetic-requirement",
+        "recipeID": "synthetic-marinade",
+        "servings": 1,
+        "mealIDs": [
+          "synthetic-meal"
+        ],
+        "portions": [
+          {
+            "id": "synthetic-portion",
+            "mealID": "synthetic-meal",
+            "storage": "Freezer"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -27,6 +27,8 @@ struct RecipeDetail: View {
     @Environment(AppStore.self) private var store
     let id: String
     var snapshot: Recipe? = nil
+    var savedNutrition: NutritionEstimate? = nil
+    var savedServings: Decimal? = nil
     @State private var edit = false
     @State private var cook = false
     @State private var schedule = false
@@ -36,9 +38,22 @@ struct RecipeDetail: View {
                 if snapshot != nil { Section { Text("Recipe saved with this preparation · revision \(recipe.revision)").font(.caption).foregroundStyle(.secondary); if store.recipe(id) != nil { NavigationLink("View current recipe") { RecipeDetail(id: id) } } } }
                 FoodImage(imageID: recipe.imageID, symbol: "fork.knife").frame(maxWidth: .infinity).frame(height: 180).listRowBackground(Color.clear)
                 if !recipe.description.isEmpty { Text(recipe.description) }
-                Section("Whole recipe estimate") { if let estimate = try? NutritionEngine.estimate(recipe.ingredients, ingredients: store.state.ingredients) { NutritionSummary(nutrition: estimate) }; LabeledContent("Servings", value: Format.number(recipe.servings)); Text("Prep \(recipe.prepMinutes) min · Cook \(recipe.cookMinutes) min · Marinate \(recipe.marinateMinutes) min"); Text(recipe.equipment.joined(separator: ", ")) }
+                Section(snapshot == nil ? "Whole recipe estimate" : "Saved batch nutrition") {
+                    if let estimate = snapshot == nil ? try? NutritionEngine.estimate(recipe: recipe, recipes: store.state.recipes, ingredients: store.state.ingredients) : savedNutrition {
+                        NutritionSummary(nutrition: estimate)
+                        if (savedServings ?? recipe.servings) > 0 {
+                            Text("Per serving").font(.headline)
+                            NutritionSummary(nutrition: NutritionEngine.scale(estimate, numerator: 1, denominator: savedServings ?? recipe.servings))
+                        }
+                    } else { Text("Saved nutrition unavailable.").foregroundStyle(.secondary) }
+                    LabeledContent("Stage", value: recipe.stage == .rawMarinated ? "Raw marinated - cook before eating" : "Ready to eat")
+                    LabeledContent("Servings", value: Format.number(savedServings ?? recipe.servings))
+                    Text("Prep \(recipe.prepMinutes) min · Cook \(recipe.cookMinutes) min · Marinate \(recipe.marinateMinutes) min")
+                    Text(recipe.equipment.joined(separator: ", "))
+                }
                 Section("Ingredients") { ForEach(recipe.ingredients) { line in VStack(alignment: .leading) { Text(store.ingredient(line.ingredientID)?.name ?? line.ingredientID); Text("\(Format.number(line.quantity)) \(line.unit.rawValue) · \(line.basis.rawValue)\(line.optional ? " · optional" : "")").foregroundStyle(.secondary).font(.subheadline); if let prep = line.preparation { Text(prep).font(.caption) } } } }
-                Section("Instructions") { ForEach(Array(recipe.steps.enumerated()), id: \.element.id) { index, step in VStack(alignment: .leading, spacing: 6) { Text("\(index + 1). \(step.text)"); if let temperature = step.temperatureC { Text("\(Format.number(temperature)) °C").font(.caption) }; if let seconds = step.timerSeconds { Text("Timer: \(seconds) seconds").font(.caption) } } } }
+                if !(recipe.batchInputs ?? []).isEmpty { Section("Prepared batch ingredients") { ForEach(recipe.batchInputs ?? []) { input in NavigationLink { RecipeDetail(id: input.recipeID) } label: { Text("\(Format.input(input.portions)) portions - \(store.recipe(input.recipeID)?.name ?? input.recipeID)") } } } }
+                Section("Instructions") { ForEach(Array(recipe.steps.enumerated()), id: \.element.id) { index, step in VStack(alignment: .leading, spacing: 6) { Text("\(index + 1). \(step.text)"); if let temperature = step.temperatureC { Text("\(Format.number(temperature)) °C").font(.caption) }; if let seconds = step.timerSeconds { Text("Timer: \(Format.duration(seconds))").font(.caption) } } } }
                 if let safety = recipe.safety { Section("Food safety") { Text(safety) } }
                 if let guidance = recipe.storageGuidance { Section("Storage") { Text(guidance) } }
                 if snapshot == nil { Section { Button("Start cooking", systemImage: "frying.pan") { cook = true }; Button("Schedule meal", systemImage: "calendar.badge.plus") { schedule = true }; Button(recipe.favorite ? "Remove favorite" : "Favorite", systemImage: "star") { store.commit { state in if let i = state.recipes.firstIndex(where: { $0.id == id }) { state.recipes[i].favorite.toggle() } } }; Button("Duplicate", systemImage: "doc.on.doc") { store.commit { state in var copy = recipe; copy.id = UUID().uuidString; copy.revision = 1; copy.name += " copy"; state.recipes.append(copy) } } } }
@@ -86,7 +101,7 @@ struct RecipeEditor: View {
         if store.commit({ state in
             recipe.name = try Format.nonempty(recipe.name, field: "Name"); recipe.servings = try Format.decimal(servings)
             recipe.yieldQuantity = try Format.optional(yieldAmount); recipe.yieldUnit = recipe.yieldQuantity == nil ? nil : yieldUnit
-            guard !recipe.ingredients.isEmpty else { throw DomainError("Add at least one ingredient.") }
+            guard !recipe.ingredients.isEmpty || !(recipe.batchInputs ?? []).isEmpty else { throw DomainError("Add at least one ingredient.") }
             if let i = state.recipes.firstIndex(where: { $0.id == recipe.id }) { recipe.revision = state.recipes[i].revision + 1; state.recipes[i] = recipe } else { state.recipes.append(recipe) }
         }) { dismiss() }
     }
@@ -106,13 +121,24 @@ struct RecipeLineEditor: View {
     @State private var initialized = false
     var body: some View {
         SheetFrame(title: "Recipe ingredient", save: {
-            do { guard !ingredientID.isEmpty else { throw DomainError("Choose an ingredient.") }; let line = try RecipeIngredient(id: existing?.id ?? UUID().uuidString, ingredientID: ingredientID, quantity: Format.decimal(quantity), unit: unit, basis: basis, optional: optional, preparation: preparation, lotID: existing?.lotID); saveLine(line); dismiss() } catch { store.error = error.localizedDescription }
+            do {
+                let line = try RecipeLineDraft.make(existing: existing, ingredientID: ingredientID, quantity: quantity, unit: unit, basis: basis, optional: optional, preparation: preparation)
+                saveLine(line); dismiss()
+            } catch { store.error = error.localizedDescription }
         }) {
             Form { Picker("Ingredient", selection: $ingredientID) { Text("Choose ingredient").tag(""); ForEach(store.state.ingredients.filter { !$0.archived }) { Text($0.name).tag($0.id) } }; NumericField(title: "Quantity", text: $quantity); UnitPicker(unit: $unit); Picker("Basis", selection: $basis) { ForEach(NutritionBasis.allCases, id: \.self) { Text($0.rawValue).tag($0) } }; Toggle("Optional", isOn: $optional); TextField("Preparation instructions", text: $preparation) }
         }.onChange(of: ingredientID) { old, id in if (existing == nil || !old.isEmpty), old != id, let item = store.ingredient(id) { unit = item.defaultUnit; basis = item.basis } }
             .onAppear { guard !initialized else { return }; initialized = true; if let existing { ingredientID = existing.ingredientID; quantity = Format.input(existing.quantity); preparation = existing.preparation ?? ""; unit = existing.unit; basis = existing.basis; optional = existing.optional } }
     }
 }
+enum RecipeLineDraft {
+    static func make(existing: RecipeIngredient?, ingredientID: String, quantity: String, unit: MeasureUnit, basis: NutritionBasis, optional: Bool, preparation: String) throws -> RecipeIngredient {
+        guard !ingredientID.isEmpty else { throw DomainError("Choose an ingredient.") }
+        let sameIngredient = existing?.ingredientID == ingredientID
+        return RecipeIngredient(id: existing?.id ?? UUID().uuidString, ingredientID: ingredientID, quantity: try Format.decimal(quantity), unit: unit, basis: basis, optional: optional, preparation: preparation, lotID: sameIngredient ? existing?.lotID : nil, nutritionReference: sameIngredient ? existing?.nutritionReference : nil, requiresStockMeasurement: sameIngredient ? existing?.requiresStockMeasurement : nil, stockQuantity: sameIngredient ? existing?.stockQuantity : nil)
+    }
+}
+
 struct StepEditor: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss

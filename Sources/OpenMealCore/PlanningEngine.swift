@@ -55,8 +55,36 @@ public struct ShoppingNeed: Codable, Equatable, Identifiable, Sendable {
 public enum PlanningEngine {
     public static func shoppingNeeds(state: StoreState, meals: [ScheduledMeal], includePantryPreferences: Bool = false) throws -> [ShoppingNeed] {
         var required=[String:Decimal](), latest=[String:String](), warnings=[String:[String]]()
+        var unverifiedEdible = Set<String>()
         guard Set(state.batches.map(\.id)).count==state.batches.count else { throw DomainError("Duplicate prepared-batch IDs.") }
         var portionPool=Dictionary(uniqueKeysWithValues:state.batches.map{($0.id,$0.remainingPortions)})
+        func requireRecipe(_ recipe: Recipe, portions: Decimal, meal: ScheduledMeal, visiting: Set<String>) throws {
+            guard !visiting.contains(recipe.id) else { throw DomainError("Recipe batch input cycle") }
+            var visited = visiting; visited.insert(recipe.id)
+            for line in recipe.ingredients where !line.optional {
+                guard let ingredient = state.ingredients.first(where: { $0.id == line.ingredientID }) else { throw DomainError("Missing ingredient in recipe") }
+                let amount = try UnitConverter.convert(line.quantity * portions / recipe.servings, from: line.unit, to: ingredient.defaultUnit, ingredient: ingredient)
+                required[ingredient.id,default:0] += amount
+                latest[ingredient.id] = max(latest[ingredient.id] ?? meal.date, meal.date)
+                if line.requiresStockMeasurement == true { unverifiedEdible.insert(ingredient.id) }
+            }
+            for input in recipe.batchInputs ?? [] {
+                guard let source = state.recipes.first(where: { $0.id == input.recipeID }) else { throw DomainError("Missing marinade recipe") }
+                var needed = input.portions * portions / recipe.servings
+                let candidates = state.batches.filter { batch in
+                    batch.effectiveStage == .rawMarinated && batch.status == "available" && batch.recipeSnapshot?.id == source.id &&
+                    (input.requirementID == nil || BatchPlanning.requirementID(of: batch, in: state) == input.requirementID) &&
+                    (batch.assignedMealID == nil || batch.assignedMealID == meal.id) &&
+                    (meal.portionIDs?.isEmpty != false || batch.portionID.map { meal.portionIDs!.contains($0) } == true)
+                }.sorted { ($0.useByDate ?? "9999-12-31",$0.id) < ($1.useByDate ?? "9999-12-31",$1.id) }
+                for batch in candidates where needed > 0 {
+                    if let expiry = batch.useByDate, expiry < meal.date { continue }
+                    let used = min(needed, portionPool[batch.id] ?? 0)
+                    needed -= used; portionPool[batch.id,default:0] -= used
+                }
+                if needed > 0 { try requireRecipe(source, portions: needed, meal: meal, visiting: visited) }
+            }
+        }
         var dated: [(meal: ScheduledMeal, instant: Date)] = []
         for meal in meals { dated.append((meal,try DateRules.instant(date:meal.date,time:meal.time,timeZone:meal.timeZone))) }
         let sorted=dated.sorted { lhs,rhs in lhs.instant == rhs.instant ? lhs.meal.id < rhs.meal.id : lhs.instant < rhs.instant }
@@ -66,7 +94,7 @@ public enum PlanningEngine {
             let eaten=state.consumptions.filter{!$0.reversed && $0.mealID==meal.id}.reduce(Decimal(0)){$0+$1.portions}
             var portions=max(0,meal.servings-eaten)
             let candidates=state.batches.filter { batch in
-                batch.status=="available" && (batch.id==meal.batchID || batch.recipeSnapshot?.id==meal.recipeID) && batch.remainingPortions>0
+                batch.status=="available" && batch.effectiveStage == .readyToEat && (batch.id==meal.batchID || batch.recipeSnapshot?.id==meal.recipeID) && batch.remainingPortions>0
             }.sorted { ($0.id == meal.batchID ? 0 : 1,$0.useByDate ?? "9999-12-31",$0.id) < ($1.id == meal.batchID ? 0 : 1,$1.useByDate ?? "9999-12-31",$1.id) }
             for batch in candidates where portions>0 {
                 if let expiry=batch.useByDate,expiry<meal.date { continue } // Forecast only; no stock is discarded.
@@ -74,12 +102,7 @@ public enum PlanningEngine {
                 portions-=used; portionPool[batch.id,default:0]-=used
             }
             if portions<=0 {continue}
-            for line in recipe.ingredients where !line.optional {
-                guard let ingredient=state.ingredients.first(where:{$0.id==line.ingredientID}) else { throw DomainError("Missing ingredient \(line.ingredientID) in \(recipe.name).") }
-                let q=try UnitConverter.convert(line.quantity*portions/recipe.servings,from:line.unit,to:ingredient.defaultUnit,ingredient:ingredient)
-                required[ingredient.id,default:0]+=q
-                latest[ingredient.id]=max(latest[ingredient.id] ?? meal.date,meal.date)
-            }
+            try requireRecipe(recipe, portions: portions, meal: meal, visiting: [])
         }
         if includePantryPreferences {
             for ingredient in state.ingredients where !ingredient.archived {
@@ -91,7 +114,8 @@ public enum PlanningEngine {
         return try required.keys.sorted().map { id in
             guard let ingredient=state.ingredients.first(where:{$0.id==id}) else { throw DomainError("Missing ingredient \(id).") }
             let stock = InventoryStock.summary(for: ingredient, lots: state.lots)
-            let available = stock.knownQuantity
+            let available = unverifiedEdible.contains(id) ? 0 : stock.knownQuantity
+            if unverifiedEdible.contains(id) { warnings[id,default:[]].append("Edible yield is unverified: whole ingredient weight is not usable juice weight. Measure the whole stock used and edible yield separately.") }
             if stock.hasUnknownQuantity { warnings[id,default:[]].append("Unknown stock: weigh or reconcile before relying on it.") }
             if stock.hasEstimatedQuantity { warnings[id,default:[]].append("Available quantity includes estimated stock.") }
             for unit in stock.unconvertedUnits { warnings[id,default:[]].append("Stock in \(unit.rawValue) needs an explicit conversion to \(ingredient.defaultUnit.rawValue); it is not included in available quantity.") }
@@ -143,7 +167,9 @@ public enum ReminderPlanner {
             let planID=task.planID ?? state.meals.first(where:{$0.id == task.mealID})?.planID
             guard planID.map({!archived.contains($0) && (active==nil || $0==active)}) ?? true else { continue }
             let fire=try DateRules.instant(date:task.date,time:task.time,timeZone:task.timeZone).addingTimeInterval(-Double(settings.reminderLeadMinutes)*60)
-            add(id:"task.\(task.id)",title:task.title,body:task.notes ?? "Preparation task",date:fire,route:task.mealID.map{"meal:\($0)"} ?? "today",category:task.kind,zone:task.timeZone)
+            let batch = state.batches.first { $0.id == task.batchID || (task.portionID != nil && $0.portionID == task.portionID) }
+            let details = [task.quantity.map { "\($0) \(task.unit?.rawValue ?? "portions")" }, batch.map { "Current storage: \($0.storage)" }, task.toStorage.map { "Transfer to \($0), covered, on the bottom shelf; never thaw on the counter." }, task.notes].compactMap { $0 }.joined(separator: " · ")
+            add(id:"task.\(task.id)",title:task.title,body:details.isEmpty ? "Open task details" : details,date:fire,route:"task:\(task.id)",category:task.kind,zone:task.timeZone)
         }
         for lot in state.lots where InventoryStock.hasStock(lot) {
             if let expiry=lot.expiryDate {
@@ -205,8 +231,8 @@ public enum StatisticsEngine {
             let instant=try DateRules.instant(date:meal.date,time:meal.time,timeZone:meal.timeZone)
             let date=DateRules.dateString(instant,timeZone:timeZone)
             if date>=from && date<=through,let recipe=state.recipes.first(where:{$0.id==meal.recipeID}),recipe.servings>0 {
-                let lines=recipe.ingredients.map{line in var copy=line;copy.quantity*=meal.servings/recipe.servings;return copy}
-                planned[date,default:[]].append(try NutritionEngine.estimate(lines,ingredients:state.ingredients))
+                let estimate = try NutritionEngine.estimate(recipe: recipe, recipes: state.recipes, ingredients: state.ingredients)
+                planned[date,default:[]].append(NutritionEngine.scale(estimate,numerator:meal.servings,denominator:recipe.servings))
             }
         }
         for log in state.water {
@@ -216,12 +242,6 @@ public enum StatisticsEngine {
         return Set(actual.keys).union(planned.keys).union(water.keys).sorted().map{date in DailyNutrition(date:date,consumed:sum(actual[date] ?? []),planned:sum(planned[date] ?? []),waterML:water[date] ?? 0)}
     }
     private static func sum(_ estimates:[NutritionEstimate])->NutritionEstimate {
-        guard !estimates.isEmpty else{return .init()}
-        func total(_ value:(NutritionValues)->Decimal?)->Decimal? {
-            var result=Decimal(0)
-            for item in estimates {guard let n=value(item.values)else{return nil};result+=n}
-            return result
-        }
-        return NutritionEstimate(values:.init(calories:total{$0.calories},protein:total{$0.protein},carbohydrates:total{$0.carbohydrates},fat:total{$0.fat},fiber:total{$0.fiber},sugar:total{$0.sugar},sodium:total{$0.sodium}),warnings:estimates.flatMap(\.warnings))
+        NutritionEngine.combine(estimates)
     }
 }
