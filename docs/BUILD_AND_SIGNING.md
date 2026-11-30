@@ -61,3 +61,5 @@ GitHub Actions macOS usage may consume paid minutes depending on account/reposit
 ### First native CI diagnostic
 
 Run 46290146223 passed its macOS domain and schema checks, then the native app attempted both arm64 and x86_64 simulator compilation while its local Swift package had only arm64. The x86_64 import failed with `Unable to find module dependency: OpenMealCore`. Debug now explicitly uses `ONLY_ACTIVE_ARCH=YES` to match the selected simulator/package architecture; Release keeps full standard architectures. Subsequent native runs verify this fix. Compilation now happens before expensive simulator boot; UI tests use the resulting build without rebuilding.
+
+Manual native/unsigned dispatch offers standard ARM runners macos-26 (default) or macos-15. Both use the same explicitly checked /Applications/Xcode_26.2.app and unchanged test/archive commands. Select macos-15 when the macos-26 pool is queued; runner inventories may change, so the Xcode-path check remains mandatory. Reference: https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md . No paid larger-runner label is used.
