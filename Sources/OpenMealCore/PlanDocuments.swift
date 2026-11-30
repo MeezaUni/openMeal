@@ -77,7 +77,7 @@ public enum PlanImporter {
    guard previous.documentType == d.documentType.rawValue else { throw DomainError("Document ID already belongs to another type") }
    guard d.revision >= previous.revision else { throw DomainError("Stale document revision") }
    if d.revision == previous.revision {
-    guard previous.fingerprint == fingerprint else { throw DomainError("Revision reused with different content") }
+    guard ImportFingerprint.matches(saved:previous.fingerprint,current:fingerprint,document:d,rawObject:object) else { throw DomainError("Revision reused with different content") }
     preview.isDuplicate=true; return (state,preview)
    }
   }

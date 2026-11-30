@@ -2,7 +2,7 @@
 
 ## Preparation workflow 0.2.0 — native validation pending
 
-Local Swift6.2.4 Docker:130 core tests pass,0 failures. Includes29 new regressions for partial nutrition, safe revisions and raw preparation/task accounting. All14 public JSON documents validate7 schemas; native syntax, deterministic89-object project and whitespace checks pass. A separate ignored local regression restores the supplied private backup, previews/applies the personal revision, verifies inventory/photos/settings/history preservation, repeats import and roundtrips backup:1 passed,0 failed. Private inputs/output never enter Git or CI. Both source attachment hashes remain unchanged.
+Local Swift6.2.4 Docker:137 core tests pass,0 failures. Includes36 new regressions for partial nutrition, safe revisions and raw preparation/task accounting. All14 public JSON documents validate7 schemas; native syntax, deterministic89-object project and whitespace checks pass. A separate ignored local regression restores the supplied private backup, previews/applies the personal revision, verifies inventory/photos/settings/history preservation, repeats import and roundtrips backup:1 passed,0 failed. Private inputs/output never enter Git or CI. Both source attachment hashes remain unchanged.
 
 Read-only code review identified named raw portion split identity, changed-ingredient fallback evidence, standalone assigned-stock overpreparation and named-meal duplication pitfalls. Fixes reject unsafe raw splits, clear ingredient-specific evidence, account for assigned primary batches, and disable duplication until fresh allocations exist. Regression coverage was added. Initial native run46461888409 compiled and executed31 cases:28 passed and3 failed. All3 failures were prior stock-label assertions caused by a Windows cp1252 editing roundtrip corrupting Unicode display symbols. Source bytes were restored to UTF-8 and an editing rule added. The9 UI/22 integration cases include the new task flows. Late-completion regression also verifies actual defrost date rather than scheduled date. Updated native execution and matching IPA remain pending; no physical update is claimed. See PREPARATION_WORKFLOW.md.
 
@@ -81,3 +81,7 @@ Final 3350c07 workflow succeeds, including all test execution and result collect
 
 
 The final downloaded xcresult summary (build/ci-final-3350c07/test-summary.json) reports Passed:19 passed,0 failed,0 skipped,0 expected failures. Final shopping, retained-stock, navigation and earlier validation/large-text screenshots were inspected. The handoff commit updates documentation only; tested application/core/project/workflow code remains3350c07.
+
+## Import fingerprint portability
+
+A read-only local replay of the existing import receipt reconstructed exact known Decimal values while retaining original raw shape/unknowns. It confirmed equivalent Apple/Linux Foundation JSON writers can emit different raw numeric representations. Duplicate comparison now keeps a byte-equality fast path and otherwise requires exact decoded model equality plus strict raw JSON structure, UTF-8 strings/keys, array order and Boolean-versus-number identity. Stored fingerprints are not rewritten. Seven synthetic regressions pass; the private original-import replay and revision2 preservation checks pass. No private historical JSON was written to the repository.

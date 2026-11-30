@@ -93,3 +93,5 @@ The native seven-day shopping preview adds the configured reserve to upcoming ra
 ## Reader2 additive workflow
 
 Envelope schema remains1; minimumReaderVersion may be1 or2. New batch/task/nutrition semantics require2. The app reads legacy store1 and new store2; explicit new-feature saves advance store version without reset/startup rewrite. Optional nil fields remain omitted so old canonical import/operation fingerprints stay valid. See PREPARATION_WORKFLOW.md and the Reader2 section of CHATGPT_HANDOFF.md for stages, batch inputs, planned portions, structured tasks, nutrition references/known subtotals and whole-stock measurement fields. The synthetic example under examples/workflows is validated recursively by scripts/validate_examples.py.
+
+Import fingerprints retain both decoded known values and raw JSON structure. Platform writer formatting differences may be accepted only after exact known-value comparison (including Decimal precision) and strict raw content/type/UTF-8 comparison. Unknown-field edits still conflict, and a duplicate does not rewrite the stored receipt.
