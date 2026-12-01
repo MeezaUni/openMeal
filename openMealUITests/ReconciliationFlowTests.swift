@@ -33,7 +33,7 @@ import XCTest
         reveal(duplicate,in:app); XCTAssertTrue(duplicate.exists)
         reveal(confirm,in:app); confirm.tap()
         app.navigationBars.buttons.element(boundBy:0).tap(); app.buttons["Done"].tap(); app.tabBars.buttons["Pantry"].tap()
-        XCTAssertTrue(stock.waitForExistence(timeout:5)); XCTAssertEqual(stock.label,"400 g in stock")
+        XCTAssertTrue(stock.waitForExistence(timeout:5)); XCTAssertEqual(stock.label,"Bread · 400 g in stock")
         let screenshot=XCTAttachment(screenshot:app.screenshot()); screenshot.name="Reconciled-bread-grams-after-explicit-confirmation"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
     private func openReconciliation(in app: XCUIApplication) {

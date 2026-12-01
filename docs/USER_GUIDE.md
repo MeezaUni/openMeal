@@ -88,3 +88,10 @@ Open a lot > Edit lot details to fill or correct its purchase/use-by dates, tota
 
 
 Ingredient detail → **Shopping preferences** saves an optional pantry reserve, package size, preferred store and price per package. Both quantities use the selected unit; conversions must be known. The shopping preview includes reserves even without scheduled meals and keeps exact shortages separate from whole-package purchase suggestions. Review and confirm replacement before changing the list. Existing explicit store choices are retained. Price estimates are optional and never add expenses or stock.
+
+
+## Reconcile already completed work
+
+First save a photo-inclusive backup outside the app. Open Import & export → Reconcile exported data, choose the reviewed request, inspect the preview and confirm explicitly. It posts only confirmed corrections/preparation/waste against the expected snapshot; repeated identical requests change nothing. A stale snapshot fails safely. Actual prepared chicken must not be prepared again. Open task rows for details; explicit actions complete/undo with downstream protection. Confirm uncertain food storage in lot details before defrost/cooking. Log eating separately.
+
+For a clean alternative, extract the reviewed full photo package and preview backup restoration before explicit replacement. It already contains photos and ledger history; do not import component pantry/recipe documents as well. Mapped photo export/import can recover image associations separately without restoring old pantry balances. See RECONCILIATION_WORKFLOW.md and INSTALLATION_GUIDE.md.

@@ -2169,7 +2169,7 @@
         },
         "fingerprint": {
           "type": "string",
-          "maxLength": 100000
+          "maxLength": 20971520
         },
         "documentType": {
           "type": "string",
@@ -2199,7 +2199,7 @@
         },
         "fingerprint": {
           "type": "string",
-          "maxLength": 100000
+          "maxLength": 20971520
         },
         "reversedBy": {
           "anyOf": [
@@ -3076,10 +3076,10 @@
     "DocumentPayload": {
       "type": "object",
       "properties": {
-        "state": {
+        "plan": {
           "anyOf": [
             {
-              "$ref": "#/$defs/StoreState"
+              "$ref": "#/$defs/MealPlan"
             },
             {
               "type": "null"
@@ -3088,37 +3088,58 @@
         },
         "ingredients": {
           "type": "array",
-          "maxItems": 0
+          "items": {
+            "$ref": "#/$defs/IngredientDefinition"
+          },
+          "maxItems": 100000
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Recipe"
+          },
+          "maxItems": 100000
+        },
+        "meals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduledMeal"
+          },
+          "maxItems": 100000
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduleEvent"
+          },
+          "maxItems": 100000
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PreparationTask"
+          },
+          "maxItems": 100000
+        },
+        "shopping": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShoppingListItem"
+          },
+          "maxItems": 100000
+        },
+        "batchRequirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BatchRequirement"
+          },
+          "maxItems": 100000
         },
         "lots": {
           "type": "array",
           "maxItems": 0
         },
-        "recipes": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "meals": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "events": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "tasks": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "shopping": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "batchRequirements": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "plan": {
+        "state": {
           "type": "null"
         },
         "context": {
@@ -3126,7 +3147,7 @@
         }
       },
       "required": [
-        "state"
+        "plan"
       ],
       "additionalProperties": true
     },
@@ -3137,7 +3158,7 @@
           "const": 1
         },
         "documentType": {
-          "const": "backup"
+          "const": "mealPlan"
         },
         "documentID": {
           "type": "string",

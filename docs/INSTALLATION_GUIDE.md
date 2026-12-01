@@ -4,11 +4,15 @@ The user reported installing the previous IPA on an iPhone through SideStore. Au
 
 ## Updating the existing SideStore installation
 
-Keep an external photo-inclusive backup first. Use `openMeal-preparation-workflow.ipa`, version 0.2.0 (3), with the same SideStore signing account and existing effective bundle identifier. Install as an update while retaining the app. The delivered package is unsigned and SideStore must sign it. Do not uninstall, reset the database, restore an older backup or reimport pantry stock. Exact tested source, checksums and successful native/archive runs are in VALIDATION_REPORT.md; physical update on this iPhone remains unverified.
+Keep an external photo-inclusive backup first. Sign `openMeal-reconciled.ipa`, version0.3.0(4), with the same SideStore account/effective bundle identifier and install as an update. Do not uninstall or reset. The package is unsigned; SideStore must sign it. Build/test evidence and checksum are in VALIDATION_REPORT.md. Physical update on this iPhone remains unverified.
 
-After updating, import only `openMeal-dec26-w1-revision-2.json` and review its transactional preview before confirmation. The companion marinade reference JSON is reference material, not another import. Existing actual stock, photographs, purchases and history are retained. Then explicitly undo the preserved accidental tandoori task completion from its detail screen; no preparation occurred. Confirm a new preparation only after physically mixing/portioning the food. New-feature saves use store version 2; do not downgrade. If later phone edits cause a conflict, resolve the conflict without replacing the database.
+Choose one data workflow after updating. For guarded in-place reconciliation: Plan → Import & export → Reconcile exported data → choose the reviewed reconciliation JSON → inspect preview → explicitly confirm. It checks the supplied source snapshot, applies actual preparation/corrections/spoilage atomically and makes identical retries no-ops. Later unrelated changes safely conflict; export/reconcile current data rather than bypassing the conflict.
 
-Bread's incorrect saved count unit is unchanged/excluded from the plan; whole lemons require measured stock debit and usable juice quantity. Partial nutrition does not establish target adequacy. The private READ-ME-FIRST.html and nutrition/stock report explain the supplied plan's assumptions.
+For a clean snapshot: extract the transport ZIP, then Preview backup restoration and select the enclosed .openmealbackup package. Review counts and explicitly confirm replacement. A reset is unnecessary. The full reconciled package already contains photos and actual ledger history; do not also import the old pantry, component references or reconciliation request. Repeated restore would replace later activity, so never use it as a refresh after logging new actions.
+
+Photo-only recovery uses Save mapped photo archive / Preview photo archive import. A full photo backup can supply just images without restoring old food data. Missing photos in a clean JSON can be attached from a mapped archive/full backup before replacement. IDs reassociate automatically; conflicting identities/bytes reject. Keep images private and retain the original backup.
+
+Actual confirmed preparation remains completed: do not undo it or prepare again. Cooking uses named raw prepared portions; eating is separate. Pending whole-food stock requires a new remaining-weight measurement; uncertain source storage requires explicit confirmation in lot details. See RECONCILIATION_WORKFLOW.md and the private READ-ME-FIRST.html. Do not downgrade after using new fields.
 
 ## Mac simulator
 

@@ -2170,7 +2170,7 @@
         },
         "fingerprint": {
           "type": "string",
-          "maxLength": 100000
+          "maxLength": 20971520
         },
         "documentType": {
           "type": "string",
@@ -2200,7 +2200,7 @@
         },
         "fingerprint": {
           "type": "string",
-          "maxLength": 100000
+          "maxLength": 20971520
         },
         "reversedBy": {
           "anyOf": [
