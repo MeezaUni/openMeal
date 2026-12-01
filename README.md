@@ -2,7 +2,7 @@
 
 An independent offline iPhone app for pantry stock, dated meal plans, cooking, prepared batches, nutrition logs and weekly planning with an external assistant. SwiftUI + SwiftData, iOS 18 or later. No account, server, embedded AI, subscription, advertisements or analytics.
 
-**Development status:** version 0.2.0 (3) passes 137 core and 31 native tests; Release archive and unsigned packaging pass. Task details/explicit undo, raw marinade portions and partial nutrition are documented in [the preparation workflow](docs/PREPARATION_WORKFLOW.md). See [validation evidence](docs/VALIDATION_REPORT.md) for tested source, Actions runs, checksums and physical-device limits, and [PROGRESS.md](PROGRESS.md) for the handoff. The user previously installed through SideStore; the new update has not been independently tested on their iPhone.
+**Development status:** version0.3.0(4) adds guarded actual-data reconciliation, private mapped photo export/merge and useful generic nutrition estimates. All162 core and43 native tests pass; Release archive/packaging pass. Current evidence and checksums are in [the validation report](docs/VALIDATION_REPORT.md). [Reconciliation workflow](docs/RECONCILIATION_WORKFLOW.md) explains safe in-place/clean snapshot alternatives. The existing preparation → cooking → separate eating ledger remains intact. Physical iPhone update and HealthKit require separate verification.
 
 ## Daily flow
 

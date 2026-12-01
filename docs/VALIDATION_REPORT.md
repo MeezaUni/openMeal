@@ -1,6 +1,36 @@
 # Validation evidence
 
-## Preparation workflow 0.2.0 — verified December 1, 2026
+## Reconciliation0.3.0 — verified December1,2026
+
+Tested repository source `3bbb05720a1ae0fe37b626cdfd38564dc19b5859`; application/core/project are byte-identical to `b82e731ed1fdc9205b7510cf85048e5d5ecf68b8`. The later commit corrects synthetic test fixtures and schemas/documentation. Subsequent handoff-only prose changes do not change the tested application.
+
+| Check | Actual result |
+|---|---|
+| Foundation | 162 passed,0 failures locally Swift6.2.4 Docker and on macOS |
+| Native integration | 32 passed,0 failures |
+| Simulator UI | 11 passed,0 failures |
+| Combined native summary | 43 passed,0 failed/skipped/expected failures |
+| Public contracts | 16 JSON examples/fixtures,9 schemas passed |
+| Actual private generated documents | 9 schema validations passed |
+| Private supplied-export engine scenario | 1 passed,0 failures; preview/apply/retry/restore and defrost→cook→eat→undo on a copy |
+| Corrected native-fixture smoke scenario | 1 passed locally before rerunning CI |
+| Project/source | Deterministic105-object project, native syntax, UTF-8 and whitespace passed |
+| Device build | Release archive, separate optional-HealthKit compilation and unsigned packaging passed |
+| Real photo bytes | All45 JPEGs validated locally and copied unchanged;43 ingredient mappings retained |
+
+[Native46564110192](https://github.com/MeezaUni/openMeal/actions/runs/46564110192) succeeds on macOS15.8.2 ARM, pinned Xcode26.2, iPhone16Pro/iOS26.2 simulator. Inspected screenshots show separate photo archive controls and corrected `Bread · 400 g in stock` after explicit reconciliation. The new native persistence scenario verifies preview without mutation, save/relaunch/retry, defrost, cooking and separate eating without second raw deduction. Six photo persistence tests cover clean combined restore, mappings/bytes/relaunch, old-backup-as-photos-only, conflicts/corruption and failed-save rollback. No native tests are skipped.
+
+[Unsigned46564114654](https://github.com/MeezaUni/openMeal/actions/runs/46564114654) succeeds on the same source. Final IPA: **0.3.0(4)**, `app.openmeal.personal`, arm64/iPhoneOS, minimum iOS18, **1,433,562 bytes**. SHA256 `456cfc1e3da2492243a866ef7bb2a137ce3c605fb4e7eb4533ddd3807c242d6f`. Inspected ZIP/Mach-O has no provisioning profile, signature resources or LC_CODE_SIGNATURE and no private export/fixture files. SideStore must sign it. Only agent-created candidate files were replaced, after checking their prior hash; older user IPA files remain unchanged.
+
+The private regression restores the supplied photo-backup manifest read-only, stages confirmed corrections and historical preparation through engine APIs, and exports the authoritative clean snapshot. It checks stable ingredient/lot/photo identities, valid original purchases/receipts/settings/events, same28 mealIDs/dates/times/planID, and only the requested replacement breakfast recipe associations. It verifies four marinade origins, ten assigned portions, exact once-only deductions, correct storage, zero consumption, explicit spoilage/archive, idempotency and backup roundtrip. A disposable simulation tests defrost/cooking/eating/reversal; none of its consumption is written to the delivered snapshot. Actual photos are checked privately with file hashes/JPEG validation; Apple photo roundtrips use synthetic images so no private photograph reaches CI. Source ZIP and original attachment hashes remain unchanged.
+
+Initial native46560770396 at b82e731 executed43 cases:40 passed,3 failed. Two synthetic fixtures incorrectly mixed gram recipe quantities with a count-based definition before correction; the third expected stock text without its displayed category prefix. Corrected fixtures now exercise a valid count baseline→ingredient/lot grams→recipe/plan revision, with the full observed UI label. All43 pass in the final run; no product behavior was relaxed to hide failures. Actual-file schema validation also found a too-small legacy fingerprint bound and backup-only nested plan schema; both contracts were corrected and all9 generated documents revalidated. These earlier results are not represented as green.
+
+Scoped independent review has no open Critical/Important findings after pending-debit undo dependencies, estimated-conversion confidence, saved prepared-component planning estimates and stale private instruction text were corrected. The unnecessary already-refrigerated thaw task was removed. No live reset, restore, consumption or signing-secret change was performed. Private exports, photo bytes and purchase history are not tracked or bundled.
+
+Physical iPhone SideStore update, Files picker, notifications/background delivery and real-device photo restoration remain unverified. Whole-stock yield and uncertain storage require user measurement/confirmation. Generic food/serving/blend estimates and approximate historical times remain explicitly qualified; trace sodium may be incomplete. One raw lot cannot represent multiple simultaneous physical storage locations. Clean replacement is an explicit alternative, not an automatic merge. See [reconciliation workflow](RECONCILIATION_WORKFLOW.md), [installation](INSTALLATION_GUIDE.md) and [known limitations](KNOWN_LIMITATIONS.md).
+
+## Previous preparation workflow0.2.0 — verified December 1, 2026
 
 Tested repository source: `dcaff59019656c28ce412a31cb2f22b93b900fd0`. Application, core, tests, schemas and Xcode project are byte-identical to `d3cbfa7e7320d247a155c4d2d7146799db29e3ce`; the later commit adds a selectable standard macOS runner and documentation.
 
