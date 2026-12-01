@@ -13,7 +13,7 @@ struct TodayView: View {
             List {
                 Section(today) {
                     if let summary = try? StatisticsEngine.dailyNutrition(state: store.state, from: today, through: today, timeZone: store.state.settings.timeZone).first {
-                        NutritionSummary(nutrition: summary.consumed)
+                        NutritionSummary(nutrition: summary.consumed, context: "Actual logged consumption")
                         DailyTargetProgress(date: today, consumed: summary.consumed.values, waterML: summary.waterML)
                     } else {
                         NutritionSummary(nutrition: .init())

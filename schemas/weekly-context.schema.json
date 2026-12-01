@@ -186,6 +186,17 @@
               "type": "null"
             }
           ]
+        },
+        "referenceKinds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "genericEstimate",
+              "productLabel"
+            ]
+          }
         }
       },
       "required": [
@@ -335,6 +346,29 @@
               "type": "null"
             }
           ]
+        },
+        "nutritionKind": {
+          "type": "string",
+          "enum": [
+            "genericEstimate",
+            "productLabel"
+          ]
+        },
+        "servingWeightConfidence": {
+          "$ref": "#/$defs/QuantityConfidence"
+        },
+        "densityConfidence": {
+          "$ref": "#/$defs/QuantityConfidence"
+        },
+        "servingWeightSource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "densitySource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
         }
       },
       "required": [
@@ -812,6 +846,17 @@
               "type": "null"
             }
           ]
+        },
+        "stockDeductionPending": {
+          "type": "boolean"
+        },
+        "stockDeductionReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "quantityConfidence": {
+          "$ref": "#/$defs/QuantityConfidence"
         }
       },
       "required": [

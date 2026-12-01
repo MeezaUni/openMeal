@@ -16,6 +16,11 @@ public enum PreparationTasks {
         try InventoryEngine.mutate(&state, operationID: operationID, fingerprint: try InventoryEngine.fingerprint("completeTask", taskID)) { next in
             guard let index = next.tasks.firstIndex(where: { $0.id == taskID }), !next.tasks[index].completed else { throw DomainError("Task is missing or already completed") }
             let task = next.tasks[index]
+            if task.kind.lowercased().contains("defrost"), task.portionID == nil, task.batchID == nil,
+               let recipeID = task.recipeID, let recipe = next.recipes.first(where: { $0.id == recipeID }) {
+                let IDs = Set(recipe.ingredients.map(\.ingredientID))
+                guard !next.lots.contains(where: { IDs.contains($0.ingredientID) && InventoryStock.hasStock($0) && $0.storage.localizedCaseInsensitiveContains("unconfirmed") }) else { throw DomainError("Confirm the actual food storage in lot details before completing this defrost check") }
+            }
             guard task.batchRequirementID == nil || task.kind.lowercased().contains("defrost") else { throw DomainError("Confirm actual preparation to complete this batch task") }
             var stockID = task.batchID
             if let portion = task.portionID {

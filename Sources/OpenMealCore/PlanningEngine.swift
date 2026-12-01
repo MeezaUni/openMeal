@@ -231,8 +231,8 @@ public enum StatisticsEngine {
             let instant=try DateRules.instant(date:meal.date,time:meal.time,timeZone:meal.timeZone)
             let date=DateRules.dateString(instant,timeZone:timeZone)
             if date>=from && date<=through,let recipe=state.recipes.first(where:{$0.id==meal.recipeID}),recipe.servings>0 {
-                let estimate = try NutritionEngine.estimate(recipe: recipe, recipes: state.recipes, ingredients: state.ingredients)
-                planned[date,default:[]].append(NutritionEngine.scale(estimate,numerator:meal.servings,denominator:recipe.servings))
+                let estimate = try NutritionEngine.estimate(meal: meal, state: state)
+                planned[date,default:[]].append(estimate)
             }
         }
         for log in state.water {

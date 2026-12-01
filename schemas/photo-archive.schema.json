@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmeal.local/schemas/photo-archive.schema.json",
+  "title": "Private mapped photo archive manifest; no inventory",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "documentType": {
+      "const": "photoArchive"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ImageAsset"
+      },
+      "maxItems": 100000
+    },
+    "ingredientImages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PhotoAssociation"
+      },
+      "maxItems": 100000
+    },
+    "recipeImages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PhotoAssociation"
+      },
+      "maxItems": 100000
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "documentType",
+    "images",
+    "ingredientImages",
+    "recipeImages"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ImageAsset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "maxLength": 128
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "byteCount": {
+          "type": "integer",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "id",
+        "fileName",
+        "byteCount"
+      ],
+      "additionalProperties": true
+    },
+    "PhotoAssociation": {
+      "type": "object",
+      "properties": {
+        "entityID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "imageID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        }
+      },
+      "required": [
+        "entityID",
+        "imageID"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

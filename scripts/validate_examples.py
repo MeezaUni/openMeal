@@ -10,13 +10,13 @@ try:
 except ImportError:
  sys.exit('Install development dependency: python -m pip install jsonschema')
 ROOT=Path(__file__).resolve().parents[1]
-SCHEMAS={'mealPlan':'meal-plan','ingredientCatalogue':'ingredient-catalogue','pantry':'pantry','recipes':'recipes','weeklyContext':'weekly-context','backup':'backup','events':'events'}
+SCHEMAS={'mealPlan':'meal-plan','ingredientCatalogue':'ingredient-catalogue','pantry':'pantry','recipes':'recipes','weeklyContext':'weekly-context','backup':'backup','events':'events','photoArchive':'photo-archive','reconciliation':'reconciliation'}
 def main():
  failures=[]; count=0
  paths=sorted((ROOT/'examples').rglob('*.json'))+sorted((ROOT/'openMealUITests'/'Fixtures').glob('*.json'))
  for path in paths:
   try:
-   data=json.loads(path.read_text(encoding='utf-8-sig'));name=SCHEMAS[data['documentType']]
+   data=json.loads(path.read_text(encoding='utf-8-sig'));name=SCHEMAS[data.get('documentType','reconciliation' if 'expectedStates' in data else '')]
    schema=json.loads((ROOT/'schemas'/f'{name}.schema.json').read_text(encoding='utf-8-sig'))
    Draft202012Validator.check_schema(schema)
    errors=sorted(Draft202012Validator(schema,format_checker=FormatChecker()).iter_errors(data),key=lambda e:str(list(e.path)))

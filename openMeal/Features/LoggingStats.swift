@@ -17,7 +17,7 @@ struct LogView: View {
             }
             Section("Recent food") {
                 ForEach(store.state.consumptions.filter { !$0.reversed }.sorted { $0.timestamp > $1.timestamp }.prefix(30)) { log in
-                    VStack(alignment: .leading, spacing: 6) { Text(log.name); Text(log.timestamp.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary); NutritionSummary(nutrition: log.nutrition) }
+                    VStack(alignment: .leading, spacing: 6) { Text(log.name); Text(log.timestamp.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary); NutritionSummary(nutrition: log.nutrition, context: "Actual logged consumption") }
                         .swipeActions { Button("Undo", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: log.operationID, reversalID: UUID().uuidString) } } }
                 }
             }
@@ -119,7 +119,7 @@ struct StatsView: View {
                 else { Chart(waist) { item in PointMark(x: .value("Date", item.date), y: .value("cm", Format.double(item.value))); LineMark(x: .value("Date", item.date), y: .value("cm", Format.double(item.value))) }.frame(height: 180).accessibilityLabel("Recorded waist circumference in centimetres") }
             }
             Section("Weekly averages") { WeeklyAverages(days: summaries, zone: zone) }
-            Section("Daily records") { ForEach(summaries, id: \.date) { day in VStack(alignment: .leading) { Text(day.date).font(.headline); NutritionSummary(nutrition: day.consumed); Text("Water \(Format.number(day.waterML)) ml").font(.caption) } } }
+            Section("Daily records") { ForEach(summaries, id: \.date) { day in VStack(alignment: .leading) { Text(day.date).font(.headline); NutritionSummary(nutrition: day.consumed, context: "Actual logged consumption"); Text("Water \(Format.number(day.waterML)) ml").font(.caption) } } }
             Section("Spending") { SpendingSummary(lots: store.state.lots.filter { ($0.purchaseDate ?? "") >= from && ($0.purchaseDate ?? "") <= through }) }
             Section("Food removed") {
                 ForEach(store.state.transactions.filter { transaction in

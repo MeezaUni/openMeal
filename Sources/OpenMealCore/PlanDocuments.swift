@@ -173,7 +173,7 @@ public enum PlanImporter {
   for meal in p.meals {
    guard let recipe=next.recipes.first(where:{$0.id == meal.recipeID}) else { throw DomainError("Missing recipe for meal nutrition preview") }
    if recipeNutrition[recipe.id] == nil { recipeNutrition[recipe.id]=try NutritionEngine.estimate(recipe:recipe,recipes:next.recipes,ingredients:next.ingredients) }
-   if let estimate=recipeNutrition[recipe.id] { preview.mealNutrition[meal.id]=NutritionEngine.scale(estimate,numerator:meal.servings,denominator:recipe.servings) }
+   preview.mealNutrition[meal.id]=try NutritionEngine.estimate(meal:meal,state:next)
   }
   preview.shortages=try PlanningEngine.shoppingNeeds(state:next,meals:p.meals)
   preview.warnings += missingImages(next)
@@ -184,7 +184,7 @@ public enum PlanImporter {
  public static func minimumReaderVersion(for state: StoreState) -> Int { requiresReaderTwo(state) ? 2 : 1 }
  static func requiresReaderTwo<T: Encodable>(_ value:T) -> Bool {
   guard let data=try? CoreJSON.encoder().encode(value), let object=try? JSONSerialization.jsonObject(with:data) else { return false }
-  let fields:Set<String>=["stage","batchInputs","portionRecords","portionIDs","portionID","parentBatchID","assignedMealID","rawProteinGrams","rawProteinIngredientID","preparationTaskID","batchRequirementID","completionOperationID","fromStorage","toStorage","knownValues","nutritionReference","requiresStockMeasurement","stockQuantity","tasksBefore","tasksAfter","portions"]
+  let fields:Set<String>=["stage","batchInputs","portionRecords","portionIDs","portionID","parentBatchID","assignedMealID","rawProteinGrams","rawProteinIngredientID","preparationTaskID","batchRequirementID","completionOperationID","fromStorage","toStorage","knownValues","nutritionReference","requiresStockMeasurement","stockQuantity","stockDeductionPending","stockDeductionReason","quantityConfidence","nutritionKind","servingWeightConfidence","servingWeightSource","densityConfidence","densitySource","referenceKinds","tasksBefore","tasksAfter","portions"]
   func visit(_ value:Any) -> Bool {
    if let object=value as? [String:Any] {
     // portions is also a legacy scalar field on batches/logs; only its array form is new.
@@ -232,8 +232,13 @@ public enum PlanImporter {
     _=try UnitConverter.convert(line.quantity,from:line.unit,to:reference.referenceUnit,ingredient:ingredient)
    }
    if let quantity=line.stockQuantity { try positive(quantity); guard line.requiresStockMeasurement == true else { throw DomainError("Measured stock requires an explicit measurement flag") } }
+   if line.stockDeductionPending == true {
+    guard line.requiresStockMeasurement == true, line.stockQuantity == nil, line.lotID != nil, line.stockDeductionReason?.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty == false else { throw DomainError("Pending stock debit requires a selected whole-stock lot, measurement flag and reason") }
+   }
+   guard line.quantityConfidence != .unknown else { throw DomainError("A numeric ingredient quantity must be exact or estimated") }
   }
   func recipe(_ value:Recipe) throws {
+   guard !value.ingredients.contains(where:{$0.stockDeductionPending == true}) else { throw DomainError("Pending stock reconciliation belongs to confirmed historical preparation, not planned recipes") }
    let inputs=value.batchInputs ?? []; try unique(inputs)
    for input in inputs {
     try positive(input.portions); try reference(input.recipeID,recipeIDs); try reference(input.requirementID,requirementIDs)
@@ -322,7 +327,7 @@ public enum PlanImporter {
   for batch in allBatches {
    try estimate(batch.nutrition)
    if let snapshot=batch.recipeSnapshot { for line in snapshot.ingredients { try ingredientLine(line) } }
-   for line in batch.actualIngredients { try ingredientLine(line); if line.requiresStockMeasurement == true { guard line.stockQuantity != nil else { throw DomainError("Prepared history requires the measured stock debit") } } }
+   for line in batch.actualIngredients { try ingredientLine(line); if line.requiresStockMeasurement == true { guard line.stockQuantity != nil || line.stockDeductionPending == true else { throw DomainError("Prepared history requires a measured stock debit or explicit pending reconciliation") } } }
    if let recipeStage=batch.recipeSnapshot?.stage { guard batch.effectiveStage == recipeStage else { throw DomainError("Batch stage differs from its saved recipe") } }
    if batch.effectiveStage == .rawMarinated { guard batch.recipeSnapshot?.stage == .rawMarinated else { throw DomainError("Raw marinated batches require a raw marinated recipe snapshot") } }
    let inputs=batch.batchInputs ?? []; try unique(inputs)
@@ -354,7 +359,10 @@ public enum PlanImporter {
   let ingredients=Set(state.ingredients.map(\.id)), recipes=Set(state.recipes.map(\.id)), plans=Set(state.plans.map(\.id)), meals=Set(state.meals.map(\.id)), lots=Set(state.lots.map(\.id)), batches=Set(state.batches.map(\.id))
   func ref(_ id:String?,in ids:Set<String>) throws { if let id { guard ids.contains(id) else { throw DomainError("Missing reference \(id)") } } }
   func date(_ d:String?) throws { if let d { try DateRules.validateDate(d) } }
-  for i in state.ingredients { guard !i.name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { throw DomainError("Ingredient name required") }; try positive(i.referenceQuantity); try nutrition(i.nutrition); if let v=i.servingWeightGrams { try positive(v) }; if let v=i.densityGramsPerML { try positive(v) }; for (key,v) in i.conversions { try positive(v); let units=key.split(separator:":"); guard units.count == 2, MeasureUnit(rawValue:String(units[0])) != nil, MeasureUnit(rawValue:String(units[1])) != nil else { throw DomainError("Invalid conversion key") } }; if [i.nutrition.calories,i.nutrition.protein,i.nutrition.carbohydrates,i.nutrition.fat,i.nutrition.fiber,i.nutrition.sugar,i.nutrition.sodium].contains(where:{$0 != nil}), i.source?.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty != false { throw DomainError("Known nutrition requires an identifiable source") } }
+  for i in state.ingredients {
+   if i.servingWeightConfidence != nil { guard i.servingWeightGrams != nil, i.servingWeightConfidence != .unknown, i.servingWeightSource?.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty == false else { throw DomainError("Serving weight confidence requires positive weight and source") } }
+   if i.densityConfidence != nil { guard i.densityGramsPerML != nil, i.densityConfidence != .unknown, i.densitySource?.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty == false else { throw DomainError("Density confidence requires positive density and source") } }
+   guard !i.name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { throw DomainError("Ingredient name required") }; try positive(i.referenceQuantity); try nutrition(i.nutrition); if let v=i.servingWeightGrams { try positive(v) }; if let v=i.densityGramsPerML { try positive(v) }; for (key,v) in i.conversions { try positive(v); let units=key.split(separator:":"); guard units.count == 2, MeasureUnit(rawValue:String(units[0])) != nil, MeasureUnit(rawValue:String(units[1])) != nil else { throw DomainError("Invalid conversion key") } }; if [i.nutrition.calories,i.nutrition.protein,i.nutrition.carbohydrates,i.nutrition.fat,i.nutrition.fiber,i.nutrition.sugar,i.nutrition.sodium].contains(where:{$0 != nil}), i.source?.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty != false { throw DomainError("Known nutrition requires an identifiable source") } }
   func lines(_ lines:[RecipeIngredient], allowedLots:Set<String>? = nil, validateConversion:Bool = true) throws { try unique(lines); for l in lines { try ref(l.ingredientID,in:ingredients); try positive(l.quantity); try ref(l.lotID,in:allowedLots ?? lots); guard validateConversion, let i=state.ingredients.first(where:{$0.id == l.ingredientID}) else { continue }; _=try UnitConverter.convert(l.quantity,from:l.unit,to:i.defaultUnit,ingredient:i) } }
   for i in state.ingredients {
    if let preference=i.shoppingPreference {

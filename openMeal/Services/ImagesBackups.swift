@@ -102,7 +102,7 @@ extension UTType {
 }
 
 struct ExportDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json, .openMealBackup] }
+    static var readableContentTypes: [UTType] { [.json, .openMealBackup, .openMealPhotos] }
     var wrapper: FileWrapper
     init(data: Data) { wrapper = FileWrapper(regularFileWithContents: data) }
     init(wrapper: FileWrapper) { self.wrapper = wrapper }

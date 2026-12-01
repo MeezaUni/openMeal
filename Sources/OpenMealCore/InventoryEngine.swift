@@ -126,8 +126,9 @@ public enum InventoryEngine {
         }
     }
 
-    public static func prepare(state: inout StoreState, batch: PreparedBatch, operationID: String) throws {
+    public static func prepare(state: inout StoreState, batch: PreparedBatch, operationID: String, allowPendingStockReconciliation: Bool = false) throws {
         try mutate(&state, operationID: operationID, fingerprint: try fingerprint("prepare", batch)) { next in
+            let firstTransaction = next.transactions.count
             guard !next.batches.contains(where: { $0.id == batch.id }) else { throw DomainError("Batch ID already exists") }
             if let requirementID=batch.requirementID {
                 guard let requirement=next.batchRequirements.first(where:{$0.id==requirementID}),requirement.recipeID==batch.recipeSnapshot?.id else { throw DomainError("Batch requirement is missing or uses another recipe.") }
@@ -146,6 +147,18 @@ public enum InventoryEngine {
             for line in batch.actualIngredients {
                 try DecimalRules.positive(line.quantity, "Actual ingredient quantity")
                 guard let ingredient = next.ingredients.first(where: { $0.id == line.ingredientID }) else { throw DomainError("Unknown ingredient") }
+                if line.stockDeductionPending == true {
+                    guard allowPendingStockReconciliation, batch.preparedAt <= .now else { throw DomainError("Unknown historical stock debit requires an explicit reviewed reconciliation, never ordinary cooking") }
+                    guard line.requiresStockMeasurement == true, line.stockQuantity == nil,
+                          let reason = line.stockDeductionReason, !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                          let lotID = line.lotID, let index = next.lots.firstIndex(where: { $0.id == lotID && $0.ingredientID == line.ingredientID }),
+                          InventoryStock.isAvailable(next.lots[index]) else { throw DomainError("Pending whole-stock debit requires a selected usable lot, a reason and no guessed stock quantity") }
+                    // The edible amount is known/estimated; the original whole-food debit is not.
+                    // Hide the remaining whole stock until measured instead of subtracting juice grams.
+                    next.lots[index].remainingQuantity = nil; next.lots[index].confidence = .unknown
+                    next.transactions.append(.init(operationID: operationID, timestamp: batch.preparedAt, kind: .adjustment, ingredientID: line.ingredientID, lotID: lotID, batchID: batch.id, quantity: 0, unit: next.lots[index].unit, reason: "Pending stock reconciliation: " + reason, mealID: batch.mealID))
+                    continue
+                }
                 if line.requiresStockMeasurement == true && line.stockQuantity == nil { throw DomainError("Weigh the whole ingredient used separately from the edible yield before preparing") }
                 var required = line.stockQuantity ?? line.quantity
                 try DecimalRules.positive(required, "Actual stock used")
@@ -158,6 +171,7 @@ public enum InventoryEngine {
                 }
                 for index in candidates where required > 0 {
                     guard let available = next.lots[index].remainingQuantity else { continue }
+                    guard !next.lots[index].storage.localizedCaseInsensitiveContains("unconfirmed") else { throw DomainError("Confirm the actual storage location in lot details before preparing this food") }
                     let availableInLine: Decimal
                     do {
                         guard let quantity = try InventoryStock.knownQuantity(of: next.lots[index], ingredient: ingredient, unit: line.unit) else { continue }
@@ -168,6 +182,7 @@ public enum InventoryEngine {
                     let used = usedInLine == availableInLine ? available : try UnitConverter.convert(usedInLine, from: line.unit, to: next.lots[index].unit, ingredient: ingredient)
                     guard used <= available else { throw DomainError("Conversion would overdraw lot") }
                     next.lots[index].remainingQuantity = available - used
+                    if line.quantityConfidence == .estimated { next.lots[index].confidence = .estimated }
                     let lot = next.lots[index]
                     next.transactions.append(.init(operationID: operationID, kind: .preparation, ingredientID: line.ingredientID, lotID: lot.id, batchID: batch.id, quantity: -used, unit: lot.unit, reason: "Actual ingredients used", mealID: batch.mealID))
                     required -= usedInLine
@@ -237,6 +252,7 @@ public enum InventoryEngine {
                       task.recipeID == nil || task.recipeID == batch.recipeSnapshot?.id else { throw DomainError("Task does not match this preparation") }
                 next.tasks[index].completed = true; next.tasks[index].completionOperationID = operationID
             }
+            for index in firstTransaction..<next.transactions.count { next.transactions[index].timestamp = batch.preparedAt }
             if batch.stage != nil || batch.batchInputs != nil || batch.preparationTaskID != nil { next.schemaVersion = 2 }
         }
     }
@@ -304,13 +320,16 @@ public enum InventoryEngine {
         }
     }
 
-    public static func reconcile(state: inout StoreState, lotID: String, actualQuantity: Decimal, reason: String, operationID: String) throws {
-        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("reconcile", [lotID, actualQuantity.description, reason])) { next in
+    public static func reconcile(state: inout StoreState, lotID: String, actualQuantity: Decimal, confidence: QuantityConfidence = .exact, reason: String, operationID: String) throws {
+        // Preserve legacy exact-operation fingerprints so already committed retries remain valid.
+        let identity = confidence == .exact ? try fingerprint("reconcile", [lotID, actualQuantity.description, reason]) : try fingerprint("reconcileEstimated", [lotID, actualQuantity.description, confidence.rawValue, reason])
+        try mutate(&state, operationID: operationID, fingerprint: identity) { next in
+            guard confidence != .unknown else { throw DomainError("Known reconciliation requires exact or estimated confidence") }
             try DecimalRules.nonnegative(actualQuantity, "Actual quantity")
             guard !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("A reconciliation reason is required") }
             guard let index = next.lots.firstIndex(where: { $0.id == lotID }) else { throw DomainError("Unknown lot") }
             let before = next.lots[index].remainingQuantity
-            next.lots[index].remainingQuantity = actualQuantity; next.lots[index].confidence = .exact
+            next.lots[index].remainingQuantity = actualQuantity; next.lots[index].confidence = confidence
             next.transactions.append(.init(operationID: operationID, kind: .adjustment, ingredientID: next.lots[index].ingredientID, lotID: lotID, quantity: actualQuantity - (before ?? 0), unit: next.lots[index].unit, reason: (before == nil ? "Unknown quantity reconciled. " : "") + reason))
         }
     }
@@ -394,7 +413,13 @@ public enum InventoryEngine {
         }
         try validate(state)
         var next = state; try body(&next)
-        let lots = differences(state.lots, next.lots), batches = differences(state.batches, next.batches), meals = differences(state.meals, next.meals)
+        var lots = differences(state.lots, next.lots)
+        let batches = differences(state.batches, next.batches), meals = differences(state.meals, next.meals)
+        // A second historical pending debit can touch an already-unknown lot without
+        // changing its value. Keep that dependency in undo snapshots nonetheless.
+        let touchedLots = Set(next.transactions.dropFirst(state.transactions.count).compactMap(\.lotID))
+        for lot in state.lots where touchedLots.contains(lot.id) && !lots.0.contains(where: { $0.id == lot.id }) { lots.0.append(lot) }
+        for lot in next.lots where touchedLots.contains(lot.id) && !lots.1.contains(where: { $0.id == lot.id }) { lots.1.append(lot) }
         let tasks = differences(state.tasks, next.tasks)
         let ids = Set(state.consumptions.map(\.id))
         next.receipts.append(.init(id: operationID, fingerprint: fingerprint, undo: .init(lotsBefore: lots.0, lotsAfter: lots.1, batchesBefore: batches.0, batchesAfter: batches.1, mealsBefore: meals.0, mealsAfter: meals.1, consumptionIDs: next.consumptions.filter { !ids.contains($0.id) }.map(\.id), tasksBefore: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.0, tasksAfter: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.1)))

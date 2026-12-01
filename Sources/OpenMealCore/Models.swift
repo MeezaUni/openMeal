@@ -29,8 +29,13 @@ public struct NutritionEstimate: Codable, Equatable, Sendable {
     public var values: NutritionValues
     public var warnings: [String]
     public var knownValues: NutritionValues?
-    public init(values: NutritionValues = .init(), warnings: [String] = [], knownValues: NutritionValues? = nil) { self.values=values; self.warnings=warnings; self.knownValues=knownValues }
-    public var isComplete: Bool { values.calories != nil && values.protein != nil && values.carbohydrates != nil && values.fat != nil && warnings.isEmpty }
+    /// Provenance of calculated contributions; absent in legacy snapshots.
+    public var referenceKinds: [NutritionReferenceKind]?
+    public init(values: NutritionValues = .init(), warnings: [String] = [], knownValues: NutritionValues? = nil, referenceKinds: [NutritionReferenceKind]? = nil) { self.values=values; self.warnings=warnings; self.knownValues=knownValues; self.referenceKinds=referenceKinds }
+    public var hasCompleteMacros: Bool { values.calories != nil && values.protein != nil && values.carbohydrates != nil && values.fat != nil }
+    public var hasEstimates: Bool { referenceKinds?.contains(.genericEstimate) == true }
+    /// Completeness concerns calories and major macros; missing trace nutrients and source notes remain visible separately.
+    public var isComplete: Bool { hasCompleteMacros }
 }
 
 public struct ShoppingPreference: Codable, Equatable, Sendable {
@@ -66,9 +71,15 @@ public struct IngredientDefinition: Codable, Equatable, Identifiable, Sendable {
     public var notes: String?
     public var archived: Bool
     public var shoppingPreference: ShoppingPreference?
-    public init(id: String = UUID().uuidString, name: String, aliases: [String] = [], category: String = "Other", defaultUnit: MeasureUnit = .g, brand: String? = nil, barcode: String? = nil, imageID: String? = nil, nutrition: NutritionValues = .init(), referenceQuantity: Decimal = 100, referenceUnit: MeasureUnit = .g, basis: NutritionBasis = .raw, servingWeightGrams: Decimal? = nil, densityGramsPerML: Decimal? = nil, conversions: [String:Decimal] = [:], source: String? = nil, notes: String? = nil, archived: Bool = false, shoppingPreference: ShoppingPreference? = nil) {
+    public var nutritionKind: NutritionReferenceKind?
+    public var servingWeightConfidence: QuantityConfidence?
+    public var servingWeightSource: String?
+    public var densityConfidence: QuantityConfidence?
+    public var densitySource: String?
+    public init(id: String = UUID().uuidString, name: String, aliases: [String] = [], category: String = "Other", defaultUnit: MeasureUnit = .g, brand: String? = nil, barcode: String? = nil, imageID: String? = nil, nutrition: NutritionValues = .init(), referenceQuantity: Decimal = 100, referenceUnit: MeasureUnit = .g, basis: NutritionBasis = .raw, servingWeightGrams: Decimal? = nil, densityGramsPerML: Decimal? = nil, conversions: [String:Decimal] = [:], source: String? = nil, notes: String? = nil, archived: Bool = false, shoppingPreference: ShoppingPreference? = nil, nutritionKind: NutritionReferenceKind? = nil, servingWeightConfidence: QuantityConfidence? = nil, servingWeightSource: String? = nil, densityConfidence: QuantityConfidence? = nil, densitySource: String? = nil) {
         self.id=id; self.name=name; self.aliases=aliases; self.category=category; self.defaultUnit=defaultUnit; self.brand=brand; self.barcode=barcode; self.imageID=imageID; self.nutrition=nutrition; self.referenceQuantity=referenceQuantity; self.referenceUnit=referenceUnit; self.basis=basis; self.servingWeightGrams=servingWeightGrams; self.densityGramsPerML=densityGramsPerML; self.conversions=conversions; self.source=source; self.notes=notes; self.archived=archived
         self.shoppingPreference=shoppingPreference
+        self.nutritionKind=nutritionKind; self.servingWeightConfidence=servingWeightConfidence; self.servingWeightSource=servingWeightSource; self.densityConfidence=densityConfidence; self.densitySource=densitySource
     }
 }
 
@@ -124,8 +135,11 @@ public struct RecipeIngredient: Codable, Equatable, Identifiable, Sendable {
     public var nutritionReference: NutritionReference?
     public var requiresStockMeasurement: Bool?
     public var stockQuantity: Decimal?
-    public init(id: String = UUID().uuidString, ingredientID: String, quantity: Decimal, unit: MeasureUnit = .g, basis: NutritionBasis = .raw, optional: Bool = false, preparation: String? = nil, lotID: String? = nil, nutritionReference: NutritionReference? = nil, requiresStockMeasurement: Bool? = nil, stockQuantity: Decimal? = nil) {
-        self.id=id; self.ingredientID=ingredientID; self.quantity=quantity; self.unit=unit; self.basis=basis; self.optional=optional; self.preparation=preparation; self.lotID=lotID; self.nutritionReference=nutritionReference; self.requiresStockMeasurement=requiresStockMeasurement; self.stockQuantity=stockQuantity
+    public var stockDeductionPending: Bool?
+    public var stockDeductionReason: String?
+    public var quantityConfidence: QuantityConfidence?
+    public init(id: String = UUID().uuidString, ingredientID: String, quantity: Decimal, unit: MeasureUnit = .g, basis: NutritionBasis = .raw, optional: Bool = false, preparation: String? = nil, lotID: String? = nil, nutritionReference: NutritionReference? = nil, requiresStockMeasurement: Bool? = nil, stockQuantity: Decimal? = nil, stockDeductionPending: Bool? = nil, stockDeductionReason: String? = nil, quantityConfidence: QuantityConfidence? = nil) {
+        self.id=id; self.ingredientID=ingredientID; self.quantity=quantity; self.unit=unit; self.basis=basis; self.optional=optional; self.preparation=preparation; self.lotID=lotID; self.nutritionReference=nutritionReference; self.requiresStockMeasurement=requiresStockMeasurement; self.stockQuantity=stockQuantity; self.stockDeductionPending=stockDeductionPending; self.stockDeductionReason=stockDeductionReason; self.quantityConfidence=quantityConfidence
     }
 }
 

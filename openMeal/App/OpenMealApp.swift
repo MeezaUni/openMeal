@@ -129,25 +129,25 @@ extension View {
 
 struct NutritionSummary: View {
     let nutrition: NutritionEstimate
-    private func nutrient(_ label: String, _ key: KeyPath<NutritionValues, Decimal?>, unit: String) -> String {
-        if let complete = nutrition.values[keyPath: key] { return "\(label): \(Format.number(complete)) \(unit)" }
-        if let known = nutrition.knownValues?[keyPath: key] { return "\(label): Known subtotal \(Format.number(known)) \(unit)" }
-        return "\(label): Unknown"
-    }
-    private var incomplete: Bool {
-        [nutrition.values.calories, nutrition.values.protein, nutrition.values.carbohydrates, nutrition.values.fat].contains { $0 == nil }
-    }
+    var context: String? = nil
+    private func nutrient(_ label: String, _ key: KeyPath<NutritionValues, Decimal?>, unit: String) -> String { NutritionPresentation.nutrient(label, key: key, unit: unit, estimate: nutrition) }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let context { Text(context).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+            Text(NutritionPresentation.status(nutrition)).font(.caption).foregroundStyle(.secondary)
             Text(nutrient("Calories", \.calories, unit: "kcal")).font(.title2.weight(.semibold))
             VStack(alignment: .leading, spacing: 4) {
                 Text(nutrient("Protein", \.protein, unit: "g"))
                 Text(nutrient("Carbs", \.carbohydrates, unit: "g"))
                 Text(nutrient("Fat", \.fat, unit: "g"))
             }.font(.subheadline).foregroundStyle(.secondary)
-            if incomplete { Text("Nutrition incomplete. Known subtotals include only calculated contributions.").font(.caption).foregroundStyle(.secondary) }
-            if !nutrition.warnings.isEmpty {
-                DisclosureGroup("Nutrition details") { ForEach(Array(Set(nutrition.warnings)).sorted(), id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) } }
+            if !nutrition.hasCompleteMacros { Text("Known subtotals include only calculated contributions; missing ingredients are not zero.").font(.caption).foregroundStyle(.secondary) }
+            if nutrition.hasEstimates { Text("Generic food or serving estimates are used. Measured edible grams can replace standard count weights.").font(.caption).foregroundStyle(.secondary) }
+            DisclosureGroup("Nutrition details") {
+                Text(nutrient("Fiber", \.fiber, unit: "g")).font(.caption)
+                Text(nutrient("Sugar", \.sugar, unit: "g")).font(.caption)
+                Text(nutrient("Sodium", \.sodium, unit: "mg")).font(.caption)
+                ForEach(Array(Set(nutrition.warnings)).sorted(), id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
             }
         }.accessibilityElement(children: .combine)
     }

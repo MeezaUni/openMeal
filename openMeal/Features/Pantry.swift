@@ -86,10 +86,34 @@ struct IngredientEditor: View {
                     Picker("Basis", selection: $ingredient.basis) { ForEach(NutritionBasis.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     NumericField(title: "Calories (kcal)", text: $calories); NumericField(title: "Protein (g)", text: $protein); NumericField(title: "Carbohydrates (g)", text: $carbs); NumericField(title: "Fat (g)", text: $fat); NumericField(title: "Fiber (g)", text: $fiber)
                     NumericField(title: "Sugar (g)", text: $sugar); NumericField(title: "Sodium (mg)", text: $sodium)
+                    Picker("Nutrition status", selection: $ingredient.nutritionKind) {
+                        Text("Unspecified / missing reference").tag(NutritionReferenceKind?.none)
+                        Text("Generic estimated nutrition").tag(NutritionReferenceKind?.some(.genericEstimate))
+                        Text("Verified product label").tag(NutritionReferenceKind?.some(.productLabel))
+                    }
                     TextField("Nutrition source", text: Binding($ingredient.source, replacingNilWith: ""))
                     Text("Leave unavailable nutrients blank. Unknown values remain unknown.").font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("Explicit conversions") { NumericField(title: "One piece weighs (g)", text: $serving); NumericField(title: "Density (g per ml)", text: $density) }
+                Section("Count serving estimate or measurement") {
+                    NumericField(title: "Edible weight per piece (g)", text: $serving)
+                    Picker("Serving weight confidence", selection: $ingredient.servingWeightConfidence) {
+                        Text("Not classified").tag(QuantityConfidence?.none)
+                        Text("Measured").tag(QuantityConfidence?.some(.exact))
+                        Text("Estimated standard serving").tag(QuantityConfidence?.some(.estimated))
+                    }
+                    TextField("Serving weight source", text: Binding($ingredient.servingWeightSource, replacingNilWith: ""))
+                    Text("A standard serving estimates planned nutrition. Enter actual edible grams when weighed; stock remains in its recorded unit.").font(.footnote).foregroundStyle(.secondary)
+                }
+                Section("Mass and volume conversion") {
+                    NumericField(title: "Density (g per ml)", text: $density)
+                    Picker("Density confidence", selection: $ingredient.densityConfidence) {
+                        Text("Not classified").tag(QuantityConfidence?.none)
+                        Text("Measured / verified").tag(QuantityConfidence?.some(.exact))
+                        Text("Estimated").tag(QuantityConfidence?.some(.estimated))
+                    }
+                    TextField("Density source", text: Binding($ingredient.densitySource, replacingNilWith: ""))
+                    Text("Leave blank to keep grams and millilitres separate. One litre is not assumed to equal 1,000 g.").font(.footnote).foregroundStyle(.secondary)
+                }
                 Section { TextField("Notes", text: Binding($ingredient.notes, replacingNilWith: ""), axis: .vertical); Toggle("Archived", isOn: $ingredient.archived) }
             }
         }.onAppear {
@@ -104,6 +128,8 @@ struct IngredientEditor: View {
             ingredient.referenceQuantity = try Format.decimal(reference)
             ingredient.nutrition = try NutritionValues(calories: Format.optional(calories), protein: Format.optional(protein), carbohydrates: Format.optional(carbs), fat: Format.optional(fat), fiber: Format.optional(fiber), sugar: Format.optional(sugar), sodium: Format.optional(sodium))
             ingredient.servingWeightGrams = try Format.optional(serving); ingredient.densityGramsPerML = try Format.optional(density)
+            if ingredient.servingWeightGrams == nil { ingredient.servingWeightConfidence = nil; ingredient.servingWeightSource = nil }
+            if ingredient.densityGramsPerML == nil { ingredient.densityConfidence = nil; ingredient.densitySource = nil }
             if let index = state.ingredients.firstIndex(where: { $0.id == ingredient.id }) { state.ingredients[index] = ingredient } else { state.ingredients.append(ingredient) }
         }) { dismiss() }
     }
@@ -129,7 +155,9 @@ struct IngredientDetail: View {
                     Text(Format.stockSummary(stock)).accessibilityIdentifier("ingredient-stock-\(id)")
                     if !stock.unconvertedUnits.isEmpty { Text("Some stock is shown separately because a unit conversion has not been recorded.").font(.caption).foregroundStyle(.secondary) }
                 }
-                Section("Nutrition per \(Format.number(item.referenceQuantity)) \(item.referenceUnit.rawValue) · \(item.basis.rawValue)") { NutritionSummary(nutrition: .init(values: item.nutrition)); if let source = item.source { Text(source).font(.caption) } }
+                Section("Nutrition per \(Format.number(item.referenceQuantity)) \(item.referenceUnit.rawValue) · \(item.basis.rawValue)") { NutritionSummary(nutrition: .init(values: item.nutrition, referenceKinds: item.nutritionKind.map { [$0] })); if let source = item.source { Text(source).font(.caption) }
+                    if let weight = item.servingWeightGrams { Text("Edible weight per piece: \(item.servingWeightConfidence == .estimated ? "≈" : "")\(Format.number(weight)) g").font(.caption); if let source = item.servingWeightSource { Text(source).font(.caption) } }
+                    if let density = item.densityGramsPerML { Text("Density: \(item.densityConfidence == .estimated ? "≈" : "")\(Format.number(density)) g/ml").font(.caption); if let source = item.densitySource { Text(source).font(.caption) } } }
                 Section("Inventory lots") {
                     ForEach(store.state.lots.filter { $0.ingredientID == id }) { lot in NavigationLink { LotDetail(id: lot.id) } label: {
                         VStack(alignment: .leading, spacing: 4) {

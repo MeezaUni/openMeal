@@ -30,7 +30,11 @@ public enum InventoryStock {
             let groupUnit = converted == nil ? lot.unit : target
             let quantity = converted ?? remaining
             var group = groups[groupUnit] ?? InventoryStockGroup(unit: groupUnit)
-            if lot.confidence == .estimated { group.estimatedQuantity += quantity } else { group.exactQuantity += quantity }
+            let sourceIsMass = [MeasureUnit.g,.kg].contains(lot.unit), targetIsMass = [MeasureUnit.g,.kg].contains(groupUnit)
+            let sourceIsVolume = [MeasureUnit.ml,.l,.tsp,.tbsp].contains(lot.unit), targetIsVolume = [MeasureUnit.ml,.l,.tsp,.tbsp].contains(groupUnit)
+            let estimatedDensity = ingredient.densityConfidence == .estimated && ((sourceIsMass && targetIsVolume) || (sourceIsVolume && targetIsMass))
+            let estimatedServing = ingredient.servingWeightConfidence == .estimated && lot.unit != groupUnit && (lot.unit == .count || groupUnit == .count)
+            if lot.confidence == .estimated || estimatedDensity || estimatedServing { group.estimatedQuantity += quantity } else { group.exactQuantity += quantity }
             groups[groupUnit] = group
         }
         let ordered = groups.values.sorted { lhs, rhs in

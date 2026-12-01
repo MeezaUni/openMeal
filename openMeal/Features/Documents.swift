@@ -14,6 +14,11 @@ struct DocumentsView: View {
     @State private var restoreState: StoreState?
     @State private var photoRestore: PhotoBackup.Validated?
     @State private var confirmRestore = false
+    @State private var importingPhotos = false
+    @State private var choosingRestorePhotos = false
+    @State private var restoreRequiresPhotos = false
+    @State private var photoSource: MappedPhotos.Validated?
+    @State private var photoPreview: PhotoArchivePreview?
     @State private var document = ExportDocument(data: Data())
     @State private var exportType = UTType.json
     @State private var filename = "openMeal"
@@ -30,7 +35,7 @@ struct DocumentsView: View {
     @State private var showShare = false
     var body: some View {
         Form {
-            Section("Plan import") { Button("Choose JSON plan or catalogue", systemImage: "square.and.arrow.down") { input = nil; preview = nil; importedEnvelope = nil; importing = true }; Text("Import is previewed and validated before a single atomic save.").font(.caption).foregroundStyle(.secondary) }
+            Section("Plan import") { NavigationLink("Reconcile exported data") { ReconciliationImportView() }; Button("Choose JSON plan or catalogue", systemImage: "square.and.arrow.down") { input = nil; preview = nil; importedEnvelope = nil; importing = true }; Text("Import is previewed and validated before a single atomic save.").font(.caption).foregroundStyle(.secondary) }
             if let preview {
                 Section("Import preview") {
                     LabeledContent("Document", value: preview.documentID); LabeledContent("Revision", value: "\(preview.revision)")
@@ -59,15 +64,37 @@ struct DocumentsView: View {
                 Button("Save context to Files", systemImage: "square.and.arrow.up") { exportContext(share: false) }
                 Button("Share context", systemImage: "square.and.arrow.up") { exportContext(share: true) }
             }
+            Section("Private photo archive") {
+                Button("Save mapped photo archive", systemImage: "photo.on.rectangle.angled") {
+                    do { document=ExportDocument(wrapper:try MappedPhotos.create(state:store.state)); exportType = .openMealPhotos; filename="openMeal-photos-\(Format.date(.now))"; exporting=true }
+                    catch { store.error=error.localizedDescription }
+                }.accessibilityIdentifier("save-photo-archive")
+                Button("Preview photo archive import") { photoSource=nil;photoPreview=nil;importingPhotos=true }.accessibilityIdentifier("preview-photo-archive")
+                Text("Photo files and original ingredient/recipe mappings only. A full photo backup can also supply photos without importing its old pantry or history.").font(.caption).foregroundStyle(.secondary)
+                if let photoPreview {
+                    Text("\(photoPreview.addedImages) added photos · \(photoPreview.ingredientAssignments) ingredient mappings · \(photoPreview.recipeAssignments) recipe mappings")
+                    if photoPreview.isDuplicate { Text("Photo mappings are already present; missing local files can still be restored.") }
+                    ForEach(photoPreview.warnings,id: \.self) { Text($0).font(.caption) }
+                    Button("Import photos and mappings") {
+                        do { if let photoSource { try MappedPhotos.merge(photoSource,store:store) };photoSource=nil;self.photoPreview=nil }
+                        catch { store.error=error.localizedDescription }
+                    }.accessibilityIdentifier("confirm-photo-archive")
+                    Button("Cancel photo import",role:.cancel) { photoSource=nil;self.photoPreview=nil }
+                }
+            }
             Section("Backup & restoration") {
                 Button("Save photo-inclusive backup") { do { document = ExportDocument(wrapper: try PhotoBackup.create(state: store.state)); exportType = .openMealBackup; filename = "openMeal-\(Format.date(.now))"; exporting = true } catch { store.error = error.localizedDescription } }
                 Button("Save JSON database backup") { do { document = ExportDocument(data: try DocumentExporter.backup(state: store.state)); exportType = .json; filename = "openMeal-database-\(Format.date(.now))"; exporting = true } catch { store.error = error.localizedDescription } }
                 Text("JSON backups contain photo references. Use the photo-inclusive package to restore photos on another device.").font(.caption).foregroundStyle(.secondary)
-                Button("Preview backup restoration", systemImage: "arrow.counterclockwise") { restoring = true }
+                Button("Preview backup restoration", systemImage: "arrow.counterclockwise") { restoreState=nil;photoRestore=nil;restoreRequiresPhotos=false;restoring = true }
                 if let state = restoreState ?? photoRestore?.state {
                     Text("Replace current data with \(state.ingredients.count) ingredients, \(state.recipes.count) recipes, \(state.meals.count) meals, \(state.consumptions.count) consumption records, and \(state.images.count) photos.")
-                    Button("Restore and replace current database", role: .destructive) { confirmRestore = true }
-                    Button("Cancel restoration", role: .cancel) { restoreState = nil; photoRestore = nil }
+                    if restoreRequiresPhotos {
+                        Text("This JSON references photos missing from this installation. Choose your saved photo archive or photo-inclusive backup before restoring.").font(.caption)
+                    }
+                    if restoreState != nil { Button("Attach photo archive to this snapshot") { choosingRestorePhotos=true } }
+                    Button("Restore and replace current database", role: .destructive) { confirmRestore = true }.disabled(restoreRequiresPhotos)
+                    Button("Cancel restoration", role: .cancel) { restoreState = nil; photoRestore = nil;restoreRequiresPhotos=false }
                 }
             }
         }.environment(\.timeZone, TimeZone(identifier: store.state.settings.timeZone) ?? .current).navigationTitle("Import & export").toolbar { Button("Done") { dismiss() } }.operationErrors()
@@ -77,16 +104,32 @@ struct DocumentsView: View {
             .fileImporter(isPresented: $restoring, allowedContentTypes: [.json, .openMealBackup]) { result in
                 read(result) { url in
                     let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]); guard values.isSymbolicLink != true else { throw DomainError("Symbolic links are not backups.") }
-                    if values.isDirectory == true { photoRestore = try PhotoBackup.validate(url: url); restoreState = nil }
+                    if values.isDirectory == true { photoRestore = try PhotoBackup.validate(url: url); restoreState = nil;restoreRequiresPhotos=false }
                     else {
                         let replacement = try DocumentExporter.restore(data: boundedRead(url))
-                        for asset in replacement.images { let bytes = try Data(contentsOf: LocalImages.url(asset)); _ = try LocalImages.validated(bytes); guard bytes.count == asset.byteCount else { throw DomainError("Photo missing or changed. Restore a photo-inclusive backup instead.") } }
+                        restoreRequiresPhotos = replacement.images.contains { asset in
+                            guard let url=try? LocalImages.url(asset),let bytes=try? Data(contentsOf:url),bytes.count == asset.byteCount,(try? LocalImages.validated(bytes)) != nil else { return true };return false
+                        }
                         restoreState = replacement; photoRestore = nil
                     }
                 }
             }
+            .fileImporter(isPresented: $importingPhotos, allowedContentTypes: [.openMealPhotos,.openMealBackup,.folder]) { result in
+                read(result) { url in
+                    let source=try MappedPhotos.validate(url:url)
+                    let candidate=try PhotoArchive.preview(manifest:source.manifest,state:store.state)
+                    photoSource=source;photoPreview=candidate
+                }
+            }
+            .fileImporter(isPresented: $choosingRestorePhotos, allowedContentTypes: [.openMealPhotos,.openMealBackup,.folder]) { result in
+                read(result) { url in
+                    guard let restoreState else { throw DomainError("Choose the clean database snapshot first") }
+                    let source=try MappedPhotos.validate(url:url)
+                    photoRestore=try MappedPhotos.combine(replacement:restoreState,source:source);restoreRequiresPhotos=false
+                }
+            }
             .fileExporter(isPresented: $exporting, document: document, contentType: exportType, defaultFilename: filename) { result in if case .failure(let error) = result { store.error = error.localizedDescription } }
-            .confirmationDialog("Replace all current openMeal data?", isPresented: $confirmRestore, titleVisibility: .visible) { Button("Replace with validated backup", role: .destructive) { do { if let photoRestore { try PhotoBackup.restore(photoRestore, store: store) } else if let restoreState { try store.restore(restoreState) }; self.photoRestore = nil; self.restoreState = nil } catch { store.error = error.localizedDescription } }; Button("Cancel", role: .cancel) {} } message: { Text("Create a backup first if you need to preserve the current database. Restoration replaces rather than merges.") }
+            .confirmationDialog("Replace all current openMeal data?", isPresented: $confirmRestore, titleVisibility: .visible) { Button("Replace with validated backup", role: .destructive) { do { if let photoRestore { try PhotoBackup.restore(photoRestore, store: store) } else if let restoreState { try store.restore(restoreState) }; self.photoRestore = nil; self.restoreState = nil;restoreRequiresPhotos=false } catch { store.error = error.localizedDescription } }; Button("Cancel", role: .cancel) {} } message: { Text("Create a backup first if you need to preserve the current database. Restoration replaces rather than merges.") }
             .sheet(isPresented: Binding(get: { exportPreview != nil }, set: { if !$0 { exportPreview = nil } })) { NavigationStack { ScrollView { Text(exportPreview ?? "").font(.system(.caption, design: .monospaced)).textSelection(.enabled).padding() }.navigationTitle("Context preview").toolbar { Button("Done") { exportPreview = nil } } } }
             .sheet(isPresented: $showShare, onDismiss: { if let shareURL { try? FileManager.default.removeItem(at: shareURL) }; shareURL = nil }) { if let shareURL { ShareSheet(urls: [shareURL]) } }
             .onAppear {

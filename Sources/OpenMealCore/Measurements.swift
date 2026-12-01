@@ -70,12 +70,33 @@ public enum NutritionEngine {
             try DecimalRules.positive(ingredient.referenceQuantity, "Nutrition reference quantity")
             try DecimalRules.nutrition(ingredient.nutrition)
             var contribution = NutritionEstimate()
+            var kinds: [NutritionReferenceKind] = []
+            func recordKind(_ kind: NutritionReferenceKind) { if !kinds.contains(kind) { kinds.append(kind) } }
+            if line.quantityConfidence == .estimated {
+                recordKind(.genericEstimate)
+                contribution.warnings.append("\(ingredient.name): ingredient quantity is an explicitly recorded estimate, not an individually confirmed measurement")
+            }
             func converted(to unit: MeasureUnit, basis: NutritionBasis) -> Decimal? {
                 guard line.basis == basis, basis != .unspecified else {
                     contribution.warnings.append("\(ingredient.name): nutrition basis \(basis.rawValue) cannot estimate \(line.basis.rawValue) quantity")
                     return nil
                 }
-                do { return try UnitConverter.convert(line.quantity, from: line.unit, to: unit, ingredient: ingredient) }
+                do {
+                    let value = try UnitConverter.convert(line.quantity, from: line.unit, to: unit, ingredient: ingredient)
+                    if line.unit != unit {
+                        if line.unit == .count || unit == .count, let weight = ingredient.servingWeightGrams, ingredient.servingWeightConfidence == .estimated {
+                            recordKind(.genericEstimate)
+                            contribution.warnings.append("\(ingredient.name): estimated serving weight \(weight) g per count from \(ingredient.servingWeightSource ?? "configured default"); actual edible grams override this nutrition estimate")
+                        }
+                        let mass: Set<MeasureUnit> = [.g, .kg]
+                        let volume: Set<MeasureUnit> = [.ml, .l, .tsp, .tbsp]
+                        if (mass.contains(line.unit) && volume.contains(unit) || volume.contains(line.unit) && mass.contains(unit)), let density = ingredient.densityGramsPerML, ingredient.densityConfidence == .estimated {
+                            recordKind(.genericEstimate)
+                            contribution.warnings.append("\(ingredient.name): estimated density \(density) g per ml from \(ingredient.densitySource ?? "configured default")")
+                        }
+                    }
+                    return value
+                }
                 catch { contribution.warnings.append("\(ingredient.name): \(error.localizedDescription)"); return nil }
             }
             let quantity = converted(to: ingredient.referenceUnit, basis: ingredient.basis)
@@ -87,9 +108,11 @@ public enum NutritionEngine {
                 referenceQuantity = converted(to: reference.referenceUnit, basis: reference.basis)
             }
             var usedReference = false
+            var usedIngredient = false
             for (index, key) in keys.enumerated() {
                 if let value = ingredient.nutrition[keyPath: key], let quantity {
                     contribution.values[keyPath: key] = value * quantity / ingredient.referenceQuantity
+                    usedIngredient = true
                 } else if ingredient.nutrition[keyPath: key] == nil, let reference = line.nutritionReference, let value = reference.values[keyPath: key], let referenceQuantity {
                     contribution.values[keyPath: key] = value * referenceQuantity / reference.referenceQuantity
                     usedReference = true
@@ -97,10 +120,18 @@ public enum NutritionEngine {
                 if let value = contribution.values[keyPath: key] { try DecimalRules.nonnegative(value, "Estimated nutrient") }
                 else { contribution.warnings.append("\(ingredient.name): \(labels[index]) is unknown") }
             }
+            if usedIngredient, let kind = ingredient.nutritionKind {
+                recordKind(kind)
+                let label = kind == .genericEstimate ? "generic estimate" : "product label"
+                contribution.warnings.append("\(ingredient.name): \(label) from \(ingredient.source ?? "source not recorded") (per \(ingredient.referenceQuantity) \(ingredient.referenceUnit.rawValue), \(ingredient.basis.rawValue))")
+            }
             if usedReference, let reference = line.nutritionReference {
+                recordKind(reference.kind)
                 let kind = reference.kind == .genericEstimate ? "generic estimate" : "product label"
                 contribution.warnings.append("\(ingredient.name): \(kind) from \(reference.source) (per \(reference.referenceQuantity) \(reference.referenceUnit.rawValue), \(reference.basis.rawValue))")
             }
+            contribution.referenceKinds = kinds.isEmpty ? nil : kinds.sorted { $0.rawValue < $1.rawValue }
+            contribution.warnings = Array(Set(contribution.warnings)).sorted()
             estimates.append(contribution)
         }
         guard !estimates.isEmpty else { return .init(warnings: ["No ingredient nutrition is available"]) }
@@ -129,7 +160,8 @@ public enum NutritionEngine {
     /// Sums saved estimates without replacing unavailable contributions with zero.
     public static func combine(_ estimates: [NutritionEstimate]) -> NutritionEstimate {
         guard !estimates.isEmpty else { return .init() }
-        var result = NutritionEstimate(warnings: estimates.flatMap(\.warnings), knownValues: .init())
+        let kinds = Set(estimates.flatMap { ($0.referenceKinds ?? []).map(\.rawValue) }).sorted().compactMap(NutritionReferenceKind.init(rawValue:))
+        var result = NutritionEstimate(warnings: Array(Set(estimates.flatMap(\.warnings))).sorted(), knownValues: .init(), referenceKinds: kinds.isEmpty ? nil : kinds)
         for key in keys {
             var complete = true
             var subtotal: Decimal?
