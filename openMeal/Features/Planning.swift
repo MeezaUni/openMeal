@@ -19,7 +19,11 @@ struct TodayView: View {
                 Section("Meals") { ForEach(meals) { meal in NavigationLink { MealDetail(id: meal.id) } label: { MealRow(meal: meal) } }; if meals.isEmpty { Text("No meals planned for this day.").foregroundStyle(.secondary); NavigationLink("Plan a meal", destination: PlanView()) } }
                 Section("Food logged") {
                     if let summary = try? StatisticsEngine.dailyNutrition(state: store.state, from: today, through: today, timeZone: store.state.settings.timeZone).first {
-                        MealNutritionLine(estimate: summary.consumed)
+                        if store.state.consumptions.contains(where: { !$0.reversed && $0.effectiveDate(timeZone: zone) == today }) {
+                            MealNutritionLine(estimate: summary.consumed)
+                        } else {
+                            Text("No food logged for this day.").foregroundStyle(.secondary)
+                        }
                         DisclosureGroup("Nutrition details & targets") {
                             NutritionSummary(nutrition: summary.consumed, context: "Actual logged consumption")
                             DailyTargetProgress(date: today, consumed: summary.consumed.values, waterML: summary.waterML)
