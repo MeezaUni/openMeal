@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openmeal.local/schemas/photo-archive.schema.json",
   "title": "Private mapped photo archive manifest; no inventory",
+  "description": "Independent schema version 1. Consumption dates and minimum reader version 3 belong to the full backup, not this photo-only manifest.",
   "type": "object",
   "properties": {
     "schemaVersion": {

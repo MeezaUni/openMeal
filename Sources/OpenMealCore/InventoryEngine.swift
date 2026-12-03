@@ -253,22 +253,40 @@ public enum InventoryEngine {
                 next.tasks[index].completed = true; next.tasks[index].completionOperationID = operationID
             }
             for index in firstTransaction..<next.transactions.count { next.transactions[index].timestamp = batch.preparedAt }
-            if batch.stage != nil || batch.batchInputs != nil || batch.preparationTaskID != nil { next.schemaVersion = 2 }
+            if batch.stage != nil || batch.batchInputs != nil || batch.preparationTaskID != nil { next.schemaVersion = max(next.schemaVersion, 2) }
         }
     }
 
-    public static func consume(state: inout StoreState, batchID: String, portions: Decimal, mealID: String?, operationID: String) throws {
-        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("consume", [batchID, portions.description, mealID ?? ""])) { next in
-            try useBatch(&next, batchID: batchID, portions: portions, quantity: nil, mealID: mealID, operationID: operationID, waste: false)
+    public static func consume(state: inout StoreState, batchID: String, portions: Decimal, mealID: String?, operationID: String, consumedDate: String? = nil, consumedTimeZone: String? = nil) throws {
+        try ConsumptionLog.validateConsumedDate(consumedDate, timeZone: consumedTimeZone)
+        let input = [batchID, portions.description, mealID ?? ""] + (consumedDate.map { [$0, consumedTimeZone!] } ?? [])
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("consume", input)) { next in
+            try useBatch(&next, batchID: batchID, portions: portions, quantity: nil, mealID: mealID, operationID: operationID, waste: false, consumedDate: consumedDate, consumedTimeZone: consumedTimeZone)
+        }
+    }
+
+    /// Corrects only date metadata. Edit again to correct a mistake; the original intake remains reversible.
+    public static func correctConsumptionDate(state: inout StoreState, consumptionID: String, date: String, timeZone: String, operationID: String) throws {
+        try ConsumptionLog.validateConsumedDate(date, timeZone: timeZone)
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("consumptionDate", [consumptionID, date, timeZone]), recordUndo: false) { next in
+            guard let index = next.consumptions.firstIndex(where: { $0.id == consumptionID }), !next.consumptions[index].reversed else { throw DomainError("Select an active consumption record") }
+            let before = next.consumptions[index]
+            next.consumptions[index].consumedDate = date
+            next.consumptions[index].consumedTimeZone = timeZone
+            // Keep the audit independent of stock references so it cannot prevent later stock undo.
+            let previous = before.consumedDate.map { "\($0) [\(before.consumedTimeZone!)]" } ?? "recorded timestamp \(before.timestamp)"
+            next.transactions.append(.init(operationID: operationID, kind: .adjustment, quantity: 0, unit: .count, reason: "Consumption \(consumptionID) date eaten corrected from \(previous) to \(date) [\(timeZone)]"))
         }
     }
 
     /// `quantity` is expressed in the batch's explicit prepared yield unit.
-    public static func consumeWeight(state: inout StoreState, batchID: String, quantity: Decimal, operationID: String, mealID: String? = nil) throws {
-        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("consumeWeight", [batchID, quantity.description, mealID ?? ""])) { next in
+    public static func consumeWeight(state: inout StoreState, batchID: String, quantity: Decimal, operationID: String, mealID: String? = nil, consumedDate: String? = nil, consumedTimeZone: String? = nil) throws {
+        try ConsumptionLog.validateConsumedDate(consumedDate, timeZone: consumedTimeZone)
+        let input = [batchID, quantity.description, mealID ?? ""] + (consumedDate.map { [$0, consumedTimeZone!] } ?? [])
+        try mutate(&state, operationID: operationID, fingerprint: try fingerprint("consumeWeight", input)) { next in
             try DecimalRules.positive(quantity, "Consumed quantity")
             guard let batch = next.batches.first(where: { $0.id == batchID }), let original = batch.preparedQuantity else { throw DomainError("Weigh and record the prepared batch yield first") }
-            try useBatch(&next, batchID: batchID, portions: quantity * batch.originalPortions / original, quantity: quantity, mealID: mealID, operationID: operationID, waste: false)
+            try useBatch(&next, batchID: batchID, portions: quantity * batch.originalPortions / original, quantity: quantity, mealID: mealID, operationID: operationID, waste: false, consumedDate: consumedDate, consumedTimeZone: consumedTimeZone)
         }
     }
 
@@ -365,11 +383,11 @@ public enum InventoryEngine {
         }
         next.receipts[receiptIndex].reversedBy = reversalID
         next.receipts.append(.init(id: reversalID, fingerprint: identity))
-        if PlanImporter.minimumReaderVersion(for: next) == 2 { next.schemaVersion = 2 }
+        next.schemaVersion = max(next.schemaVersion, PlanImporter.minimumReaderVersion(for: next))
         try validate(next); state = next
     }
 
-    private static func useBatch(_ state: inout StoreState, batchID: String, portions requestedPortions: Decimal, quantity: Decimal?, mealID: String?, operationID: String, waste: Bool) throws {
+    private static func useBatch(_ state: inout StoreState, batchID: String, portions requestedPortions: Decimal, quantity: Decimal?, mealID: String?, operationID: String, waste: Bool, consumedDate: String? = nil, consumedTimeZone: String? = nil) throws {
         try DecimalRules.positive(requestedPortions, "Portions")
         guard let index = state.batches.firstIndex(where: { $0.id == batchID }) else { throw DomainError("Unknown prepared batch") }
         let before = state.batches[index]
@@ -388,7 +406,7 @@ public enum InventoryEngine {
             let numerator = quantity ?? portions, denominator = quantity == nil ? before.originalPortions : before.preparedQuantity!
             let scaled = before.actualIngredients.map { line in var result = line; if numerator != denominator { result.quantity = line.quantity * numerator / denominator; if let stock = line.stockQuantity { result.stockQuantity = stock * numerator / denominator } }; return result }
             let nutrition = numerator == denominator ? before.nutrition : NutritionEngine.scale(before.nutrition, numerator: numerator, denominator: denominator)
-            state.consumptions.append(.init(operationID: operationID, name: before.name, mealID: mealID, batchID: batchID, portions: portions, quantity: actualQuantity, unit: actualQuantity == nil ? nil : before.unit, nutrition: nutrition, ingredientsSnapshot: scaled))
+            state.consumptions.append(.init(operationID: operationID, name: before.name, mealID: mealID, batchID: batchID, portions: portions, quantity: actualQuantity, unit: actualQuantity == nil ? nil : before.unit, nutrition: nutrition, ingredientsSnapshot: scaled, consumedDate: consumedDate, consumedTimeZone: consumedTimeZone))
             if let mealID {
                 guard let mealIndex = state.meals.firstIndex(where: { $0.id == mealID }) else { throw DomainError("Scheduled meal no longer exists") }
                 let meal = state.meals[mealIndex]
@@ -406,7 +424,7 @@ public enum InventoryEngine {
     internal static func fingerprint<T: Encodable>(_ kind: String, _ input: T) throws -> String {
         kind + ":" + String(decoding: try CoreJSON.encoder().encode(input), as: UTF8.self)
     }
-    internal static func mutate(_ state: inout StoreState, operationID: String, fingerprint: String, body: (inout StoreState) throws -> Void) throws {
+    internal static func mutate(_ state: inout StoreState, operationID: String, fingerprint: String, recordUndo: Bool = true, body: (inout StoreState) throws -> Void) throws {
         guard !operationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DomainError("An operation ID is required") }
         if let receipt = state.receipts.first(where: { $0.id == operationID }) {
             guard receipt.fingerprint == fingerprint else { throw DomainError("Operation ID was reused with changed input") }; return
@@ -422,8 +440,8 @@ public enum InventoryEngine {
         for lot in next.lots where touchedLots.contains(lot.id) && !lots.1.contains(where: { $0.id == lot.id }) { lots.1.append(lot) }
         let tasks = differences(state.tasks, next.tasks)
         let ids = Set(state.consumptions.map(\.id))
-        next.receipts.append(.init(id: operationID, fingerprint: fingerprint, undo: .init(lotsBefore: lots.0, lotsAfter: lots.1, batchesBefore: batches.0, batchesAfter: batches.1, mealsBefore: meals.0, mealsAfter: meals.1, consumptionIDs: next.consumptions.filter { !ids.contains($0.id) }.map(\.id), tasksBefore: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.0, tasksAfter: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.1)))
-        if PlanImporter.minimumReaderVersion(for: next) == 2 { next.schemaVersion = 2 }
+        next.receipts.append(.init(id: operationID, fingerprint: fingerprint, undo: recordUndo ? .init(lotsBefore: lots.0, lotsAfter: lots.1, batchesBefore: batches.0, batchesAfter: batches.1, mealsBefore: meals.0, mealsAfter: meals.1, consumptionIDs: next.consumptions.filter { !ids.contains($0.id) }.map(\.id), tasksBefore: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.0, tasksAfter: tasks.0.isEmpty && tasks.1.isEmpty ? nil : tasks.1) : nil))
+        next.schemaVersion = max(next.schemaVersion, PlanImporter.minimumReaderVersion(for: next))
         try validate(next); state = next
     }
     private static func differences<T: Identifiable & Equatable>(_ before: [T], _ after: [T]) -> ([T], [T]) where T.ID == String {
@@ -484,6 +502,7 @@ public enum InventoryEngine {
             guard rows.count == 2, rows.allSatisfy({ $0.kind == .transfer && $0.lotID == nil && $0.batchID != nil && $0.quantity != 0 }), rows[0].batchID != rows[1].batchID, rows[0].unit == rows[1].unit, rows[0].quantity == -rows[1].quantity else { throw DomainError("Prepared container transfers require a balanced pair of ledger rows") }
         }
         for log in state.consumptions {
+            try log.validateConsumedDate()
             try DecimalRules.positive(log.portions, "Consumed portions"); try DecimalRules.nutrition(log.nutrition.values)
             if let quantity = log.quantity { try DecimalRules.positive(quantity, "Consumed quantity"); guard log.unit != nil else { throw DomainError("Consumed quantity needs a unit") } }
             guard receipts.contains(log.operationID), log.batchID == nil || historicBatches.contains(log.batchID!), log.mealID == nil || meals.contains(log.mealID!) else { throw DomainError("Invalid consumption reference") }

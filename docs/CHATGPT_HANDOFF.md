@@ -1,5 +1,12 @@
 # ChatGPT handoff: create an openMeal v1 meal plan
 
+## Date eaten and one-session substitutions (reader 3)
+
+Consumption records can include paired `consumedDate` (`YYYY-MM-DD`) and `consumedTimeZone` (IANA). This is the actual reported day eaten; `timestamp` remains when the record was entered. Weekly context uses the eaten day. Never infer consumption from a scheduled meal or move recorded intake merely to fit a plan. Ordinary future meal-plan imports must not create or edit consumption. Backups/context containing these fields require `compatibility.minimumReaderVersion: 3`; backup state requires `schemaVersion: 3`. Envelope schema remains 1. Existing reader 1/2 documents remain supported.
+
+Cooking replacements apply to one preparation: the batch's `actualIngredients` and nutrition reflect the substitute; the original `recipeSnapshot` explains the recipe followed. Do not change the catalogue, saved recipe, prepared source portions or historical intake to represent that one-session choice. Future plans should use current measured remaining stock from the latest context. See [dates and substitutions](CONSUMPTION_DATES_AND_SWAPS.md).
+
+
 You are generating an offline openMeal JSON file for the user to preview and explicitly import. You do not need the app source. Return valid UTF-8 JSON in one file, with no comments or trailing commas. The user should review dates, amounts, nutrition and scheduling before import. Never place commands or executable content in fields.
 
 Use this envelope exactly: `schemaVersion` is 1; `documentType` is `mealPlan`; `documentID` is a stable unique ID for this document lineage; `revision` starts at 1; `createdAt` is an actual ISO8601 timestamp such as `2026-11-29T00:00:00Z`; optional `source` is plain text; `compatibility` is `{"minimumReaderVersion":1}`; `payload` contains one `plan` and arrays described below. Do not use display names as references. IDs match `[A-Za-z0-9][A-Za-z0-9._:-]*`, maximum 128 characters. Keep IDs when revising unchanged objects.

@@ -430,7 +430,7 @@ struct TransactionRow: View {
             Text("\(transaction.kind.rawValue.capitalized) · \(Format.number(transaction.quantity)) \(transaction.unit.rawValue)")
             Text(transaction.reason).font(.caption).foregroundStyle(.secondary)
             Text(transaction.timestamp, style: .date).font(.caption).foregroundStyle(.secondary)
-            if transaction.kind != .reversal && !store.state.receipts.contains(where: { $0.id == transaction.operationID && $0.reversedBy != nil }) {
+            if transaction.kind != .reversal && store.state.receipts.contains(where: { $0.id == transaction.operationID && $0.reversedBy == nil && $0.undo != nil }) {
                 Button("Reverse operation", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: transaction.operationID, reversalID: UUID().uuidString) } }.font(.caption).frame(minHeight: 44)
             }
         }

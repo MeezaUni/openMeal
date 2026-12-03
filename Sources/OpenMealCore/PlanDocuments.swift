@@ -43,7 +43,7 @@ public enum PlanImporter {
  static func decode(_ data: Data) throws -> DocumentEnvelope {
   guard data.count <= maximumDocumentBytes else { throw DomainError("Document exceeds 20 MiB limit") }
   let d=try CoreJSON.decoder().decode(DocumentEnvelope.self,from:data)
-  guard d.schemaVersion == 1, [1,2].contains(d.compatibility.minimumReaderVersion) else { throw DomainError("Unsupported schema or minimum reader version") }
+  guard d.schemaVersion == 1, [1,2,3].contains(d.compatibility.minimumReaderVersion) else { throw DomainError("Unsupported schema or minimum reader version") }
   try id(d.documentID); guard d.revision > 0, d.revision <= 1_000_000 else { throw DomainError("Invalid document revision") }
   guard let object=try JSONSerialization.jsonObject(with:data) as? [String:Any], let payload=object["payload"] as? [String:Any] else { throw DomainError("Payload must be an object") }
   let required: String
@@ -60,7 +60,7 @@ public enum PlanImporter {
   for key in ["ingredients","lots","recipes","meals","events","tasks","shopping","batchRequirements"] {
    if let value=payload[key], !(value is [Any]) { throw DomainError("payload.\(key) must be an array when supplied") }
   }
-  guard !requiresReaderTwo(d.payload) || d.compatibility.minimumReaderVersion == 2 else { throw DomainError("Workflow fields require minimumReaderVersion 2") }
+  guard d.compatibility.minimumReaderVersion >= requiredReaderVersion(d.payload) else { throw DomainError("Payload fields require a newer minimumReaderVersion") }
   return d
  }
  static func candidate(data: Data, state: StoreState) throws -> (StoreState,ImportPreview) {
@@ -82,7 +82,7 @@ public enum PlanImporter {
    }
   }
   var next=state; let p=d.payload
-  if requiresReaderTwo(p) { next.schemaVersion=2 }
+  next.schemaVersion=max(next.schemaVersion,requiredReaderVersion(p))
   guard p.context == nil, p.state == nil else { throw DomainError("Unexpected context or backup payload") }
   let allowed: Set<String>
   switch d.documentType {
@@ -181,7 +181,18 @@ public enum PlanImporter {
   return (next,preview)
  }
  // Optional fields remain omitted for legacy records so durable fingerprints stay stable.
- public static func minimumReaderVersion(for state: StoreState) -> Int { requiresReaderTwo(state) ? 2 : 1 }
+ public static func minimumReaderVersion(for state: StoreState) -> Int { requiredReaderVersion(state) }
+ static func requiredReaderVersion<T: Encodable>(_ value:T) -> Int {
+  guard let data=try? CoreJSON.encoder().encode(value), let object=try? JSONSerialization.jsonObject(with:data) else { return 1 }
+  func requiresThree(_ value:Any) -> Bool {
+   if let object=value as? [String:Any] {
+    if (object["schemaVersion"] as? Int) == 3 || ["consumedDate","consumedTimeZone"].contains(where: { object[$0] != nil && !(object[$0] is NSNull) }) { return true }
+    return object.values.contains(where:requiresThree)
+   }
+   return (value as? [Any])?.contains(where:requiresThree) ?? false
+  }
+  return requiresThree(object) ? 3 : (requiresReaderTwo(value) ? 2 : 1)
+ }
  static func requiresReaderTwo<T: Encodable>(_ value:T) -> Bool {
   guard let data=try? CoreJSON.encoder().encode(value), let object=try? JSONSerialization.jsonObject(with:data) else { return false }
   let fields:Set<String>=["stage","batchInputs","portionRecords","portionIDs","portionID","parentBatchID","assignedMealID","rawProteinGrams","rawProteinIngredientID","preparationTaskID","batchRequirementID","completionOperationID","fromStorage","toStorage","knownValues","nutritionReference","requiresStockMeasurement","stockQuantity","stockDeductionPending","stockDeductionReason","quantityConfidence","nutritionKind","servingWeightConfidence","servingWeightSource","densityConfidence","densitySource","referenceKinds","tasksBefore","tasksAfter","portions"]
@@ -354,7 +365,8 @@ public enum PlanImporter {
   for log in state.consumptions { try estimate(log.nutrition); for line in log.ingredientsSnapshot { try ingredientLine(line) } }
  }
  public static func validateState(_ state:StoreState) throws {
-  guard [1,2].contains(state.schemaVersion) else { throw DomainError("Unsupported store schema version") }
+  guard [1,2,3].contains(state.schemaVersion) else { throw DomainError("Unsupported store schema version") }
+  guard state.schemaVersion >= 3 || !state.consumptions.contains(where: { $0.consumedDate != nil || $0.consumedTimeZone != nil }) else { throw DomainError("Date eaten requires store schema version 3") }
   try unique(state.ingredients); try unique(state.lots); try unique(state.recipes); try unique(state.plans); try unique(state.meals); try unique(state.events); try unique(state.tasks); try unique(state.batches); try unique(state.consumptions); try unique(state.transactions); try unique(state.measurements); try unique(state.water); try unique(state.shopping); try unique(state.images); try unique(state.imports); try unique(state.receipts); try unique(state.healthSync); try unique(state.timers); try unique(state.batchRequirements)
   let ingredients=Set(state.ingredients.map(\.id)), recipes=Set(state.recipes.map(\.id)), plans=Set(state.plans.map(\.id)), meals=Set(state.meals.map(\.id)), lots=Set(state.lots.map(\.id)), batches=Set(state.batches.map(\.id))
   func ref(_ id:String?,in ids:Set<String>) throws { if let id { guard ids.contains(id) else { throw DomainError("Missing reference \(id)") } } }
@@ -384,7 +396,7 @@ public enum PlanImporter {
   // Inventory validation checks active references and historical reversal references
   // against the durable undo snapshots. Reversed lots/batches need not remain live.
   let historicalLots=lots.union(state.receipts.flatMap { receipt in (receipt.undo?.lotsBefore ?? []) + (receipt.undo?.lotsAfter ?? []) }.map(\.id))
-  for c in state.consumptions { try ref(c.mealID,in:meals); try positive(c.portions); if let q=c.quantity { try positive(q); guard c.unit != nil else { throw DomainError("Consumption quantity requires unit") } }; try nutrition(c.nutrition.values); try lines(c.ingredientsSnapshot,allowedLots:c.reversed ? historicalLots : lots,validateConversion:false) }
+  for c in state.consumptions { try c.validateConsumedDate(); try ref(c.mealID,in:meals); try positive(c.portions); if let q=c.quantity { try positive(q); guard c.unit != nil else { throw DomainError("Consumption quantity requires unit") } }; try nutrition(c.nutrition.values); try lines(c.ingredientsSnapshot,allowedLots:c.reversed ? historicalLots : lots,validateConversion:false) }
   for t in state.transactions { try ref(t.ingredientID,in:ingredients); try ref(t.mealID,in:meals); guard !t.quantity.isNaN, abs(t.quantity) <= 1_000_000_000 else { throw DomainError("Invalid ledger quantity") } }
   for m in state.measurements { try date(m.date); try positive(m.value); guard (m.kind == "weight" && m.unit == "kg") || (m.kind == "waist" && m.unit == "cm") else { throw DomainError("Unsupported measurement \(m.kind)/\(m.unit); v1 supports weight/kg and waist/cm") } }; for w in state.water { try positive(w.milliliters) }; for s in state.shopping { try ref(s.ingredientID,in:ingredients); try positive(s.quantity) }
   for image in state.images { try id(image.id); guard image.fileName.count <= 180, !image.fileName.contains("/"), !image.fileName.contains("\\"), !image.fileName.contains(".."), !image.fileName.contains(":"), image.byteCount > 0, image.byteCount <= 20 * 1024 * 1024 else { throw DomainError("Unsafe image manifest") } }
@@ -410,11 +422,11 @@ public enum DocumentExporter {
  }
  private static func portableIngredients(_ values:[IngredientDefinition]) -> [IngredientDefinition] { values.map { item in var copy=item; copy.imageID=nil; return copy } }
  private static func portable(type:DocumentType,payload:DocumentPayload) throws -> Data {
-  let data=try CoreJSON.encoder().encode(DocumentEnvelope(documentType:type,documentID:UUID().uuidString,source:"openMeal portable export",compatibility:.init(minimumReaderVersion:PlanImporter.requiresReaderTwo(payload) ? 2 : 1),payload:payload))
+  let data=try CoreJSON.encoder().encode(DocumentEnvelope(documentType:type,documentID:UUID().uuidString,source:"openMeal portable export",compatibility:.init(minimumReaderVersion:PlanImporter.requiredReaderVersion(payload)),payload:payload))
   _=try PlanImporter.preview(data:data,state:StoreState())
   return data
  }
- public static func backup(state:StoreState) throws -> Data { try PlanImporter.validateState(state); return try CoreJSON.encoder().encode(DocumentEnvelope(documentType:.backup,documentID:UUID().uuidString,compatibility:.init(minimumReaderVersion:PlanImporter.requiresReaderTwo(state) ? 2 : 1),payload:.init(state:state))) }
+ public static func backup(state:StoreState) throws -> Data { try PlanImporter.validateState(state); return try CoreJSON.encoder().encode(DocumentEnvelope(documentType:.backup,documentID:UUID().uuidString,compatibility:.init(minimumReaderVersion:PlanImporter.minimumReaderVersion(for: state)),payload:.init(state:state))) }
  public static func restore(data:Data) throws -> StoreState { let d=try PlanImporter.decode(data); guard d.documentType == .backup, let state=d.payload.state else { throw DomainError("Expected full backup document") }; try PlanImporter.validateState(state); return state }
  public static func weeklyContext(state:StoreState,from:String,through:String,privacy:ExportPrivacy) throws -> Data {
   try PlanImporter.validateState(state); try DateRules.validateDate(from); try DateRules.validateDate(through); guard from <= through else { throw DomainError("Invalid context date range") }
@@ -426,7 +438,7 @@ public enum DocumentExporter {
   if !privacy.includeProfile { s.settings.displayName=""; s.settings.age=nil; s.settings.heightCM=nil }
   if !privacy.includeExpenses { for i in s.lots.indices { s.lots[i].price=nil }; for i in s.ingredients.indices { s.ingredients[i].shoppingPreference?.packagePrice=nil } }
   let dateOf: (Date)->String = { value in var calendar=Calendar(identifier:.gregorian); calendar.timeZone=TimeZone(identifier:s.settings.timeZone)!; let c=calendar.dateComponents([.year,.month,.day],from:value); return String(format:"%04d-%02d-%02d",c.year!,c.month!,c.day!) }
-  let consumptions=s.consumptions.filter { let date=dateOf($0.timestamp); return date >= from && date <= through && !$0.reversed }
+  let consumptions=s.consumptions.filter { let date=$0.effectiveDate(timeZone:s.settings.timeZone); return date >= from && date <= through && !$0.reversed }
   let measures=s.measurements.filter { $0.date >= from && $0.date <= through && (($0.kind.lowercased() == "weight" && privacy.includeWeight) || ($0.kind.lowercased() == "waist" && privacy.includeWaist)) }
   let activeOperations=Set(s.receipts.filter{$0.reversedBy == nil}.map(\.id))
   let waste=s.transactions.filter { let date=dateOf($0.timestamp); return activeOperations.contains($0.operationID) && date >= from && date <= through && [.waste,.spoilage].contains($0.kind) }.map { value in var v=value; if !privacy.includeNotes {v.reason=""}; return v }
@@ -448,6 +460,6 @@ public enum DocumentExporter {
   let context=WeeklyContext(from:from,through:through,privacy:privacy,settings:settings,batches:s.batches.filter{$0.remainingPortions > 0},consumptions:consumptions,measurements:measures,waste:waste,purchases:purchases,plans:relevantPlans,nutritionSummary:.init(values:values,warnings:warnings),grocerySpending:spending)
   let events=s.events.filter{$0.date >= from && $0.date <= through && (privacy.includeActivity || !["gym","activity","workout"].contains($0.type.lowercased()))}
   let payload=DocumentPayload(ingredients:s.ingredients,lots:s.lots,recipes:s.recipes,meals:s.meals.filter{$0.date >= from && $0.date <= through},events:events,tasks:s.tasks.filter{$0.date >= from && $0.date <= through},shopping:s.shopping,context:context)
-  return try CoreJSON.encoder().encode(DocumentEnvelope(documentType:.weeklyContext,documentID:UUID().uuidString,compatibility:.init(minimumReaderVersion:PlanImporter.requiresReaderTwo(payload) ? 2 : 1),payload:payload))
+  return try CoreJSON.encoder().encode(DocumentEnvelope(documentType:.weeklyContext,documentID:UUID().uuidString,compatibility:.init(minimumReaderVersion:PlanImporter.requiredReaderVersion(payload)),payload:payload))
  }
 }

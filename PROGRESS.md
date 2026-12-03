@@ -1,5 +1,10 @@
 # Progress
 
+## December 3: date eaten and session ingredient replacement — validation in progress
+
+Root cause confirmed: prepared intake was timestamped at entry and statistics/weekly exports grouped that timestamp. Version0.4.0(5) separates optional date eaten from entry time, supports corrections without stock mutations, and adds cooking-session ingredient replacements. Legacy data/fingerprints remain supported; new dated logs require reader/store3. No phone-data reset or private data edits. See docs/CONSUMPTION_DATES_AND_SWAPS.md. Local169 core tests pass; Apple integration/UI/archive verification is pending the current authorized CI run. Do not treat the earlier0.3.0 results as proof for this change.
+
+
 Repository: MeezaUni/openMeal. Default branch: codex/native-foundation. Working folder: C:/Users/MAK/Desktop/openGym-main/openMeal. Independent native iOS project; adjacent openGym was inspected read-only.
 
 The user explicitly authorized committing/pushing this branch and routine CI fixes, including opt-in pantry/exam fixtures. This authorization persists across continuations; do not re-ask. No release, deployment or signing-secret changes were authorized. No signed workflow has been dispatched.

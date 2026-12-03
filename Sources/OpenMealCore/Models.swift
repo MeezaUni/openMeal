@@ -293,6 +293,9 @@ public struct ConsumptionLog: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var operationID: String
     public var timestamp: Date
+    /// Date eaten, independently of when this record was entered. Both fields are set together.
+    public var consumedDate: String?
+    public var consumedTimeZone: String?
     public var name: String
     public var mealID: String?
     public var batchID: String?
@@ -303,7 +306,22 @@ public struct ConsumptionLog: Codable, Equatable, Identifiable, Sendable {
     public var ingredientsSnapshot: [RecipeIngredient]
     public var external: Bool
     public var reversed: Bool
-    public init(id: String = UUID().uuidString, operationID: String, timestamp: Date = .now, name: String, mealID: String? = nil, batchID: String? = nil, portions: Decimal = 1, quantity: Decimal? = nil, unit: MeasureUnit? = nil, nutrition: NutritionEstimate, ingredientsSnapshot: [RecipeIngredient] = [], external: Bool = false, reversed: Bool = false) { self.id=id; self.operationID=operationID; self.timestamp=timestamp; self.name=name; self.mealID=mealID; self.batchID=batchID; self.portions=portions; self.quantity=quantity; self.unit=unit; self.nutrition=nutrition; self.ingredientsSnapshot=ingredientsSnapshot; self.external=external; self.reversed=reversed }
+    public init(id: String = UUID().uuidString, operationID: String, timestamp: Date = .now, name: String, mealID: String? = nil, batchID: String? = nil, portions: Decimal = 1, quantity: Decimal? = nil, unit: MeasureUnit? = nil, nutrition: NutritionEstimate, ingredientsSnapshot: [RecipeIngredient] = [], external: Bool = false, reversed: Bool = false, consumedDate: String? = nil, consumedTimeZone: String? = nil) { self.consumedDate=consumedDate; self.consumedTimeZone=consumedTimeZone; self.id=id; self.operationID=operationID; self.timestamp=timestamp; self.name=name; self.mealID=mealID; self.batchID=batchID; self.portions=portions; self.quantity=quantity; self.unit=unit; self.nutrition=nutrition; self.ingredientsSnapshot=ingredientsSnapshot; self.external=external; self.reversed=reversed }
+    /// Explicit calendar days retain their identity during travel. Legacy logs use the requested zone.
+    public func effectiveDate(timeZone: String) -> String {
+        consumedDate ?? DateRules.dateString(timestamp, timeZone: timeZone)
+    }
+    internal func validateConsumedDate() throws {
+        try Self.validateConsumedDate(consumedDate, timeZone: consumedTimeZone)
+    }
+    internal static func validateConsumedDate(_ date: String?, timeZone: String?) throws {
+        guard (date == nil) == (timeZone == nil) else { throw DomainError("Date eaten and its time zone must be supplied together") }
+        if let date, let timeZone {
+            try DateRules.validateDate(date)
+            guard TimeZone(identifier: timeZone) != nil,
+                  timeZone.contains("/") || TimeZone.knownTimeZoneIdentifiers.contains(timeZone) || ["UTC", "GMT"].contains(timeZone) else { throw DomainError("Date eaten requires a valid IANA time zone") }
+        }
+    }
 }
 
 public struct BodyMeasurement: Codable, Equatable, Identifiable, Sendable {

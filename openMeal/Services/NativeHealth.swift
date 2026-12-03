@@ -43,23 +43,24 @@ import OpenMealCore
         guard app.state.settings.healthEnabled else { throw DomainError("Save Apple Health as enabled before syncing.") }
         let hk = try store()
         var updated = 0, unchanged = 0, skipped = 0
-        var desired: [String: (Date, [(HKQuantityTypeIdentifier, Decimal, HKUnit)])] = [:]
+        var desired: [String: (DateInterval, [(HKQuantityTypeIdentifier, Decimal, HKUnit)])] = [:]
         for log in app.state.consumptions where !log.reversed {
             var values: [(HKQuantityTypeIdentifier, Decimal, HKUnit)] = []
             if let value = log.nutrition.values.calories { values.append((.dietaryEnergyConsumed, value, .kilocalorie())) }
             if let value = log.nutrition.values.protein { values.append((.dietaryProtein, value, .gram())) }
             if let value = log.nutrition.values.carbohydrates { values.append((.dietaryCarbohydrates, value, .gram())) }
             if let value = log.nutrition.values.fat { values.append((.dietaryFatTotal, value, .gram())) }
-            desired["food-" + log.id] = (log.timestamp, values)
+            desired["food-" + log.id] = (try Self.consumptionInterval(log), values)
         }
-        for log in app.state.water { desired["water-" + log.id] = (log.timestamp, [(.dietaryWater, log.milliliters, .literUnit(with: .milli))]) }
+        for log in app.state.water { desired["water-" + log.id] = (DateInterval(start: log.timestamp, end: log.timestamp), [(.dietaryWater, log.milliliters, .literUnit(with: .milli))]) }
         for measurement in app.state.measurements where measurement.kind == "weight" {
-            if let date = try? DateRules.instant(date: measurement.date, time: "12:00", timeZone: app.state.settings.timeZone) { desired["weight-" + measurement.id] = (date, [(.bodyMass, measurement.value, .gramUnit(with: .kilo))]) }
+            if let date = try? DateRules.instant(date: measurement.date, time: "12:00", timeZone: app.state.settings.timeZone) { desired["weight-" + measurement.id] = (DateInterval(start: date, end: date), [(.bodyMass, measurement.value, .gramUnit(with: .kilo))]) }
         }
         // Each record uses deterministic HealthKit sync identifiers and a monotonic revision.
         // Metadata is persisted only after a successful HealthKit save. Retry replaces same revisions.
         for (id, record) in desired {
-            let fingerprint = try CoreJSON.encoder().encode(["timestamp:\(record.0.timeIntervalSince1970)"] + record.1.map { "\($0.0.rawValue):\(Format.input($0.1))" }).base64EncodedString()
+            let dates = ["timestamp:\(record.0.start.timeIntervalSince1970)"] + (record.0.duration == 0 ? [] : ["end:\(record.0.end.timeIntervalSince1970)"])
+            let fingerprint = try CoreJSON.encoder().encode(dates + record.1.map { "\($0.0.rawValue):\(Format.input($0.1))" }).base64EncodedString()
             let previous = app.state.healthSync.first { $0.id == id }
             if previous?.sampleIDs.first == fingerprint { unchanged += 1; continue }
             let revision = (previous?.revision ?? 0) + 1
@@ -67,7 +68,7 @@ import OpenMealCore
             for (typeID, value, unit) in record.1 {
                 let type = HKQuantityType.quantityType(forIdentifier: typeID)!
                 guard hk.authorizationStatus(for: type) == .sharingAuthorized else { continue }
-                samples.append(HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: Format.double(value)), start: record.0, end: record.0, metadata: [HKMetadataKeySyncIdentifier: "openmeal.\(id).\(typeID.rawValue)", HKMetadataKeySyncVersion: revision]))
+                samples.append(HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: Format.double(value)), start: record.0.start, end: record.0.end, metadata: [HKMetadataKeySyncIdentifier: "openmeal.\(id).\(typeID.rawValue)", HKMetadataKeySyncVersion: revision]))
             }
             guard samples.count == record.1.count else { skipped += 1; continue }
             if !samples.isEmpty { try await hk.save(samples) }
@@ -100,6 +101,16 @@ import OpenMealCore
         }
         return "Updated \(updated) records; \(unchanged) unchanged; \(skipped) skipped due to write permissions. Health may limit readable data."
     }
+    // A date-only correction describes a day, not a measured time of eating.
+    static func consumptionInterval(_ log: ConsumptionLog) throws -> DateInterval {
+        guard let day = log.consumedDate, let zone = log.consumedTimeZone else { return DateInterval(start: log.timestamp, end: log.timestamp) }
+        let noon = try DateRules.instant(date: day, time: "12:00", timeZone: zone)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: zone) ?? .current
+        let start = calendar.startOfDay(for: noon)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { throw DomainError("Cannot determine the eaten day's end.") }
+        return DateInterval(start: start, end: end.addingTimeInterval(-0.001))
+    }
     private static func ownedSamplePredicate(recordID: String, typeID: String) -> NSPredicate {
         let source = HKQuery.predicateForObjects(from: HKSource.default())
         let sync = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: ["openmeal.\(recordID).\(typeID)"])
@@ -107,6 +118,6 @@ import OpenMealCore
     }
     private static func fingerprintTypes(_ fingerprint: String?) -> Set<String> {
         guard let fingerprint, let data = Data(base64Encoded: fingerprint), let fields = try? CoreJSON.decoder().decode([String].self, from: data) else { return [] }
-        return Set(fields.compactMap { $0.hasPrefix("timestamp:") ? nil : $0.split(separator: ":", maxSplits: 1).first.map(String.init) })
+        return Set(fields.compactMap { $0.hasPrefix("timestamp:") || $0.hasPrefix("end:") ? nil : $0.split(separator: ":", maxSplits: 1).first.map(String.init) })
     }
 }

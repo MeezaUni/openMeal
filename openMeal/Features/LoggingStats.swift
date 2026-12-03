@@ -5,6 +5,7 @@ import OpenMealCore
 struct LogView: View {
     @Environment(AppStore.self) private var store
     @State private var form: LogKind?
+    @State private var editingLog: ConsumptionLog?
     enum LogKind: String, Identifiable { case food, water, weight, waist; var id: String { rawValue } }
     var body: some View {
         List {
@@ -16,15 +17,73 @@ struct LogView: View {
                 NavigationLink("Eat prepared food", destination: BatchList())
             }
             Section("Recent food") {
-                ForEach(store.state.consumptions.filter { !$0.reversed }.sorted { $0.timestamp > $1.timestamp }.prefix(30)) { log in
-                    VStack(alignment: .leading, spacing: 6) { Text(log.name); Text(log.timestamp.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary); NutritionSummary(nutrition: log.nutrition, context: "Actual logged consumption") }
-                        .swipeActions { Button("Undo", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: log.operationID, reversalID: UUID().uuidString) } } }
+                ForEach(store.state.consumptions.filter { !$0.reversed }.sorted {
+                    let lhs = $0.effectiveDate(timeZone: store.state.settings.timeZone), rhs = $1.effectiveDate(timeZone: store.state.settings.timeZone)
+                    return lhs == rhs ? $0.timestamp > $1.timestamp : lhs > rhs
+                }) { log in
+                    Button { editingLog = log } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(log.name).foregroundStyle(.primary)
+                            Text("Eaten \(log.effectiveDate(timeZone: store.state.settings.timeZone))").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("consumption-date-" + log.id)
+                            NutritionSummary(nutrition: log.nutrition, context: "Actual logged consumption")
+                            Text("Edit date eaten").font(.caption).foregroundStyle(.tint)
+                        }
+                    }.buttonStyle(.plain).accessibilityIdentifier("consumption-log-" + log.id)
+                        .swipeActions { Button("Undo", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: log.operationID, reversalID: UUID().uuidString) } }; Button("Edit date") { editingLog = log } }
                 }
             }
             Section("Water") { ForEach(store.state.water.sorted { $0.timestamp > $1.timestamp }.prefix(15)) { log in LabeledContent("\(Format.number(log.milliliters)) ml", value: log.timestamp.formatted(date: .abbreviated, time: .shortened)).swipeActions { Button("Delete", role: .destructive) { store.commit { $0.water.removeAll { $0.id == log.id } } } } }
             }
             Section("Measurements") { ForEach(store.state.measurements.sorted { $0.date > $1.date }.prefix(20)) { measurement in LabeledContent("\(measurement.kind.capitalized) · \(measurement.date)", value: "\(Format.number(measurement.value)) \(measurement.unit)").swipeActions { Button("Delete", role: .destructive) { store.commit { $0.measurements.removeAll { $0.id == measurement.id } } } } }
         }}.navigationTitle("Log").sheet(item: $form) { kind in QuickLogEditor(kind: kind) }
+            .sheet(item: $editingLog) { log in ConsumptionDateEditor(logID: log.id) }
+    }
+}
+
+enum NativeConsumptionDateDraft {
+    static func save(state: inout StoreState, logID: String, date: Date, timeZone: String, operationID: String) throws {
+        try InventoryEngine.correctConsumptionDate(state: &state, consumptionID: logID, date: Format.date(date, zone: timeZone), timeZone: timeZone, operationID: operationID)
+    }
+}
+
+struct ConsumptionDateEditor: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let logID: String
+    @State private var date = Date.now
+    @State private var initialized = false
+    @State private var operationID = UUID().uuidString
+    private var log: ConsumptionLog? { store.state.consumptions.first { $0.id == logID && !$0.reversed } }
+    private var zone: String { log?.consumedTimeZone ?? store.state.settings.timeZone }
+    var body: some View {
+        SheetFrame(title: "Date eaten", save: save) {
+            Form {
+                if let log {
+                    Section {
+                        Text(log.name).font(.headline)
+                        DatePicker("Date eaten", selection: $date, displayedComponents: .date).accessibilityIdentifier("edit-consumed-date")
+                        Text("Selected date: \(Format.date(date, zone: zone))").font(.caption).accessibilityIdentifier("selected-consumed-date")
+                        if let mealID = log.mealID, let meal = store.meal(mealID) {
+                            Button("Use planned meal date (\(meal.date))") {
+                                if let value = try? DateRules.instant(date: meal.date, time: "12:00", timeZone: zone) { date = value }
+                            }.accessibilityIdentifier("use-planned-consumption-date")
+                        }
+                        Text("Time zone: \(zone)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Section("Recorded food") {
+                        NutritionSummary(nutrition: log.nutrition, context: "Actual logged consumption")
+                        LabeledContent("Entered", value: log.timestamp.formatted(date: .abbreviated, time: .shortened))
+                        Text("Saving moves this food to the selected day's totals. The food amount and inventory stay the same. You can edit the date again later.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else { Text("This food log is no longer available.") }
+            }.environment(\.timeZone, TimeZone(identifier: zone) ?? .current)
+        }.onAppear {
+            guard !initialized, let log else { return }; initialized = true
+            date = (try? DateRules.instant(date: log.effectiveDate(timeZone: zone), time: "12:00", timeZone: zone)) ?? log.timestamp
+        }
+    }
+    private func save() {
+        if store.commit({ try NativeConsumptionDateDraft.save(state: &$0, logID: logID, date: date, timeZone: zone, operationID: operationID) }) { dismiss() }
     }
 }
 
@@ -104,6 +163,7 @@ struct StatsView: View {
                     }
                 }.frame(height: 200).accessibilityLabel("Calories by day. Bars show recorded consumption and points show planned nutrition.")
                 Text("Missing nutrients and unlogged days are omitted, rather than assumed to be zero.").font(.caption).foregroundStyle(.secondary)
+                NavigationLink("Correct a meal's eaten date") { LogView() }
             }
             Section("Body weight") {
                 if weight.isEmpty { Text("No body weight records in this period.").foregroundStyle(.secondary) }

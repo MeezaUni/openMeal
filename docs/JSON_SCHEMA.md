@@ -1,5 +1,10 @@
 # openMeal JSON v1
 
+## Reader 3: date-only consumption
+
+`ConsumptionLog` accepts paired optional `consumedDate` and `consumedTimeZone`. Valid dates are real `YYYY-MM-DD` calendar days; zones are IANA identifiers. The pair represents the reported day eaten and overrides timestamp-based day grouping. `timestamp` retains its original entry time. New dated intake and date corrections require store version 3 and minimum reader 3 in backup/context envelopes, while the envelope `schemaVersion` remains 1. Both fields absent preserves legacy timestamps, fingerprints and reader 1/2 compatibility. Metadata corrections create independent receipts without inventory undo; the original intake can still be reversed.
+
+
 openMeal accepts UTF-8 JSON documents up to 20 MiB. Import preview validates a copied state and displays changes, nutrition completeness and grocery shortages. Only explicit confirmation applies an import. Text is data and is never executed. Examples are opt-in demonstrations, never automatically seeded personal data. The shipped Draft 2020-12 schemas describe JSON shape; Swift validation additionally checks references, real calendar dates, local-time existence, unit convertibility and accounting invariants. Run `python scripts/validate_examples.py` and `swift test`.
 
 ## Shared envelope

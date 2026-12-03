@@ -42,7 +42,7 @@ import OpenMealCore
     func transaction(_ operation: (inout StoreState) throws -> Void) throws {
         var staged = state
         try operation(&staged)
-        if PlanImporter.minimumReaderVersion(for: staged) == 2 { staged.schemaVersion = 2 }
+        staged.schemaVersion = max(staged.schemaVersion, PlanImporter.minimumReaderVersion(for: staged))
         try PlanImporter.validateState(staged)
         let payload = try CoreJSON.encoder().encode(staged)
         do {

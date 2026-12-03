@@ -1,0 +1,181 @@
+{
+  "compatibility" : {
+    "minimumReaderVersion" : 3
+  },
+  "createdAt" : "2026-12-03T02:30:00Z",
+  "documentID" : "synthetic-dated-consumption-backup",
+  "documentType" : "backup",
+  "payload" : {
+    "batchRequirements" : [
+
+    ],
+    "events" : [
+
+    ],
+    "ingredients" : [
+
+    ],
+    "lots" : [
+
+    ],
+    "meals" : [
+
+    ],
+    "recipes" : [
+
+    ],
+    "shopping" : [
+
+    ],
+    "state" : {
+      "batchRequirements" : [
+
+      ],
+      "batches" : [
+
+      ],
+      "consumptions" : [
+        {
+          "consumedDate" : "2026-12-02",
+          "consumedTimeZone" : "Asia\/Kolkata",
+          "external" : true,
+          "id" : "late",
+          "ingredientsSnapshot" : [
+
+          ],
+          "name" : "Late recorded meal",
+          "nutrition" : {
+            "values" : {
+              "calories" : 100,
+              "protein" : 12
+            },
+            "warnings" : [
+
+            ]
+          },
+          "operationID" : "eat",
+          "portions" : 1,
+          "reversed" : false,
+          "timestamp" : "2026-12-03T02:30:00Z"
+        }
+      ],
+      "events" : [
+
+      ],
+      "healthSync" : [
+
+      ],
+      "images" : [
+
+      ],
+      "imports" : [
+
+      ],
+      "ingredients" : [
+
+      ],
+      "lots" : [
+
+      ],
+      "meals" : [
+
+      ],
+      "measurements" : [
+
+      ],
+      "plans" : [
+
+      ],
+      "receipts" : [
+        {
+          "fingerprint" : "external:{\n  \"consumedDate\" : \"2026-12-02\",\n  \"consumedTimeZone\" : \"Asia\\\/Kolkata\",\n  \"external\" : true,\n  \"id\" : \"late\",\n  \"ingredientsSnapshot\" : [\n\n  ],\n  \"name\" : \"Late recorded meal\",\n  \"nutrition\" : {\n    \"values\" : {\n      \"calories\" : 100,\n      \"protein\" : 12\n    },\n    \"warnings\" : [\n\n    ]\n  },\n  \"operationID\" : \"eat\",\n  \"portions\" : 1,\n  \"reversed\" : false,\n  \"timestamp\" : \"2026-12-03T02:30:00Z\"\n}",
+          "id" : "eat",
+          "undo" : {
+            "batchesAfter" : [
+
+            ],
+            "batchesBefore" : [
+
+            ],
+            "consumptionIDs" : [
+              "late"
+            ],
+            "lotsAfter" : [
+
+            ],
+            "lotsBefore" : [
+
+            ],
+            "mealsAfter" : [
+
+            ],
+            "mealsBefore" : [
+
+            ]
+          }
+        }
+      ],
+      "recipes" : [
+
+      ],
+      "schemaVersion" : 3,
+      "settings" : {
+        "appearance" : "system",
+        "currency" : "INR",
+        "dislikes" : [
+
+        ],
+        "displayName" : "",
+        "equipment" : [
+
+        ],
+        "healthEnabled" : false,
+        "keepScreenAwake" : false,
+        "preferredFoods" : [
+
+        ],
+        "quietEndHour" : 7,
+        "quietStartHour" : 22,
+        "reminderCategories" : [
+
+        ],
+        "reminderLeadMinutes" : 10,
+        "targets" : {
+          "values" : {
+
+          }
+        },
+        "timeZone" : "Asia\/Kolkata"
+      },
+      "shopping" : [
+
+      ],
+      "tasks" : [
+
+      ],
+      "timers" : [
+
+      ],
+      "transactions" : [
+        {
+          "id" : "C2277BE5-5E01-4DBC-A6AC-5D9CD447E7EA",
+          "kind" : "consumption",
+          "operationID" : "eat",
+          "quantity" : -1,
+          "reason" : "External food: Late recorded meal",
+          "timestamp" : "2026-12-03T10:49:40.101044416427612Z",
+          "unit" : "count"
+        }
+      ],
+      "water" : [
+
+      ]
+    },
+    "tasks" : [
+
+    ]
+  },
+  "revision" : 1,
+  "schemaVersion" : 1,
+  "source" : "Synthetic arithmetic example only; no personal data or stock. Entered December 3, eaten December 2."
+}

@@ -1954,6 +1954,31 @@
         },
         "reversed": {
           "type": "boolean"
+        },
+        "consumedDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "consumedTimeZone": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Valid IANA time zone. Validated by the domain reader."
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1967,7 +1992,53 @@
         "external",
         "reversed"
       ],
-      "additionalProperties": true
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "consumedDate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "consumedDate"
+            ]
+          },
+          "then": {
+            "properties": {
+              "consumedTimeZone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "consumedTimeZone"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "consumedTimeZone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "consumedTimeZone"
+            ]
+          },
+          "then": {
+            "properties": {
+              "consumedDate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "consumedDate"
+            ]
+          }
+        }
+      ]
     },
     "BodyMeasurement": {
       "type": "object",
@@ -2487,7 +2558,8 @@
           "type": "integer",
           "enum": [
             1,
-            2
+            2,
+            3
           ]
         },
         "ingredients": {
@@ -2868,7 +2940,8 @@
           "type": "integer",
           "enum": [
             1,
-            2
+            2,
+            3
           ]
         }
       },

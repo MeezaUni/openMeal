@@ -1,5 +1,12 @@
 # Using openMeal
 
+## Late meal logging and ingredient swaps
+
+Choose **Date eaten** when logging prepared food. For an existing late entry, open **Log**, tap the food, choose the correct date and Save. **Use planned meal date** fills it from the associated meal. This changes daily nutrition totals without using stock again.
+
+During cooking, choose **Replace for this preparation**, select a pantry ingredient and enter its quantity/unit. Review stock and the actual nutrition estimate before saving preparation. This affects only the cooked batch; the saved recipe remains unchanged. The original steps still need to be checked for the ingredient you chose.
+
+
 The native app builds and launches in the simulator, and native persistence/input tests pass. Full UI/device acceptance is still in progress. See VALIDATION_REPORT.md for exact evidence.
 
 ## Start with your own data

@@ -146,7 +146,7 @@ public enum DataReconciliation {
         // Individual accounting operations retain their own safe undo snapshots. This
         // receipt only makes the reviewed package retry idempotent; it cannot reset data.
         next.receipts.append(.init(id: request.id, fingerprint: identity))
-        next.schemaVersion=2
+        next.schemaVersion=max(next.schemaVersion,2)
         try PlanImporter.validateState(next)
         let pending=request.preparations.flatMap { $0.batch.actualIngredients }.filter { $0.stockDeductionPending == true }
         if !pending.isEmpty { preview.warnings.append("Whole-food stock debit is pending reconciliation for \(pending.count) preparation ingredient entries; remaining source stock is unknown until measured.") }

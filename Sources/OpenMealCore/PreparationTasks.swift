@@ -36,7 +36,7 @@ public enum PreparationTasks {
             } else {
                 next.transactions.append(.init(operationID: operationID, kind: .transfer, quantity: 0, unit: .count, reason: "Explicit task completion: " + task.title))
             }
-            next.tasks[index].completed = true; next.tasks[index].completionOperationID = operationID; next.schemaVersion = 2
+            next.tasks[index].completed = true; next.tasks[index].completionOperationID = operationID; next.schemaVersion = max(next.schemaVersion, 2)
         }
     }
     public static func undo(state: inout StoreState, taskID: String, reversalID: String) throws {

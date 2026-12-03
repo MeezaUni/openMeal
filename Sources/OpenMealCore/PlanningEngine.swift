@@ -224,7 +224,8 @@ public enum StatisticsEngine {
         guard from<=through,TimeZone(identifier:timeZone) != nil else{throw DomainError("Invalid statistics date range or time zone.")}
         var actual=[String:[NutritionEstimate]](),planned=[String:[NutritionEstimate]](),water=[String:Decimal]()
         for log in state.consumptions where !log.reversed {
-            let date=DateRules.dateString(log.timestamp,timeZone:timeZone)
+            try log.validateConsumedDate()
+            let date=log.effectiveDate(timeZone:timeZone)
             if date>=from && date<=through {actual[date,default:[]].append(log.nutrition)}
         }
         for meal in state.meals where meal.status != .skipped && (state.settings.activePlanID==nil || meal.planID==state.settings.activePlanID) {

@@ -1,5 +1,10 @@
 # Validation evidence
 
+## Dates eaten and one-session replacements0.4.0 — validation in progress
+
+Local Swift6.2.4 Docker core suite:169 passed,0 failures. Native source syntax and public JSON/schema validation pass. New Apple persistence/UI cases cover date corrections, late consumption selection, save failure/relaunch, session replacement cancellation and actual deductions. These native cases and the device archive require actual macOS CI results before completion. No physical iPhone or HealthKit sync is claimed.
+
+
 ## Reconciliation0.3.0 — verified December1,2026
 
 Tested repository source `3bbb05720a1ae0fe37b626cdfd38564dc19b5859`; application/core/project are byte-identical to `b82e731ed1fdc9205b7510cf85048e5d5ecf68b8`. The later commit corrects synthetic test fixtures and schemas/documentation. Subsequent handoff-only prose changes do not change the tested application.

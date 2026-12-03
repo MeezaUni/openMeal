@@ -19,6 +19,7 @@ struct CookingView: View {
     private var plannedPortions: [PlannedPortion] { store.state.batchRequirements.first { $0.id == requirementID }?.portions ?? [] }
     private var rawMarinade: Bool { recipe.stage == .rawMarinated }
     @State private var actual: [RecipeIngredient] = []
+    @State private var replacingLine: RecipeIngredient?
     @State private var amounts: [String: String] = [:]
     @State private var checked: Set<String> = []
     @State private var step = 0
@@ -57,6 +58,16 @@ struct CookingView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Button { if checked.contains(line.id) { checked.remove(line.id) } else { checked.insert(line.id) } } label: { Label(store.ingredient(line.ingredientID)?.name ?? line.ingredientID, systemImage: checked.contains(line.id) ? "checkmark.circle.fill" : "circle").font(.title3) }.tint(.primary).frame(minHeight: 44)
                                 HStack { TextField("Actual quantity", text: Binding(get: { amounts[line.id] ?? "" }, set: { amounts[line.id] = $0 })).keyboardType(.decimalPad).accessibilityLabel("Actual quantity for \(store.ingredient(line.ingredientID)?.name ?? "ingredient")"); Text(line.unit.rawValue) }
+                                if CookingDraft.canReplace(line: line, recipe: recipe) {
+                                    Button("Replace for this preparation", systemImage: "arrow.triangle.2.circlepath") { replacingLine = line }
+                                        .accessibilityIdentifier("cooking-replace-\(line.id)")
+                                } else {
+                                    Text("The raw protein is linked to named marinade portions. Prepare a separate recipe to use another protein.").font(.caption).foregroundStyle(.secondary)
+                                }
+                                if let ingredient = store.ingredient(line.ingredientID) {
+                                    Text(Format.stockSummary(InventoryStock.summary(for: ingredient, lots: store.state.lots.filter { line.lotID == nil || $0.id == line.lotID }, unit: line.unit)))
+                                        .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("cooking-stock-\(line.id)")
+                                }
                                 if line.requiresStockMeasurement == true {
                                     HStack {
                                         NumericField(title: "Whole ingredient stock used", text: Binding(get: { stockAmounts[line.id] ?? "" }, set: { stockAmounts[line.id] = $0 }))
@@ -72,6 +83,15 @@ struct CookingView: View {
                                 if line.optional { Text("Optional · enter 0 to omit").font(.caption).foregroundStyle(.secondary) }
                             }
                         }
+                    }
+                    Section("Actual preparation nutrition") {
+                        if let nutrition = actualNutrition {
+                            NutritionSummary(nutrition: nutrition).accessibilityIdentifier("cooking-actual-nutrition")
+                        } else {
+                            Text("Enter valid actual quantities to calculate nutrition.").foregroundStyle(.secondary)
+                        }
+                        Text("Calculated from the ingredients and source portions used in this preparation. The saved recipe stays unchanged.").font(.caption).foregroundStyle(.secondary)
+                        Text(stockReview).font(.caption).accessibilityIdentifier("cooking-stock-review")
                     }
                     if !(recipe.batchInputs ?? []).isEmpty {
                         Section("Actual raw marinated portions") {
@@ -117,6 +137,16 @@ struct CookingView: View {
                 }
             }.operationErrors().keyboardDismissal().navigationTitle(recipe.name).toolbar { ToolbarItem(placement: .cancellationAction) { Button(prepared ? "Done" : "Close") { dismiss() } } }
                 .confirmationDialog("Deduct actual ingredients and save this preparation?", isPresented: $confirm, titleVisibility: .visible) { Button("Save preparation") { commitPreparation() }; Button("Cancel", role: .cancel) {} } message: { Text("Insufficient or unknown inventory requires reconciliation. No nutrition is logged until consumption.") }
+                .sheet(item: $replacingLine) { line in
+                    CookingReplacementSheet(line: line, recipe: recipe) { replacement in
+                        if let index = actual.firstIndex(where: { $0.id == replacement.id }) {
+                            actual[index] = replacement
+                            amounts[replacement.id] = Format.input(replacement.quantity)
+                            stockAmounts.removeValue(forKey: replacement.id)
+                            checked.remove(replacement.id)
+                        }
+                    }
+                }
         }.onAppear {
             if !initialized {
                 initialized = true
@@ -133,6 +163,26 @@ struct CookingView: View {
 
             UIApplication.shared.isIdleTimerDisabled = store.state.settings.keepScreenAwake
         }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+    private var actualNutrition: NutritionEstimate? {
+        do {
+            let lines = try CookingDraft.actualIngredients(lines: actual, amounts: amounts)
+            let inputs = try batchInputs.enumerated().map { index, use in
+                BatchInputUse(batchID: use.batchID, portions: try Format.decimal(inputAmounts[index] ?? ""))
+            }
+            return try CookingDraft.nutrition(lines: lines, inputs: inputs, state: store.state)
+        } catch { return nil }
+    }
+    private var stockReview: String {
+        do {
+            var lines = try CookingDraft.actualIngredients(lines: actual, amounts: amounts)
+            for index in lines.indices where lines[index].requiresStockMeasurement == true {
+                lines[index].stockQuantity = try Format.decimal(stockAmounts[lines[index].id] ?? "")
+            }
+            if lines.isEmpty { return "No fresh ingredients to deduct. Review source portions separately." }
+            try CookingDraft.checkStock(lines: lines, state: store.state)
+            return "Available stock covers the actual fresh ingredients. Source portions are checked when saving."
+        } catch { return "Stock review: " + error.localizedDescription }
     }
     private func sourceBatches(for use: BatchInputUse) -> [PreparedBatch] {
         let recipeID = store.batch(use.batchID)?.recipeSnapshot?.id
@@ -165,6 +215,59 @@ struct CookingView: View {
     }
 }
 
+private struct CookingReplacementSheet: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let line: RecipeIngredient
+    let recipe: Recipe
+    let onReplace: (RecipeIngredient) -> Void
+    @State private var ingredientID = ""
+    @State private var quantity = ""
+    @State private var unit: MeasureUnit = .g
+    @State private var error: String?
+    private var choices: [IngredientDefinition] {
+        store.state.ingredients.filter { ingredient in
+            !ingredient.archived && ingredient.id != line.ingredientID && store.state.lots.contains { $0.ingredientID == ingredient.id && InventoryStock.hasStock($0) }
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("Replace \(store.ingredient(line.ingredientID)?.name ?? line.ingredientID) for this preparation only. Enter the actual replacement quantity; quantities are not transferred between ingredients.").font(.footnote)
+                    Picker("Replacement ingredient", selection: $ingredientID) {
+                        Text("Choose from pantry").tag("")
+                        ForEach(choices) { ingredient in Text(ingredient.name).tag(ingredient.id) }
+                    }.accessibilityIdentifier("cooking-replacement-ingredient")
+                    if choices.isEmpty { Text("Add an ingredient with stock in Pantry before replacing.").foregroundStyle(.secondary) }
+                    if let ingredient = store.ingredient(ingredientID) {
+                        Text(Format.stockSummary(InventoryStock.summary(for: ingredient, lots: store.state.lots, unit: unit))).font(.caption)
+                        TextField("Actual replacement quantity", text: $quantity).keyboardType(.decimalPad).accessibilityIdentifier("cooking-replacement-quantity")
+                        Picker("Replacement unit", selection: $unit) { ForEach(MeasureUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) } }.accessibilityIdentifier("cooking-replacement-unit")
+                    }
+                    if let error { Text(error).foregroundStyle(.red) }
+                }
+            }.keyboardDismissal().navigationTitle("Replace ingredient")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("cooking-replacement-cancel") }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Use replacement") {
+                            do {
+                                guard let ingredient = choices.first(where: { $0.id == ingredientID }) else { throw DomainError("Choose a replacement ingredient.") }
+                                let replacement = try CookingDraft.replacement(line: line, with: ingredient, quantity: quantity, unit: unit, recipe: recipe)
+                                onReplace(replacement); dismiss()
+                            } catch { self.error = error.localizedDescription }
+                        }.disabled(ingredientID.isEmpty || quantity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityIdentifier("cooking-replacement-save")
+                    }
+                }
+                .onChange(of: ingredientID) { _, selected in
+                    unit = store.ingredient(selected)?.defaultUnit ?? .g
+                    quantity = ""; error = nil
+                }
+        }
+    }
+}
+
 struct TimerList: View {
     @Environment(AppStore.self) private var store
     var body: some View {
@@ -188,6 +291,35 @@ struct TimerList: View {
 }
 
 enum CookingDraft {
+    static func nutrition(lines: [RecipeIngredient], inputs: [BatchInputUse], state: StoreState) throws -> NutritionEstimate {
+        var estimates: [NutritionEstimate] = []
+        if !lines.isEmpty { estimates.append(try NutritionEngine.estimate(lines, ingredients: state.ingredients)) }
+        for input in inputs {
+            guard let source = state.batches.first(where: { $0.id == input.batchID }) else { throw DomainError("Choose an available source portion.") }
+            guard input.portions > 0, source.originalPortions > 0 else { throw DomainError("Source portions and original portions must be positive.") }
+            estimates.append(NutritionEngine.scale(source.nutrition, numerator: input.portions, denominator: source.originalPortions))
+        }
+        return NutritionEngine.combine(estimates)
+    }
+
+    /// Exercise the same FEFO/manual-lot allocation as preparation on an unpublished copy.
+    static func checkStock(lines: [RecipeIngredient], state: StoreState) throws {
+        var preview = state
+        let batch = PreparedBatch(name: "Stock review", actualIngredients: lines)
+        try InventoryEngine.prepare(state: &preview, batch: batch, operationID: UUID().uuidString)
+    }
+
+    static func canReplace(line: RecipeIngredient, recipe: Recipe) -> Bool {
+        guard recipe.stage == .rawMarinated, let proteinID = recipe.rawProteinIngredientID else { return true }
+        return line.ingredientID != proteinID && recipe.ingredients.first(where: { $0.id == line.id })?.ingredientID != proteinID
+    }
+
+    static func replacement(line: RecipeIngredient, with ingredient: IngredientDefinition, quantity: String, unit: MeasureUnit, recipe: Recipe) throws -> RecipeIngredient {
+        guard canReplace(line: line, recipe: recipe) else { throw DomainError("The raw protein is linked to named marinade portions. Prepare a separate recipe to use another protein.") }
+        guard ingredient.id != line.ingredientID, !ingredient.archived else { throw DomainError("Choose a different active ingredient.") }
+        return RecipeIngredient(id: line.id, ingredientID: ingredient.id, quantity: try Format.decimal(quantity), unit: unit, basis: ingredient.basis, optional: line.optional)
+    }
+
     static func preparationTaskID(explicit: String?, requirementID: String?, mealID: String?, state: StoreState) -> String? {
         if let explicit { return explicit }
         let requirementTaskID = state.batchRequirements.first { $0.id == requirementID }?.preparationTaskID
@@ -230,6 +362,7 @@ struct BatchDetail: View {
     @State private var consumeID = UUID().uuidString
     @State private var wasteID = UUID().uuidString
     @State private var selectedMeal = ""
+    @State private var consumedDate = Date.now
     @State private var transferID = UUID().uuidString
     @State private var defrostID = UUID().uuidString
     @State private var consuming = false
@@ -261,6 +394,13 @@ struct BatchDetail: View {
                         Text("Unplanned consumption").tag("")
                         ForEach(store.state.meals.filter { $0.recipeID == batch.recipeSnapshot?.id && $0.status != .skipped }) { meal in Text("\(meal.date) \(meal.time) · \(meal.name)\(meal.status == .consumed ? " · completed" : "")").tag(meal.id) }
                     }
+                    DatePicker("Date eaten", selection: $consumedDate, displayedComponents: .date).accessibilityIdentifier("batch-consumed-date")
+                    if let meal = store.meal(selectedMeal) {
+                        Button("Use planned meal date (\(meal.date))") {
+                            if let value = try? DateRules.instant(date: meal.date, time: "12:00", timeZone: store.state.settings.timeZone) { consumedDate = value }
+                        }.accessibilityIdentifier("use-planned-consumption-date")
+                    }
+                    Text("Counts toward \(Format.date(consumedDate, zone: store.state.settings.timeZone)). Choose the day you ate it, even when logging later.").font(.caption).foregroundStyle(.secondary)
                     NumericField(title: byWeight ? "Consumed \(batch.unit.rawValue)" : "Consumed portions", text: $amount)
                     Button("Log consumed food", systemImage: "fork.knife") { consuming = true }.disabled(batch.remainingPortions <= 0)
                 }
@@ -281,9 +421,11 @@ struct BatchDetail: View {
                 .confirmationDialog("Log consumption?", isPresented: $consuming, titleVisibility: .visible) { Button("Confirm consumption") {
                     if store.commit({ state in
                         if !selectedMeal.isEmpty, state.meals.first(where: { $0.id == selectedMeal })?.batchID == nil { try InventoryEngine.assignBatch(state: &state, batchID: id, mealID: selectedMeal, operationID: consumeID + "-assign") }
-                        if byWeight { try InventoryEngine.consumeWeight(state: &state, batchID: id, quantity: Format.decimal(amount), operationID: consumeID, mealID: selectedMeal.isEmpty ? nil : selectedMeal) } else { try InventoryEngine.consume(state: &state, batchID: id, portions: Format.decimal(amount), mealID: selectedMeal.isEmpty ? nil : selectedMeal, operationID: consumeID) } }) { consumeID = UUID().uuidString; amount = "" }
+                        let day = Format.date(consumedDate, zone: state.settings.timeZone)
+                        if byWeight { try InventoryEngine.consumeWeight(state: &state, batchID: id, quantity: Format.decimal(amount), operationID: consumeID, mealID: selectedMeal.isEmpty ? nil : selectedMeal, consumedDate: day, consumedTimeZone: state.settings.timeZone) } else { try InventoryEngine.consume(state: &state, batchID: id, portions: Format.decimal(amount), mealID: selectedMeal.isEmpty ? nil : selectedMeal, operationID: consumeID, consumedDate: day, consumedTimeZone: state.settings.timeZone) } }) { consumeID = UUID().uuidString; amount = "" }
                 } }
                 .onAppear { if let mealID = batch.mealID, store.meal(mealID)?.status != .consumed { selectedMeal = mealID } }
+                .environment(\.timeZone, TimeZone(identifier: store.state.settings.timeZone) ?? .current)
                 .onChange(of: destination) { _, _ in transferID = UUID().uuidString }
                 .onChange(of: spoiled) { _, _ in wasteID = UUID().uuidString }
                 .onChange(of: batch.storage) { _, location in if location != "Refrigerator" { defrostID = UUID().uuidString } }
