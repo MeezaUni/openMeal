@@ -1,5 +1,9 @@
 # ChatGPT handoff: create an openMeal v1 meal plan
 
+## Everyday interface0.5.0
+
+The interface now uses Today/Plan day arrows, a direct I ate this action on ready meals, Change date on recorded food, and Today/Yesterday/planned-date/calendar choices. Save meal is explicit; Finish cooking → Save cooked food remains separate from eating. Swap ingredient still changes only one cooking session. Full nutrition, unit evidence, stock history and other advanced controls remain available under details. These are presentation changes: reader/store3, recipe/ingredient IDs, transactions and backup formats are unchanged from0.4.0. Do not generate new inventory or consumption merely because the UI has changed.
+
 ## Date eaten and one-session substitutions (reader 3)
 
 Consumption records can include paired `consumedDate` (`YYYY-MM-DD`) and `consumedTimeZone` (IANA). This is the actual reported day eaten; `timestamp` remains when the record was entered. Weekly context uses the eaten day. Never infer consumption from a scheduled meal or move recorded intake merely to fit a plan. Ordinary future meal-plan imports must not create or edit consumption. Backups/context containing these fields require `compatibility.minimumReaderVersion: 3`; backup state requires `schemaVersion: 3`. Envelope schema remains 1. Existing reader 1/2 documents remain supported.

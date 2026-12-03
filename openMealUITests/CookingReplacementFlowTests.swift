@@ -12,7 +12,7 @@ import XCTest
         XCTAssertTrue(replace.waitForExistence(timeout: 5)); replace.tap()
         chooseMilk(in: app)
         let quantity = app.textFields["cooking-replacement-quantity"]
-        XCTAssertTrue(["", "Actual replacement quantity"].contains(quantity.value as? String ?? ""), "Do not assume a count-to-volume replacement quantity")
+        XCTAssertTrue(["", "Amount to use"].contains(quantity.value as? String ?? ""), "Do not assume a count-to-volume replacement quantity")
         quantity.tap(); quantity.typeText("50")
         app.buttons["Done typing"].firstMatch.tap()
         app.buttons["cooking-replacement-cancel"].tap()
@@ -28,10 +28,10 @@ import XCTest
         let stock = app.staticTexts["cooking-stock-minimal-eggs-line-0"]
         XCTAssertTrue(stock.label.contains("500 ml in stock"))
         let calories = app.descendants(matching: .any).matching(identifier: "cooking-actual-nutrition").firstMatch
-        reveal(calories, in: app); XCTAssertTrue(calories.label.contains("Calories: 30 kcal"))
-        reveal(app.buttons["Commit preparation"], in: app); app.buttons["Commit preparation"].tap()
-        app.buttons["Save preparation"].tap()
-        XCTAssertTrue(app.staticTexts["Preparation saved"].waitForExistence(timeout: 5))
+        reveal(calories, in: app); XCTAssertTrue(calories.label.contains("30 kcal"))
+        reveal(app.buttons["Finish cooking"], in: app); app.buttons["Finish cooking"].tap()
+        app.buttons["Save cooked food"].tap()
+        XCTAssertTrue(app.staticTexts["Cooked food saved"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         reveal(app.buttons["Start cooking"], in: app); app.buttons["Start cooking"].tap()
         XCTAssertTrue(app.textFields["Actual quantity for Eggs"].waitForExistence(timeout: 5))

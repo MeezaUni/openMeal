@@ -30,7 +30,14 @@ struct PantryView: View {
         let lotsByIngredient = Dictionary(grouping: store.state.lots.filter { InventoryStock.isAvailable($0) }, by: \.ingredientID)
         let ingredients = visibleIngredients(lotsByIngredient)
         return List {
-            Section { NavigationLink("Prepared food", destination: BatchList()); NavigationLink("Shopping", destination: ShoppingView()); NavigationLink("Reconcile pantry", destination: BulkReconciliationView()); NavigationLink("Inventory history", destination: LedgerView()) }
+            Section {
+                NavigationLink("Prepared food", destination: BatchList())
+                NavigationLink("Shopping", destination: ShoppingView())
+                DisclosureGroup("Manage pantry") {
+                    NavigationLink("Reconcile pantry", destination: BulkReconciliationView())
+                    NavigationLink("Inventory history", destination: LedgerView())
+                }
+            }
             Section("Ingredients") {
                 ForEach(ingredients) { ingredient in
                     NavigationLink { IngredientDetail(id: ingredient.id) } label: {
@@ -44,7 +51,7 @@ struct PantryView: View {
                         }.frame(minHeight: 48)
                     }
                 }
-                if store.state.ingredients.isEmpty { ContentUnavailableView("Your pantry is empty", systemImage: "cabinet", description: Text("Add ingredient definitions, then record what you have.")) }
+                if store.state.ingredients.isEmpty { ContentUnavailableView("Your pantry is empty", systemImage: "cabinet", description: Text("Tap + to add food, then enter how much you have.")) }
                 else if ingredients.isEmpty { Text("No ingredients match these filters.").foregroundStyle(.secondary) }
             }
         }.navigationTitle("Pantry").searchable(text: $search)
@@ -79,9 +86,9 @@ struct IngredientEditor: View {
     var body: some View {
         SheetFrame(title: "Ingredient", save: save) {
             Form {
-                Section("Definition") { TextField("Name", text: $ingredient.name); TextField("Category", text: $ingredient.category); TextField("Brand", text: Binding($ingredient.brand, replacingNilWith: "")); UnitPicker(unit: $ingredient.defaultUnit); PhotoField(imageID: $ingredient.imageID, symbol: "carrot") }
-                Section("Catalogue details") { TextField("Alternate names, comma separated", text: Binding(get: { ingredient.aliases.joined(separator: ", ") }, set: { ingredient.aliases = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } })); TextField("Barcode (optional)", text: Binding($ingredient.barcode, replacingNilWith: "")) }
-                Section("Nutrition per reference quantity") {
+                Section("Food details") { TextField("Name", text: $ingredient.name); TextField("Category", text: $ingredient.category); TextField("Brand", text: Binding($ingredient.brand, replacingNilWith: "")); UnitPicker(unit: $ingredient.defaultUnit); PhotoField(imageID: $ingredient.imageID, symbol: "carrot") }
+                Section { DisclosureGroup("Other names and barcode") { TextField("Alternate names, comma separated", text: Binding(get: { ingredient.aliases.joined(separator: ", ") }, set: { ingredient.aliases = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } })); TextField("Barcode (optional)", text: Binding($ingredient.barcode, replacingNilWith: "")) } }
+                Section { DisclosureGroup("Add or edit nutrition") {
                     NumericField(title: "Reference quantity", text: $reference); Picker("Reference unit", selection: $ingredient.referenceUnit) { ForEach(MeasureUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     Picker("Basis", selection: $ingredient.basis) { ForEach(NutritionBasis.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     NumericField(title: "Calories (kcal)", text: $calories); NumericField(title: "Protein (g)", text: $protein); NumericField(title: "Carbohydrates (g)", text: $carbs); NumericField(title: "Fat (g)", text: $fat); NumericField(title: "Fiber (g)", text: $fiber)
@@ -93,8 +100,8 @@ struct IngredientEditor: View {
                     }
                     TextField("Nutrition source", text: Binding($ingredient.source, replacingNilWith: ""))
                     Text("Leave unavailable nutrients blank. Unknown values remain unknown.").font(.footnote).foregroundStyle(.secondary)
-                }
-                Section("Count serving estimate or measurement") {
+                } }
+                Section { DisclosureGroup("Weight per piece") {
                     NumericField(title: "Edible weight per piece (g)", text: $serving)
                     Picker("Serving weight confidence", selection: $ingredient.servingWeightConfidence) {
                         Text("Not classified").tag(QuantityConfidence?.none)
@@ -103,8 +110,8 @@ struct IngredientEditor: View {
                     }
                     TextField("Serving weight source", text: Binding($ingredient.servingWeightSource, replacingNilWith: ""))
                     Text("A standard serving estimates planned nutrition. Enter actual edible grams when weighed; stock remains in its recorded unit.").font(.footnote).foregroundStyle(.secondary)
-                }
-                Section("Mass and volume conversion") {
+                } }
+                Section { DisclosureGroup("Convert grams and millilitres") {
                     NumericField(title: "Density (g per ml)", text: $density)
                     Picker("Density confidence", selection: $ingredient.densityConfidence) {
                         Text("Not classified").tag(QuantityConfidence?.none)
@@ -113,7 +120,7 @@ struct IngredientEditor: View {
                     }
                     TextField("Density source", text: Binding($ingredient.densitySource, replacingNilWith: ""))
                     Text("Leave blank to keep grams and millilitres separate. One litre is not assumed to equal 1,000 g.").font(.footnote).foregroundStyle(.secondary)
-                }
+                } }
                 Section { TextField("Notes", text: Binding($ingredient.notes, replacingNilWith: ""), axis: .vertical); Toggle("Archived", isOn: $ingredient.archived) }
             }
         }.onAppear {
@@ -150,15 +157,17 @@ struct IngredientDetail: View {
         if let item = store.ingredient(id) {
             let stock = InventoryStock.summary(for: item, lots: store.state.lots)
             List {
-                FoodImage(imageID: item.imageID, symbol: "carrot").frame(maxWidth: .infinity).frame(height: 150).listRowBackground(Color.clear)
+                if item.imageID != nil { FoodImage(imageID: item.imageID, symbol: "carrot").frame(maxWidth: .infinity).frame(height: 120).listRowBackground(Color.clear) }
                 Section("Stock") {
                     Text(Format.stockSummary(stock)).accessibilityIdentifier("ingredient-stock-\(id)")
+                    Button("Record purchase", systemImage: "cart.badge.plus") { purchase = true }
+                    Button("Add existing stock", systemImage: "shippingbox") { openingStock = true }
                     if !stock.unconvertedUnits.isEmpty { Text("Some stock is shown separately because a unit conversion has not been recorded.").font(.caption).foregroundStyle(.secondary) }
                 }
-                Section("Nutrition per \(Format.number(item.referenceQuantity)) \(item.referenceUnit.rawValue) · \(item.basis.rawValue)") { NutritionSummary(nutrition: .init(values: item.nutrition, referenceKinds: item.nutritionKind.map { [$0] })); if let source = item.source { Text(source).font(.caption) }
+                Section { DisclosureGroup("Nutrition per \(Format.number(item.referenceQuantity)) \(item.referenceUnit.rawValue)") { NutritionSummary(nutrition: .init(values: item.nutrition, referenceKinds: item.nutritionKind.map { [$0] })); if let source = item.source { Text(source).font(.caption) }
                     if let weight = item.servingWeightGrams { Text("Edible weight per piece: \(item.servingWeightConfidence == .estimated ? "≈" : "")\(Format.number(weight)) g").font(.caption); if let source = item.servingWeightSource { Text(source).font(.caption) } }
-                    if let density = item.densityGramsPerML { Text("Density: \(item.densityConfidence == .estimated ? "≈" : "")\(Format.number(density)) g/ml").font(.caption); if let source = item.densitySource { Text(source).font(.caption) } } }
-                Section("Inventory lots") {
+                    if let density = item.densityGramsPerML { Text("Density: \(item.densityConfidence == .estimated ? "≈" : "")\(Format.number(density)) g/ml").font(.caption); if let source = item.densitySource { Text(source).font(.caption) } } } }
+                Section("Your packs & containers") {
                     ForEach(store.state.lots.filter { $0.ingredientID == id }) { lot in NavigationLink { LotDetail(id: lot.id) } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(Format.lotQuantity(lot)) · \(lot.confidence.rawValue)")
@@ -167,8 +176,6 @@ struct IngredientDetail: View {
                         }
                     }.accessibilityLabel("\(item.name), \(lot.storage), use by \(lot.expiryDate ?? "not set")")
                         .accessibilityValue("\(Format.lotQuantity(lot)), \(lot.confidence.rawValue)").accessibilityIdentifier("pantry-lot-\(lot.id)") }
-                    Button("Record purchase", systemImage: "cart.badge.plus") { purchase = true }
-                    Button("Add existing stock", systemImage: "shippingbox") { openingStock = true }
                 }
                 Section { Button("Shopping preferences", systemImage: "cart") { shoppingPreferences = true } }
             }.navigationTitle(item.name).toolbar { Button("Edit") { edit = true } }

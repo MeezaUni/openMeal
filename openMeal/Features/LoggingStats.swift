@@ -5,38 +5,41 @@ import OpenMealCore
 struct LogView: View {
     @Environment(AppStore.self) private var store
     @State private var form: LogKind?
-    @State private var editingLog: ConsumptionLog?
     enum LogKind: String, Identifiable { case food, water, weight, waist; var id: String { rawValue } }
     var body: some View {
+        let records = Dictionary(grouping: store.state.consumptions.filter { !$0.reversed }) { $0.effectiveDate(timeZone: store.state.settings.timeZone) }
         List {
-            Section("Quick log") {
+            if records.isEmpty {
+                Section("Food history") { Text("Your recorded meals will appear here. Use Meal or snack, or eat food you have already prepared.").foregroundStyle(.secondary) }
+            }
+            ForEach(records.keys.sorted(by: >), id: \.self) { day in
+                Section(FriendlyFormat.dayLabel(day, zone: store.state.settings.timeZone)) {
+                    ForEach((records[day] ?? []).sorted { $0.timestamp > $1.timestamp }) { log in FoodHistoryRow(log: log) }
+                }
+            }
+            Section("Add a record") {
                 Button("Meal or snack", systemImage: "fork.knife") { form = .food }
+                NavigationLink("Eat prepared food", destination: BatchList())
                 Button("Water", systemImage: "drop") { form = .water }
                 Button("Body weight", systemImage: "scalemass") { form = .weight }
                 Button("Waist", systemImage: "ruler") { form = .waist }
-                NavigationLink("Eat prepared food", destination: BatchList())
             }
-            Section("Recent food") {
-                ForEach(store.state.consumptions.filter { !$0.reversed }.sorted {
-                    let lhs = $0.effectiveDate(timeZone: store.state.settings.timeZone), rhs = $1.effectiveDate(timeZone: store.state.settings.timeZone)
-                    return lhs == rhs ? $0.timestamp > $1.timestamp : lhs > rhs
-                }) { log in
-                    Button { editingLog = log } label: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(log.name).foregroundStyle(.primary)
-                            Text("Eaten \(log.effectiveDate(timeZone: store.state.settings.timeZone))").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("consumption-date-" + log.id)
-                            NutritionSummary(nutrition: log.nutrition, context: "Actual logged consumption")
-                            Text("Edit date eaten").font(.caption).foregroundStyle(.tint)
-                        }
-                    }.buttonStyle(.plain).accessibilityIdentifier("consumption-log-" + log.id)
-                        .swipeActions { Button("Undo", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: log.operationID, reversalID: UUID().uuidString) } }; Button("Edit date") { editingLog = log } }
-                }
+            Section("Water") { ForEach(store.state.water.sorted { $0.timestamp > $1.timestamp }.prefix(15)) { log in
+                LabeledContent("\(Format.number(log.milliliters)) ml", value: log.timestamp.formatted(date: .abbreviated, time: .shortened))
+                    .swipeActions { Button("Delete", role: .destructive) { store.commit { $0.water.removeAll { $0.id == log.id } } } }
+            } }
+            Section("Measurements") { ForEach(store.state.measurements.sorted { $0.date > $1.date }.prefix(20)) { measurement in
+                LabeledContent("\(measurement.kind.capitalized) · \(FriendlyFormat.dayLabel(measurement.date, zone: store.state.settings.timeZone))", value: "\(Format.number(measurement.value)) \(measurement.unit)")
+                    .swipeActions { Button("Delete", role: .destructive) { store.commit { $0.measurements.removeAll { $0.id == measurement.id } } } }
+            } }
+        }.navigationTitle("Log").toolbar {
+            Menu("Add record", systemImage: "plus") {
+                Button("Meal or snack") { form = .food }
+                Button("Water") { form = .water }
+                Button("Body weight") { form = .weight }
+                Button("Waist") { form = .waist }
             }
-            Section("Water") { ForEach(store.state.water.sorted { $0.timestamp > $1.timestamp }.prefix(15)) { log in LabeledContent("\(Format.number(log.milliliters)) ml", value: log.timestamp.formatted(date: .abbreviated, time: .shortened)).swipeActions { Button("Delete", role: .destructive) { store.commit { $0.water.removeAll { $0.id == log.id } } } } }
-            }
-            Section("Measurements") { ForEach(store.state.measurements.sorted { $0.date > $1.date }.prefix(20)) { measurement in LabeledContent("\(measurement.kind.capitalized) · \(measurement.date)", value: "\(Format.number(measurement.value)) \(measurement.unit)").swipeActions { Button("Delete", role: .destructive) { store.commit { $0.measurements.removeAll { $0.id == measurement.id } } } } }
-        }}.navigationTitle("Log").sheet(item: $form) { kind in QuickLogEditor(kind: kind) }
-            .sheet(item: $editingLog) { log in ConsumptionDateEditor(logID: log.id) }
+        }.sheet(item: $form) { kind in QuickLogEditor(kind: kind) }
     }
 }
 
@@ -56,24 +59,20 @@ struct ConsumptionDateEditor: View {
     private var log: ConsumptionLog? { store.state.consumptions.first { $0.id == logID && !$0.reversed } }
     private var zone: String { log?.consumedTimeZone ?? store.state.settings.timeZone }
     var body: some View {
-        SheetFrame(title: "Date eaten", save: save) {
+        SheetFrame(title: "Date eaten", saveTitle: "Save date", save: save) {
             Form {
                 if let log {
                     Section {
                         Text(log.name).font(.headline)
-                        DatePicker("Date eaten", selection: $date, displayedComponents: .date).accessibilityIdentifier("edit-consumed-date")
-                        Text("Selected date: \(Format.date(date, zone: zone))").font(.caption).accessibilityIdentifier("selected-consumed-date")
-                        if let mealID = log.mealID, let meal = store.meal(mealID) {
-                            Button("Use planned meal date (\(meal.date))") {
-                                if let value = try? DateRules.instant(date: meal.date, time: "12:00", timeZone: zone) { date = value }
-                            }.accessibilityIdentifier("use-planned-consumption-date")
-                        }
-                        Text("Time zone: \(zone)").font(.caption).foregroundStyle(.secondary)
+                        EatenDatePicker(selection: $date, timeZone: zone, plannedDate: log.mealID.flatMap(store.meal)?.date)
                     }
-                    Section("Recorded food") {
-                        NutritionSummary(nutrition: log.nutrition, context: "Actual logged consumption")
-                        LabeledContent("Entered", value: log.timestamp.formatted(date: .abbreviated, time: .shortened))
-                        Text("Saving moves this food to the selected day's totals. The food amount and inventory stay the same. You can edit the date again later.").font(.footnote).foregroundStyle(.secondary)
+                    Section {
+                        Text("Save date moves this food to the selected day's totals. The amount eaten stays the same.").font(.footnote).foregroundStyle(.secondary)
+                        DisclosureGroup("Recorded food details") {
+                            NutritionSummary(nutrition: log.nutrition, context: "Recorded food")
+                            LabeledContent("Entered", value: FriendlyFormat.date(log.timestamp, zone: zone) + " · " + Format.time(log.timestamp, zone: zone))
+                            Text("Time zone: " + zone).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 } else { Text("This food log is no longer available.") }
             }.environment(\.timeZone, TimeZone(identifier: zone) ?? .current)
@@ -117,7 +116,8 @@ struct QuickLogEditor: View {
     var body: some View {
         SheetFrame(title: "Log \(kind.rawValue)", save: save) {
             Form {
-                DatePicker("When", selection: $date)
+                if kind == .food { Section("When did you eat this?") { EatenDatePicker(selection: $date, timeZone: store.state.settings.timeZone) } }
+                else { DatePicker("When", selection: $date) }
                 if kind == .food { TextField("Food name", text: $name); NumericField(title: "Calories (kcal)", text: $calories); NumericField(title: "Protein (g)", text: $protein); NumericField(title: "Carbohydrates (g)", text: $carbs); NumericField(title: "Fat (g)", text: $fat); Text("Enter nutrition for the amount actually eaten. Leave unknown values blank. External meals do not deduct pantry ingredients.").font(.footnote).foregroundStyle(.secondary) }
                 else { NumericField(title: kind == .water ? "Water (ml)" : kind == .weight ? "Body weight (kg)" : "Waist (cm)", text: $amount) }
             }
@@ -129,7 +129,7 @@ struct QuickLogEditor: View {
             case .food:
                 guard !state.consumptions.contains(where: { $0.id == id }) else { return }
                 let nutrition = try NutritionValues(calories: Format.optional(calories), protein: Format.optional(protein), carbohydrates: Format.optional(carbs), fat: Format.optional(fat))
-                let log = try ConsumptionLog(id: id, operationID: id, timestamp: date, name: Format.nonempty(name, field: "Food name"), nutrition: .init(values: nutrition), external: true)
+                let log = try ConsumptionLog(id: id, operationID: id, name: Format.nonempty(name, field: "Food name"), nutrition: .init(values: nutrition), external: true, consumedDate: Format.date(date, zone: state.settings.timeZone), consumedTimeZone: state.settings.timeZone)
                 try InventoryEngine.logExternal(state: &state, log: log, operationID: id)
             case .water: if !state.water.contains(where: { $0.id == id }) { state.water.append(try .init(id: id, timestamp: date, milliliters: Format.decimal(amount))) }
             case .weight, .waist: if !state.measurements.contains(where: { $0.id == id }) { state.measurements.append(try .init(id: id, date: Format.date(date, zone: state.settings.timeZone), kind: kind.rawValue, value: Format.decimal(amount), unit: kind == .weight ? "kg" : "cm")) }
@@ -155,15 +155,15 @@ struct StatsView: View {
             Toggle("Custom date range", isOn: $customRange)
             if customRange { DatePicker("From", selection: $startDate, displayedComponents: .date); DatePicker("Through", selection: $endDate, displayedComponents: .date); if from > through { Text("End date must follow start date.").foregroundStyle(.red) } }
             else { Picker("Period", selection: $days) { Text("7 days").tag(7); Text("30 days").tag(30); Text("90 days").tag(90) }.pickerStyle(.segmented) }
-            Section("Planned & consumed calories") {
+            Section("Calories eaten & planned") {
                 Chart {
                     ForEach(summaries, id: \.date) { day in
-                        if let consumed = day.consumed.values.calories { BarMark(x: .value("Date", day.date), y: .value("Calories", Format.double(consumed))).foregroundStyle(by: .value("Series", "Consumed")) }
+                        if let consumed = day.consumed.values.calories { BarMark(x: .value("Date", day.date), y: .value("Calories", Format.double(consumed))).foregroundStyle(by: .value("Series", "Eaten")) }
                         if let planned = day.planned.values.calories { PointMark(x: .value("Date", day.date), y: .value("Calories", Format.double(planned))).foregroundStyle(by: .value("Series", "Planned")) }
                     }
                 }.frame(height: 200).accessibilityLabel("Calories by day. Bars show recorded consumption and points show planned nutrition.")
                 Text("Missing nutrients and unlogged days are omitted, rather than assumed to be zero.").font(.caption).foregroundStyle(.secondary)
-                NavigationLink("Correct a meal's eaten date") { LogView() }
+                NavigationLink("Food history & dates eaten") { LogView() }.accessibilityIdentifier("stats-food-history")
             }
             Section("Body weight") {
                 if weight.isEmpty { Text("No body weight records in this period.").foregroundStyle(.secondary) }
@@ -179,7 +179,21 @@ struct StatsView: View {
                 else { Chart(waist) { item in PointMark(x: .value("Date", item.date), y: .value("cm", Format.double(item.value))); LineMark(x: .value("Date", item.date), y: .value("cm", Format.double(item.value))) }.frame(height: 180).accessibilityLabel("Recorded waist circumference in centimetres") }
             }
             Section("Weekly averages") { WeeklyAverages(days: summaries, zone: zone) }
-            Section("Daily records") { ForEach(summaries, id: \.date) { day in VStack(alignment: .leading) { Text(day.date).font(.headline); NutritionSummary(nutrition: day.consumed, context: "Actual logged consumption"); Text("Water \(Format.number(day.waterML)) ml").font(.caption) } } }
+            Section("Daily food records") {
+                ForEach(summaries, id: \.date) { day in
+                    DisclosureGroup {
+                        let logs = store.state.consumptions.filter { !$0.reversed && $0.effectiveDate(timeZone: zone) == day.date }.sorted { $0.timestamp > $1.timestamp }
+                        if logs.isEmpty { Text("No food recorded on this day.").foregroundStyle(.secondary) }
+                        ForEach(logs) { log in FoodHistoryRow(log: log) }
+                        Text("Water \(Format.number(day.waterML)) ml").font(.caption).foregroundStyle(.secondary)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(FriendlyFormat.dayLabel(day.date, zone: zone)).font(.headline)
+                            MealNutritionLine(estimate: day.consumed)
+                        }
+                    }.accessibilityIdentifier("stats-food-day-" + day.date)
+                }
+            }
             Section("Spending") { SpendingSummary(lots: store.state.lots.filter { ($0.purchaseDate ?? "") >= from && ($0.purchaseDate ?? "") <= through }) }
             Section("Food removed") {
                 ForEach(store.state.transactions.filter { transaction in

@@ -4,16 +4,18 @@ import XCTest
     func testExistingFoodCanUsePlannedDateWithoutRelogging() throws {
         let app = try launchFixture(consumed: true)
         app.tabBars.buttons["Log"].tap()
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "consumption-log-")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5)); row.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "edit-consumed-date").firstMatch.waitForExistence(timeout: 5))
+        let change = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "change-consumption-date-")).firstMatch
+        XCTAssertTrue(change.waitForExistence(timeout: 5)); change.tap()
+        app.buttons["choose-consumed-date"].tap()
+        XCTAssertTrue(app.datePickers["edit-consumed-date"].waitForExistence(timeout: 5))
         app.buttons["use-planned-consumption-date"].tap()
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(row.label.contains(today))
-        row.tap(); app.buttons["use-planned-consumption-date"].tap(); app.buttons["Save"].tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(row.label.contains(yesterday))
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "consumption-log-")).count, 1)
+        let date = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "consumption-date-")).firstMatch
+        XCTAssertEqual(date.value as? String, today)
+        change.tap(); app.buttons["consumed-date-yesterday"].tap(); app.buttons["Save date"].tap()
+        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        XCTAssertEqual(date.value as? String, yesterday)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "change-consumption-date-")).count, 1)
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Corrected-date-eaten"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
 
@@ -21,18 +23,19 @@ import XCTest
         let app = try launchFixture(consumed: false)
         app.tabBars.buttons["Log"].tap(); app.buttons["Eat prepared food"].tap()
         app.staticTexts["Synthetic ready meal"].firstMatch.tap()
-        reveal(app.buttons["use-planned-consumption-date"], in: app)
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "batch-consumed-date").firstMatch.exists)
+        reveal(app.buttons["batch-eat"], in: app); app.buttons["batch-eat"].tap()
         app.buttons["use-planned-consumption-date"].tap()
-        let amount = app.textFields["Consumed portions"]
-        reveal(amount, in: app); amount.tap(); amount.typeText("1")
-        app.buttons["Done typing"].firstMatch.tap()
-        reveal(app.buttons["Log consumed food"], in: app); app.buttons["Log consumed food"].tap(); app.buttons["Confirm consumption"].tap()
+        let amount = app.textFields["meal-consumed-portions"]
+        reveal(amount, in: app)
+        XCTAssertEqual(amount.value as? String, "1")
+        app.buttons["Save meal"].tap()
         XCTAssertFalse(app.staticTexts["operation-error-message"].exists)
         app.navigationBars["Synthetic ready meal"].buttons["Prepared food"].tap()
         XCTAssertTrue(app.navigationBars["Prepared food"].waitForExistence(timeout: 5))
         app.navigationBars["Prepared food"].buttons["Log"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Eaten " + yesterday)).firstMatch.waitForExistence(timeout: 5))
+        let savedDate = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "consumption-date-")).firstMatch
+        XCTAssertTrue(savedDate.waitForExistence(timeout: 5)); XCTAssertEqual(savedDate.value as? String, yesterday)
+
     }
 
     private var today: String { day(Date()) }

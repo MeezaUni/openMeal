@@ -85,13 +85,14 @@ struct NotificationDestination: View {
 
 struct SheetFrame<Content: View>: View {
     let title: String
+    var saveTitle: String = "Save"
     var save: () -> Void
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
             content().operationErrors().keyboardDismissal().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).fontWeight(.semibold) } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button(saveTitle, action: save).fontWeight(.semibold) } }
         }
     }
 }
@@ -134,16 +135,16 @@ struct NutritionSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let context { Text(context).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
-            Text(NutritionPresentation.status(nutrition)).font(.caption).foregroundStyle(.secondary)
+            Text(nutrition.hasCompleteMacros ? (nutrition.hasEstimates ? "Estimated nutrition" : (nutrition.referenceKinds == [.productLabel] ? "From the nutrition label" : "Calculated nutrition")) : "Partial nutrition").font(.caption).foregroundStyle(.secondary)
             Text(nutrient("Calories", \.calories, unit: "kcal")).font(.title2.weight(.semibold))
             VStack(alignment: .leading, spacing: 4) {
                 Text(nutrient("Protein", \.protein, unit: "g"))
                 Text(nutrient("Carbs", \.carbohydrates, unit: "g"))
                 Text(nutrient("Fat", \.fat, unit: "g"))
             }.font(.subheadline).foregroundStyle(.secondary)
-            if !nutrition.hasCompleteMacros { Text("Known subtotals include only calculated contributions; missing ingredients are not zero.").font(.caption).foregroundStyle(.secondary) }
-            if nutrition.hasEstimates { Text("Generic food or serving estimates are used. Measured edible grams can replace standard count weights.").font(.caption).foregroundStyle(.secondary) }
             DisclosureGroup("Nutrition details") {
+                if !nutrition.hasCompleteMacros { Text("Some nutrition is missing. Known subtotals include only the ingredients with data.").font(.caption) }
+                if nutrition.hasEstimates { Text("Uses generic food or serving estimates. You can replace these with measured amounts.").font(.caption) }
                 Text(nutrient("Fiber", \.fiber, unit: "g")).font(.caption)
                 Text(nutrient("Sugar", \.sugar, unit: "g")).font(.caption)
                 Text(nutrient("Sodium", \.sodium, unit: "mg")).font(.caption)
@@ -176,9 +177,10 @@ struct MealRow: View {
             FoodImage(imageID: imageID, symbol: "fork.knife").frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: MealStyle.thumbnailRadius))
             VStack(alignment: .leading, spacing: 4) {
                 Text(meal.name).font(.body.weight(.medium))
-                Text("\(meal.time) · \(meal.timeZone) · \(Format.number(meal.servings)) servings").font(.caption).foregroundStyle(.secondary)
-                Text(meal.status.rawValue).font(.caption).foregroundStyle(.secondary)
+                Text("\(meal.time) · \(Format.number(meal.servings)) \(meal.servings == 1 ? "serving" : "servings")").font(.caption).foregroundStyle(.secondary)
+                Text(statusLabel).font(.caption.weight(.medium)).foregroundStyle(meal.status == .consumed ? Color.accentColor : Color.secondary)
             }
         }.frame(minHeight: 52).accessibilityElement(children: .combine)
     }
+    private var statusLabel: String { MealActionAvailability.statusLabel(for: meal, state: store.state) }
 }

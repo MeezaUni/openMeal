@@ -36,27 +36,34 @@ struct RecipeDetail: View {
         if let recipe = snapshot ?? store.recipe(id) {
             List {
                 if snapshot != nil { Section { Text("Recipe saved with this preparation · revision \(recipe.revision)").font(.caption).foregroundStyle(.secondary); if store.recipe(id) != nil { NavigationLink("View current recipe") { RecipeDetail(id: id) } } } }
-                FoodImage(imageID: recipe.imageID, symbol: "fork.knife").frame(maxWidth: .infinity).frame(height: 180).listRowBackground(Color.clear)
+                if snapshot == nil {
+                    Section {
+                        Button("Start cooking", systemImage: "frying.pan") { cook = true }
+                            .buttonStyle(.borderedProminent).frame(minHeight: 44).accessibilityIdentifier("recipe-start-cooking")
+                        Text("Change ingredients and amounts on the cooking screen.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                if recipe.imageID != nil { FoodImage(imageID: recipe.imageID, symbol: "fork.knife").frame(maxWidth: .infinity).frame(height: 140).listRowBackground(Color.clear) }
                 if !recipe.description.isEmpty { Text(recipe.description) }
-                Section(snapshot == nil ? "Whole recipe estimate" : "Saved batch nutrition") {
+                Section(snapshot == nil ? "Nutrition per serving" : "Nutrition from this cook") {
                     if let estimate = snapshot == nil ? try? NutritionEngine.estimate(recipe: recipe, recipes: store.state.recipes, ingredients: store.state.ingredients) : savedNutrition {
-                        NutritionSummary(nutrition: estimate)
-                        if (savedServings ?? recipe.servings) > 0 {
-                            Text("Per serving").font(.headline)
-                            NutritionSummary(nutrition: NutritionEngine.scale(estimate, numerator: 1, denominator: savedServings ?? recipe.servings))
+                        MealNutritionLine(estimate: NutritionEngine.scale(estimate, numerator: 1, denominator: savedServings ?? recipe.servings))
+                        DisclosureGroup("Full nutrition and recipe details") {
+                            NutritionSummary(nutrition: estimate, context: "Whole recipe")
+                            LabeledContent("Makes", value: "\(Format.number(savedServings ?? recipe.servings)) servings")
+                            Text("Prep \(recipe.prepMinutes) min · Cook \(recipe.cookMinutes) min")
+                            if recipe.marinateMinutes > 0 { Text("Marinate \(recipe.marinateMinutes) min") }
+                            if recipe.stage == .rawMarinated { Text("Raw marinated food. Cook before eating.") }
                         }
-                    } else { Text("Saved nutrition unavailable.").foregroundStyle(.secondary) }
-                    LabeledContent("Stage", value: recipe.stage == .rawMarinated ? "Raw marinated - cook before eating" : "Ready to eat")
-                    LabeledContent("Servings", value: Format.number(savedServings ?? recipe.servings))
-                    Text("Prep \(recipe.prepMinutes) min · Cook \(recipe.cookMinutes) min · Marinate \(recipe.marinateMinutes) min")
-                    Text(recipe.equipment.joined(separator: ", "))
+                    } else { Text("Nutrition has not been recorded yet.").foregroundStyle(.secondary) }
+                    if !recipe.equipment.isEmpty { Label(recipe.equipment.joined(separator: ", "), systemImage: "frying.pan") }
                 }
                 Section("Ingredients") { ForEach(recipe.ingredients) { line in VStack(alignment: .leading) { Text(store.ingredient(line.ingredientID)?.name ?? line.ingredientID); Text("\(Format.number(line.quantity)) \(line.unit.rawValue) · \(line.basis.rawValue)\(line.optional ? " · optional" : "")").foregroundStyle(.secondary).font(.subheadline); if let prep = line.preparation { Text(prep).font(.caption) } } } }
-                if !(recipe.batchInputs ?? []).isEmpty { Section("Prepared batch ingredients") { ForEach(recipe.batchInputs ?? []) { input in NavigationLink { RecipeDetail(id: input.recipeID) } label: { Text("\(Format.input(input.portions)) portions - \(store.recipe(input.recipeID)?.name ?? input.recipeID)") } } } }
+                if !(recipe.batchInputs ?? []).isEmpty { Section("Prepared ingredients") { ForEach(recipe.batchInputs ?? []) { input in NavigationLink { RecipeDetail(id: input.recipeID) } label: { Text("\(Format.input(input.portions)) portions - \(store.recipe(input.recipeID)?.name ?? input.recipeID)") } } } }
                 Section("Instructions") { ForEach(Array(recipe.steps.enumerated()), id: \.element.id) { index, step in VStack(alignment: .leading, spacing: 6) { Text("\(index + 1). \(step.text)"); if let temperature = step.temperatureC { Text("\(Format.number(temperature)) °C").font(.caption) }; if let seconds = step.timerSeconds { Text("Timer: \(Format.duration(seconds))").font(.caption) } } } }
                 if let safety = recipe.safety { Section("Food safety") { Text(safety) } }
                 if let guidance = recipe.storageGuidance { Section("Storage") { Text(guidance) } }
-                if snapshot == nil { Section { Button("Start cooking", systemImage: "frying.pan") { cook = true }; Button("Schedule meal", systemImage: "calendar.badge.plus") { schedule = true }; Button(recipe.favorite ? "Remove favorite" : "Favorite", systemImage: "star") { store.commit { state in if let i = state.recipes.firstIndex(where: { $0.id == id }) { state.recipes[i].favorite.toggle() } } }; Button("Duplicate", systemImage: "doc.on.doc") { store.commit { state in var copy = recipe; copy.id = UUID().uuidString; copy.revision = 1; copy.name += " copy"; state.recipes.append(copy) } } } }
+                if snapshot == nil { Section { Button("Schedule meal", systemImage: "calendar.badge.plus") { schedule = true }; Button(recipe.favorite ? "Remove favorite" : "Favorite", systemImage: "star") { store.commit { state in if let i = state.recipes.firstIndex(where: { $0.id == id }) { state.recipes[i].favorite.toggle() } } }; Button("Duplicate", systemImage: "doc.on.doc") { store.commit { state in var copy = recipe; copy.id = UUID().uuidString; copy.revision = 1; copy.name += " copy"; state.recipes.append(copy) } } } }
             }.navigationTitle(recipe.name).toolbar { if snapshot == nil { Button("Edit") { edit = true } } }
                 .sheet(isPresented: $edit) { RecipeEditor(recipe: recipe) }
                 .sheet(isPresented: $schedule) { MealEditor(recipeID: id) }

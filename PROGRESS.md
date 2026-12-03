@@ -1,5 +1,9 @@
 # Progress
 
+## December 3: everyday usability — native validation pending
+
+Version0.5.0(6) reorganizes meals, food history and date correction, adds direct meal eating with a simple date/amount sheet, keeps weights/partial food/leftovers, makes swaps explicit and collapses advanced controls. No core schema, catalogue, recipe quantities, actual stock, photographs or history are rewritten.169 local core tests,18 JSON documents/nine schemas,125-object project and native syntax pass. Extracted production helpers pass partial/weighed intake, retry, backup, readiness and date-zone checks. New Apple persistence/UI tests are authored; macOS execution and physical iPhone validation must not be claimed before actual results.
+
 ## December 3: dates eaten and session replacements — verified
 
 Version0.4.0(5) adds editable eaten days without changing inventory/nutrition and one-preparation ingredient replacements without editing saved recipes. Root cause was grouping prepared-food intake by the time it was logged. Date-only intake requires reader/store3; legacy1/2 data and fingerprints remain supported. No phone data/reset/reimport/private export edits. Local and macOS169 core tests pass; [native43 selected tests](https://github.com/MeezaUni/openMeal/actions/runs/47095052543) and [archive](https://github.com/MeezaUni/openMeal/actions/runs/47094916627) pass. First full run51/53 exposed a fixture status error and a real row hit-target conflict; corrected flows and affected cooking regression pass. See docs/VALIDATION_REPORT.md for the exact scope, checksums and physical-device limits.

@@ -67,15 +67,15 @@ import XCTest
         let portions = app.textFields["Prepared portions"]
         reveal(portions, in: app); portions.tap(); portions.typeText(XCUIKeyboardKey.delete.rawValue + "2")
         app.buttons["Done typing"].firstMatch.tap()
-        reveal(app.buttons["Commit preparation"], in: app); app.buttons["Commit preparation"].tap()
-        app.buttons["Save preparation"].tap()
-        XCTAssertTrue(app.staticTexts["Preparation saved"].waitForExistence(timeout: 5))
-        app.buttons["Log consumption / store leftovers"].tap()
-        let consumed = app.textFields["Consumed portions"]
+        reveal(app.buttons["Finish cooking"], in: app); app.buttons["Finish cooking"].tap()
+        app.buttons["Save cooked food"].tap()
+        XCTAssertTrue(app.staticTexts["Cooked food saved"].waitForExistence(timeout: 5))
+        app.buttons["Eat or save leftovers"].tap()
+        app.buttons["batch-eat"].tap()
+        let consumed = app.textFields["meal-consumed-portions"]
         reveal(consumed, in: app); consumed.tap(); consumed.typeText("0.5")
         app.buttons["Done typing"].firstMatch.tap()
-        reveal(app.buttons["Log consumed food"], in: app); app.buttons["Log consumed food"].tap()
-        app.buttons["Confirm consumption"].tap()
+        app.buttons["Save meal"].tap()
         let remaining = app.descendants(matching: .any).matching(identifier: "batch-remaining-portions").firstMatch
         reveal(remaining, in: app, towardTop: true)
         XCTAssertTrue(remaining.waitForExistence(timeout: 5))
