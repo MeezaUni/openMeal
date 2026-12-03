@@ -11,6 +11,12 @@ on:
         required: false
         default: macos-26
         options: [macos-26, macos-15]
+      scope:
+        description: 'Native regression scope (automatic runs always use full)'
+        type: choice
+        required: false
+        default: full
+        options: [full, dates-and-swaps]
 permissions:
   contents: read
 concurrency:
@@ -66,7 +72,17 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts
-          xcodebuild test-without-building -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -resultBundlePath artifacts/openMeal.xcresult CODE_SIGNING_ALLOWED=NO | tee native-tests.log
+          selection=()
+          case "$TEST_SCOPE" in
+            full) ;;
+            dates-and-swaps)
+              selection=(-only-testing:openMealTests -only-testing:openMealUITests/ConsumptionDateFlowTests -only-testing:openMealUITests/CookingReplacementFlowTests -only-testing:openMealUITests/FlowTests/testActualPreparationAndPartialEatingNeverDeductRawFoodTwice)
+              ;;
+            *) echo 'Unsupported test scope'; exit 1 ;;
+          esac
+          xcodebuild test-without-building -project openMeal.xcodeproj -scheme openMeal -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath build/Native -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -resultBundlePath artifacts/openMeal.xcresult "${selection[@]}" CODE_SIGNING_ALLOWED=NO | tee native-tests.log
+        env:
+          TEST_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'full' }}
       - name: Simulator screenshot
         if: always() && !cancelled() && steps.boot.outcome == 'success'
         timeout-minutes: 2
