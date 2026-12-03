@@ -41,6 +41,7 @@ struct MealNutritionLine: View {
 }
 
 struct EatenDatePicker: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @Binding var selection: Date
     let timeZone: String
     var plannedDate: String? = nil
@@ -50,12 +51,17 @@ struct EatenDatePicker: View {
             Text(FriendlyFormat.dayLabel(Format.date(selection, zone: timeZone), zone: timeZone))
                 .font(.headline).accessibilityIdentifier("selected-consumed-date")
                 .accessibilityValue(Format.date(selection, zone: timeZone))
-            ViewThatFits(in: .horizontal) {
-                HStack { shortcuts }
-                VStack(alignment: .leading) { shortcuts }
+            Group {
+                if textSize.isAccessibilitySize { VStack(alignment: .leading, spacing: 8) { shortcuts } }
+                else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack { shortcuts }
+                        VStack(alignment: .leading) { shortcuts }
+                    }
+                }
             }.buttonStyle(.bordered)
             Button(showCalendar ? "Hide calendar" : "Choose another date", systemImage: "calendar") { showCalendar.toggle() }
-                .buttonStyle(.borderless).frame(minHeight: 44).accessibilityIdentifier("choose-consumed-date")
+                .buttonStyle(.borderless).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).accessibilityIdentifier("choose-consumed-date")
             if showCalendar {
                 DatePicker("Date eaten", selection: $selection, displayedComponents: .date)
                     .datePickerStyle(.graphical).accessibilityIdentifier("edit-consumed-date")
@@ -63,15 +69,16 @@ struct EatenDatePicker: View {
         }.environment(\.timeZone, TimeZone(identifier: timeZone) ?? .current)
     }
     @ViewBuilder private var shortcuts: some View {
-        Button("Today") { selection = .now }.frame(minHeight: 44).accessibilityIdentifier("consumed-date-today")
-        Button("Yesterday") { selection = FriendlyFormat.shifting(.now, days: -1, zone: timeZone) }.frame(minHeight: 44).accessibilityIdentifier("consumed-date-yesterday")
+        Button("Today") { selection = .now }.fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).accessibilityIdentifier("consumed-date-today")
+        Button("Yesterday") { selection = FriendlyFormat.shifting(.now, days: -1, zone: timeZone) }.fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).accessibilityIdentifier("consumed-date-yesterday")
         if let plannedDate, let date = try? DateRules.instant(date: plannedDate, time: "12:00", timeZone: timeZone) {
-            Button("Planned · " + FriendlyFormat.date(date, zone: timeZone)) { selection = date }.frame(minHeight: 44).accessibilityIdentifier("use-planned-consumption-date")
+            Button("Planned · " + FriendlyFormat.date(date, zone: timeZone)) { selection = date }.fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).accessibilityIdentifier("use-planned-consumption-date")
         }
     }
 }
 
 struct DayPicker: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @Binding var selection: Date
     let timeZone: String
     var onToday: (() -> Void)? = nil
@@ -85,12 +92,21 @@ struct DayPicker: View {
                 Button { selection = FriendlyFormat.shifting(selection, days: 1, zone: timeZone) } label: { Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44) }
                     .accessibilityLabel("Next day").accessibilityIdentifier("next-day")
             }
-            HStack {
-                Button("Today") { if let onToday { onToday() } else { selection = .now } }.accessibilityIdentifier("jump-to-today")
-                Spacer()
-                Button("Choose day", systemImage: "calendar") { showCalendar.toggle() }
-            }.frame(minHeight: 44)
+            if textSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) { todayControl; calendarControl }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack { todayControl; Spacer(); calendarControl }
+            }
             if showCalendar { DatePicker("Day", selection: $selection, displayedComponents: .date).datePickerStyle(.graphical).accessibilityIdentifier("browse-day-calendar") }
         }.buttonStyle(.borderless).environment(\.timeZone, TimeZone(identifier: timeZone) ?? .current)
+    }
+    private var todayControl: some View {
+        Button("Today") { if let onToday { onToday() } else { selection = .now } }
+            .frame(minHeight: 44).accessibilityIdentifier("jump-to-today")
+    }
+    private var calendarControl: some View {
+        Button("Choose day", systemImage: "calendar") { showCalendar.toggle() }
+            .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
     }
 }

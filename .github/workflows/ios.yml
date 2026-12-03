@@ -77,7 +77,7 @@ jobs:
           case "$TEST_SCOPE" in
             full) ;;
             everyday-usability)
-              selection=(-only-testing:openMealTests -only-testing:openMealUITests/MealUsabilityFlowTests)
+              selection=(-only-testing:openMealTests -only-testing:openMealUITests/MealUsabilityFlowTests -only-testing:openMealUITests/ConsumptionDateFlowTests -only-testing:openMealUITests/FlowTests/testLargeTextNavigation)
               ;;
             dates-and-swaps)
               selection=(-only-testing:openMealTests -only-testing:openMealUITests/ConsumptionDateFlowTests -only-testing:openMealUITests/CookingReplacementFlowTests -only-testing:openMealUITests/FlowTests/testActualPreparationAndPartialEatingNeverDeductRawFoodTwice)

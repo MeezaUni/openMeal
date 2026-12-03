@@ -106,6 +106,7 @@ struct MealConsumptionEditor: View {
 }
 
 struct FoodHistoryRow: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(AppStore.self) private var store
     let log: ConsumptionLog
     @State private var editingDate = false
@@ -119,9 +120,9 @@ struct FoodHistoryRow: View {
                 .font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("consumption-date-" + log.id)
                 .accessibilityValue(log.effectiveDate(timeZone: zone))
             MealNutritionLine(estimate: log.nutrition)
-            HStack(spacing: 20) {
-                Button("Change date", systemImage: "calendar") { editingDate = true }.frame(minHeight: 44).accessibilityIdentifier("change-consumption-date-" + log.id)
-                Button("Undo", role: .destructive) { confirmingUndo = true }.frame(minHeight: 44).accessibilityIdentifier("undo-consumption-" + log.id)
+            Group {
+                if textSize.isAccessibilitySize { VStack(alignment: .leading, spacing: 8) { historyActions } }
+                else { HStack(spacing: 20) { historyActions } }
             }.buttonStyle(.borderless).frame(minHeight: 44)
             DisclosureGroup("Food details") {
                 LabeledContent("Servings eaten", value: Format.number(log.portions))
@@ -135,5 +136,11 @@ struct FoodHistoryRow: View {
             .confirmationDialog("Undo this food record?", isPresented: $confirmingUndo, titleVisibility: .visible) {
                 Button("Undo food record", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: log.operationID, reversalID: undoID) } }
             } message: { Text(log.external ? "This removes the food record. Your pantry stays the same." : "This removes the recorded eating and returns the food to its prepared container. The original cooking stays recorded.") }
+    }
+    @ViewBuilder private var historyActions: some View {
+        Button("Change date", systemImage: "calendar") { editingDate = true }
+            .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).accessibilityIdentifier("change-consumption-date-" + log.id)
+        Button("Undo", role: .destructive) { confirmingUndo = true }
+            .frame(minHeight: 44).accessibilityIdentifier("undo-consumption-" + log.id)
     }
 }
