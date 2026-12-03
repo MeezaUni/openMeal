@@ -150,7 +150,7 @@ import OpenMealCore
 
     private func fixture() throws -> StoreState {
         var state = StoreState()
-        state.ingredients = [.init(id: "rice", name: "Rice", nutrition: .init(calories: 100, protein: 10, carbohydrates: 10, fat: 1))]
+        state.ingredients = [.init(id: "rice", name: "Rice", nutrition: .init(calories: 100, protein: 10, carbohydrates: 10, fat: 1), source: "Synthetic reference for persistence tests")]
         state.lots = [.init(id: "rice-lot", ingredientID: "rice", remainingQuantity: 500, confidence: .exact)]
         let line = RecipeIngredient(ingredientID: "rice", quantity: 100)
         let recipe = Recipe(id: "recipe", name: "Ready meal", servings: 3, ingredients: [line])
