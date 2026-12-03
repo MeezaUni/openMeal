@@ -111,7 +111,6 @@ struct FoodHistoryRow: View {
     @State private var editingDate = false
     @State private var undoID = UUID().uuidString
     @State private var confirmingUndo = false
-    @State private var confirmingUndo = false
     private var zone: String { log.consumedTimeZone ?? store.state.settings.timeZone }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -136,8 +135,5 @@ struct FoodHistoryRow: View {
             .confirmationDialog("Undo this food record?", isPresented: $confirmingUndo, titleVisibility: .visible) {
                 Button("Undo food record", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: log.operationID, reversalID: undoID) } }
             } message: { Text(log.external ? "This removes the food record. Your pantry stays the same." : "This removes the recorded eating and returns the food to its prepared container. The original cooking stays recorded.") }
-            .confirmationDialog("Undo this food record?", isPresented: $confirmingUndo, titleVisibility: .visible) {
-                Button("Undo food record", role: .destructive) { store.commit { try InventoryEngine.reverse(state: &$0, operationID: log.operationID, reversalID: undoID) } }
-            } message: { Text("This removes it from food history and returns prepared food to its batch when applicable.") }
     }
 }
