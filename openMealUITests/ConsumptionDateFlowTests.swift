@@ -28,8 +28,10 @@ import XCTest
         reveal(amount, in: app); amount.tap(); amount.typeText("1")
         app.buttons["Done typing"].firstMatch.tap()
         reveal(app.buttons["Log consumed food"], in: app); app.buttons["Log consumed food"].tap(); app.buttons["Confirm consumption"].tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertFalse(app.staticTexts["operation-error-message"].exists)
+        app.navigationBars["Synthetic ready meal"].buttons["Prepared food"].tap()
+        XCTAssertTrue(app.navigationBars["Prepared food"].waitForExistence(timeout: 5))
+        app.navigationBars["Prepared food"].buttons["Log"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Eaten " + yesterday)).firstMatch.waitForExistence(timeout: 5))
     }
 
@@ -55,7 +57,7 @@ import XCTest
             // Start from the same synthetic prepared food before its eating operation.
             state["consumptions"] = []; state["transactions"] = []; state["receipts"] = []
             var batches = try XCTUnwrap(state["batches"] as? [[String: Any]])
-            batches[0]["remainingPortions"] = 1; state["batches"] = batches
+            batches[0]["remainingPortions"] = 1; batches[0]["status"] = "available"; state["batches"] = batches
             meals[0]["status"] = "prepared"; state["meals"] = meals
         }
         let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

@@ -81,7 +81,7 @@ struct CookingView: View {
                                 }
                                 Text(line.preparation ?? "").font(.caption)
                                 if line.optional { Text("Optional · enter 0 to omit").font(.caption).foregroundStyle(.secondary) }
-                            }
+                            }.buttonStyle(.borderless)
                         }
                     }
                     Section("Actual preparation nutrition") {
