@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: 'Standard ARM macOS image (same pinned Xcode 26.2)'
+        description: 'Standard macOS image (same pinned Xcode 26.2)'
         type: choice
         required: false
         default: macos-26
-        options: [macos-26, macos-15]
+        options: [macos-26, macos-15, macos-15-intel]
       scope:
         description: 'Native regression scope (automatic runs always use full)'
         type: choice
