@@ -16,7 +16,7 @@ on:
         type: choice
         required: false
         default: full
-        options: [full, dates-and-swaps]
+        options: [full, dates-and-swaps, everyday-usability]
 permissions:
   contents: read
 concurrency:
@@ -76,6 +76,9 @@ jobs:
           selection=()
           case "$TEST_SCOPE" in
             full) ;;
+            everyday-usability)
+              selection=(-only-testing:openMealTests -only-testing:openMealUITests/MealUsabilityFlowTests)
+              ;;
             dates-and-swaps)
               selection=(-only-testing:openMealTests -only-testing:openMealUITests/ConsumptionDateFlowTests -only-testing:openMealUITests/CookingReplacementFlowTests -only-testing:openMealUITests/FlowTests/testActualPreparationAndPartialEatingNeverDeductRawFoodTwice)
               ;;
