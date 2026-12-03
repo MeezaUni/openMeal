@@ -1,0 +1,475 @@
+{
+  "compatibility" : {
+    "minimumReaderVersion" : 1
+  },
+  "createdAt" : "2026-12-03T08:00:00Z",
+  "documentID" : "ui-date-state",
+  "documentType" : "backup",
+  "payload" : {
+    "batchRequirements" : [
+
+    ],
+    "events" : [
+
+    ],
+    "ingredients" : [
+
+    ],
+    "lots" : [
+
+    ],
+    "meals" : [
+
+    ],
+    "recipes" : [
+
+    ],
+    "shopping" : [
+
+    ],
+    "state" : {
+      "batchRequirements" : [
+
+      ],
+      "batches" : [
+        {
+          "actualIngredients" : [
+
+          ],
+          "id" : "ready",
+          "mealID" : "minimal-breakfast",
+          "name" : "Synthetic ready meal",
+          "nutrition" : {
+            "values" : {
+              "calories" : 420,
+              "protein" : 30
+            },
+            "warnings" : [
+
+            ]
+          },
+          "originalPortions" : 1,
+          "preparedAt" : "2026-12-01T12:00:00Z",
+          "recipeSnapshot" : {
+            "archived" : false,
+            "category" : "Meal",
+            "cookMinutes" : 20,
+            "cuisine" : "Home cooking",
+            "description" : "Synthetic UI test only",
+            "equipment" : [
+              "Pan or air fryer as appropriate"
+            ],
+            "favorite" : false,
+            "id" : "minimal-eggs",
+            "ingredients" : [
+              {
+                "basis" : "raw",
+                "id" : "minimal-eggs-line-0",
+                "ingredientID" : "egg",
+                "optional" : false,
+                "quantity" : 2,
+                "unit" : "count"
+              }
+            ],
+            "marinateMinutes" : 0,
+            "name" : "Eggs",
+            "prepMinutes" : 10,
+            "revision" : 1,
+            "servings" : 1,
+            "steps" : [
+              {
+                "id" : "ui-step",
+                "text" : "Test fixture: verify actual quantities before saving."
+              }
+            ],
+            "substitutions" : [
+
+            ],
+            "tags" : [
+              "optional-demo"
+            ]
+          },
+          "remainingPortions" : 0,
+          "status" : "consumed",
+          "storage" : "Refrigerator",
+          "unit" : "g"
+        }
+      ],
+      "consumptions" : [
+        {
+          "batchID" : "ready",
+          "external" : false,
+          "id" : "E974D311-9004-4E4A-BB0C-17FFC471E9FF",
+          "ingredientsSnapshot" : [
+
+          ],
+          "mealID" : "minimal-breakfast",
+          "name" : "Synthetic ready meal",
+          "nutrition" : {
+            "values" : {
+              "calories" : 420,
+              "protein" : 30
+            },
+            "warnings" : [
+
+            ]
+          },
+          "operationID" : "late-food-op",
+          "portions" : 1,
+          "reversed" : false,
+          "timestamp" : "2026-12-03T02:30:00Z"
+        }
+      ],
+      "events" : [
+
+      ],
+      "healthSync" : [
+
+      ],
+      "images" : [
+
+      ],
+      "imports" : [
+
+      ],
+      "ingredients" : [
+        {
+          "aliases" : [
+
+          ],
+          "archived" : false,
+          "basis" : "raw",
+          "category" : "Other",
+          "conversions" : {
+
+          },
+          "defaultUnit" : "count",
+          "id" : "egg",
+          "name" : "Eggs",
+          "notes" : "Verify label\/source before adding nutrition; no nutritional values assumed.",
+          "nutrition" : {
+
+          },
+          "referenceQuantity" : 100,
+          "referenceUnit" : "count"
+        }
+      ],
+      "lots" : [
+
+      ],
+      "meals" : [
+        {
+          "batchID" : "ready",
+          "date" : "2026-12-02",
+          "id" : "minimal-breakfast",
+          "name" : "Eggs",
+          "planID" : "demo-minimal",
+          "recipeID" : "minimal-eggs",
+          "servings" : 1,
+          "status" : "consumed",
+          "time" : "08:30",
+          "timeZone" : "Asia\/Kolkata",
+          "type" : "Breakfast"
+        }
+      ],
+      "measurements" : [
+
+      ],
+      "plans" : [
+        {
+          "archived" : false,
+          "endDate" : "2026-12-03",
+          "id" : "demo-minimal",
+          "name" : "Demonstration December 1–7; not a dietary prescription",
+          "notes" : "Opt-in demonstration. Set nutrition targets with suitable guidance; unknown is not zero.",
+          "revision" : 1,
+          "startDate" : "2026-12-02",
+          "targets" : [
+            {
+              "values" : {
+
+              }
+            }
+          ],
+          "timeZone" : "Asia\/Kolkata"
+        }
+      ],
+      "receipts" : [
+        {
+          "fingerprint" : "consume:[\n  \"ready\",\n  \"1\",\n  \"minimal-breakfast\"\n]",
+          "id" : "late-food-op",
+          "undo" : {
+            "batchesAfter" : [
+              {
+                "actualIngredients" : [
+
+                ],
+                "id" : "ready",
+                "mealID" : "minimal-breakfast",
+                "name" : "Synthetic ready meal",
+                "nutrition" : {
+                  "values" : {
+                    "calories" : 420,
+                    "protein" : 30
+                  },
+                  "warnings" : [
+
+                  ]
+                },
+                "originalPortions" : 1,
+                "preparedAt" : "2026-12-01T12:00:00Z",
+                "recipeSnapshot" : {
+                  "archived" : false,
+                  "category" : "Meal",
+                  "cookMinutes" : 20,
+                  "cuisine" : "Home cooking",
+                  "description" : "Synthetic UI test only",
+                  "equipment" : [
+                    "Pan or air fryer as appropriate"
+                  ],
+                  "favorite" : false,
+                  "id" : "minimal-eggs",
+                  "ingredients" : [
+                    {
+                      "basis" : "raw",
+                      "id" : "minimal-eggs-line-0",
+                      "ingredientID" : "egg",
+                      "optional" : false,
+                      "quantity" : 2,
+                      "unit" : "count"
+                    }
+                  ],
+                  "marinateMinutes" : 0,
+                  "name" : "Eggs",
+                  "prepMinutes" : 10,
+                  "revision" : 1,
+                  "servings" : 1,
+                  "steps" : [
+                    {
+                      "id" : "ui-step",
+                      "text" : "Test fixture: verify actual quantities before saving."
+                    }
+                  ],
+                  "substitutions" : [
+
+                  ],
+                  "tags" : [
+                    "optional-demo"
+                  ]
+                },
+                "remainingPortions" : 0,
+                "status" : "consumed",
+                "storage" : "Refrigerator",
+                "unit" : "g"
+              }
+            ],
+            "batchesBefore" : [
+              {
+                "actualIngredients" : [
+
+                ],
+                "id" : "ready",
+                "mealID" : "minimal-breakfast",
+                "name" : "Synthetic ready meal",
+                "nutrition" : {
+                  "values" : {
+                    "calories" : 420,
+                    "protein" : 30
+                  },
+                  "warnings" : [
+
+                  ]
+                },
+                "originalPortions" : 1,
+                "preparedAt" : "2026-12-01T12:00:00Z",
+                "recipeSnapshot" : {
+                  "archived" : false,
+                  "category" : "Meal",
+                  "cookMinutes" : 20,
+                  "cuisine" : "Home cooking",
+                  "description" : "Synthetic UI test only",
+                  "equipment" : [
+                    "Pan or air fryer as appropriate"
+                  ],
+                  "favorite" : false,
+                  "id" : "minimal-eggs",
+                  "ingredients" : [
+                    {
+                      "basis" : "raw",
+                      "id" : "minimal-eggs-line-0",
+                      "ingredientID" : "egg",
+                      "optional" : false,
+                      "quantity" : 2,
+                      "unit" : "count"
+                    }
+                  ],
+                  "marinateMinutes" : 0,
+                  "name" : "Eggs",
+                  "prepMinutes" : 10,
+                  "revision" : 1,
+                  "servings" : 1,
+                  "steps" : [
+                    {
+                      "id" : "ui-step",
+                      "text" : "Test fixture: verify actual quantities before saving."
+                    }
+                  ],
+                  "substitutions" : [
+
+                  ],
+                  "tags" : [
+                    "optional-demo"
+                  ]
+                },
+                "remainingPortions" : 1,
+                "status" : "available",
+                "storage" : "Refrigerator",
+                "unit" : "g"
+              }
+            ],
+            "consumptionIDs" : [
+              "E974D311-9004-4E4A-BB0C-17FFC471E9FF"
+            ],
+            "lotsAfter" : [
+
+            ],
+            "lotsBefore" : [
+
+            ],
+            "mealsAfter" : [
+              {
+                "batchID" : "ready",
+                "date" : "2026-12-02",
+                "id" : "minimal-breakfast",
+                "name" : "Eggs",
+                "planID" : "demo-minimal",
+                "recipeID" : "minimal-eggs",
+                "servings" : 1,
+                "status" : "consumed",
+                "time" : "08:30",
+                "timeZone" : "Asia\/Kolkata",
+                "type" : "Breakfast"
+              }
+            ],
+            "mealsBefore" : [
+              {
+                "batchID" : "ready",
+                "date" : "2026-12-02",
+                "id" : "minimal-breakfast",
+                "name" : "Eggs",
+                "planID" : "demo-minimal",
+                "recipeID" : "minimal-eggs",
+                "servings" : 1,
+                "status" : "prepared",
+                "time" : "08:30",
+                "timeZone" : "Asia\/Kolkata",
+                "type" : "Breakfast"
+              }
+            ]
+          }
+        }
+      ],
+      "recipes" : [
+        {
+          "archived" : false,
+          "category" : "Meal",
+          "cookMinutes" : 20,
+          "cuisine" : "Home cooking",
+          "description" : "Synthetic UI test only",
+          "equipment" : [
+            "Pan or air fryer as appropriate"
+          ],
+          "favorite" : false,
+          "id" : "minimal-eggs",
+          "ingredients" : [
+            {
+              "basis" : "raw",
+              "id" : "minimal-eggs-line-0",
+              "ingredientID" : "egg",
+              "optional" : false,
+              "quantity" : 2,
+              "unit" : "count"
+            }
+          ],
+          "marinateMinutes" : 0,
+          "name" : "Eggs",
+          "prepMinutes" : 10,
+          "revision" : 1,
+          "servings" : 1,
+          "steps" : [
+            {
+              "id" : "ui-step",
+              "text" : "Test fixture: verify actual quantities before saving."
+            }
+          ],
+          "substitutions" : [
+
+          ],
+          "tags" : [
+            "optional-demo"
+          ]
+        }
+      ],
+      "schemaVersion" : 1,
+      "settings" : {
+        "appearance" : "system",
+        "currency" : "INR",
+        "dislikes" : [
+
+        ],
+        "displayName" : "",
+        "equipment" : [
+
+        ],
+        "healthEnabled" : false,
+        "keepScreenAwake" : false,
+        "preferredFoods" : [
+
+        ],
+        "quietEndHour" : 7,
+        "quietStartHour" : 22,
+        "reminderCategories" : [
+
+        ],
+        "reminderLeadMinutes" : 10,
+        "targets" : {
+          "values" : {
+
+          }
+        },
+        "timeZone" : "Asia\/Kolkata"
+      },
+      "shopping" : [
+
+      ],
+      "tasks" : [
+
+      ],
+      "timers" : [
+
+      ],
+      "transactions" : [
+        {
+          "batchID" : "ready",
+          "id" : "5EBE7993-D708-4B53-9706-2EDFA37DAC21",
+          "kind" : "consumption",
+          "mealID" : "minimal-breakfast",
+          "operationID" : "late-food-op",
+          "quantity" : -1,
+          "reason" : "Prepared food consumed",
+          "timestamp" : "2026-12-03T10:54:14.833985328674316Z",
+          "unit" : "count"
+        }
+      ],
+      "water" : [
+
+      ]
+    },
+    "tasks" : [
+
+    ]
+  },
+  "revision" : 1,
+  "schemaVersion" : 1,
+  "source" : "Synthetic engine-generated UI fixture. No personal data."
+}

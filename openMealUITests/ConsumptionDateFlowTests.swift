@@ -4,7 +4,7 @@ import XCTest
     func testExistingFoodCanUsePlannedDateWithoutRelogging() throws {
         let app = try launchFixture(consumed: true)
         app.tabBars.buttons["Log"].tap()
-        let row = app.buttons["consumption-log-late-food"]
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "consumption-log-")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5)); row.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "edit-consumed-date").firstMatch.waitForExistence(timeout: 5))
         app.buttons["use-planned-consumption-date"].tap()
@@ -13,7 +13,7 @@ import XCTest
         row.tap(); app.buttons["use-planned-consumption-date"].tap(); app.buttons["Save"].tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains(yesterday))
-        XCTAssertEqual(app.buttons.matching(identifier: "consumption-log-late-food").count, 1)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "consumption-log-")).count, 1)
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Corrected-date-eaten"; screenshot.lifetime = .keepAlways; add(screenshot)
     }
 
@@ -40,23 +40,23 @@ import XCTest
     }
     private func launchFixture(consumed: Bool) throws -> XCUIApplication {
         continueAfterFailure = false
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "preparation-history-state", withExtension: "json"))
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "consumption-date-state", withExtension: "json"))
         let base = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let payload = try XCTUnwrap(base["payload"] as? [String: Any])
         var state = try XCTUnwrap(payload["state"] as? [String: Any])
-        let cookingURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cooking-fixture", withExtension: "json"))
-        let cooking = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: cookingURL)) as? [String: Any])
-        let planPayload = try XCTUnwrap(cooking["payload"] as? [String: Any])
-        var plan = try XCTUnwrap(planPayload["plan"] as? [String: Any]); plan["startDate"] = yesterday; plan["endDate"] = today
-        state["plans"] = [plan]; state["ingredients"] = planPayload["ingredients"]; state["recipes"] = planPayload["recipes"]; state["tasks"] = []
-        var meals = try XCTUnwrap(planPayload["meals"] as? [[String: Any]])
-        meals[0]["date"] = yesterday; meals[0]["batchID"] = "ready"; meals[0]["status"] = consumed ? "consumed" : "prepared"
-        state["meals"] = meals
-        let mealID = try XCTUnwrap(meals[0]["id"] as? String)
-        let recipe = try XCTUnwrap((planPayload["recipes"] as? [[String: Any]])?.first)
-        state["batches"] = [["id": "ready", "name": "Synthetic ready meal", "recipeSnapshot": recipe, "actualIngredients": [], "preparedAt": "2026-12-01T12:00:00Z", "originalPortions": 1, "remainingPortions": consumed ? 0 : 1, "unit": "g", "nutrition": ["values": ["calories": 420, "protein": 30], "warnings": []], "storage": "Refrigerator", "status": "available", "mealID": mealID]]
+        var plans = try XCTUnwrap(state["plans"] as? [[String: Any]])
+        plans[0]["startDate"] = yesterday; plans[0]["endDate"] = today; state["plans"] = plans
+        var meals = try XCTUnwrap(state["meals"] as? [[String: Any]])
+        meals[0]["date"] = yesterday; state["meals"] = meals
         if consumed {
-            state["consumptions"] = [["id": "late-food", "operationID": "late-food-op", "timestamp": ISO8601DateFormatter().string(from: Date()), "name": "Synthetic late meal", "mealID": mealID, "batchID": "ready", "portions": 1, "nutrition": ["values": ["calories": 420, "protein": 30], "warnings": []], "ingredientsSnapshot": [], "external": false, "reversed": false]]
+            var logs = try XCTUnwrap(state["consumptions"] as? [[String: Any]])
+            logs[0]["timestamp"] = ISO8601DateFormatter().string(from: Date()); state["consumptions"] = logs
+        } else {
+            // Start from the same synthetic prepared food before its eating operation.
+            state["consumptions"] = []; state["transactions"] = []; state["receipts"] = []
+            var batches = try XCTUnwrap(state["batches"] as? [[String: Any]])
+            batches[0]["remainingPortions"] = 1; state["batches"] = batches
+            meals[0]["status"] = "prepared"; state["meals"] = meals
         }
         let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchEnvironment["OPENMEAL_UI_TEST_STATE"] = String(decoding: try JSONSerialization.data(withJSONObject: state), as: UTF8.self)
