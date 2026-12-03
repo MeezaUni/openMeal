@@ -1,9 +1,17 @@
 # Validation evidence
 
-## Dates eaten and one-session replacements0.4.0 — validation in progress
+## Dates eaten and one-session replacements 0.4.0 — verified December 3, 2026
 
-Local Swift6.2.4 Docker core suite:169 passed,0 failures. Native source syntax and public JSON/schema validation pass. New Apple persistence/UI cases cover date corrections, late consumption selection, save failure/relaunch, session replacement cancellation and actual deductions. These native cases and the device archive require actual macOS CI results before completion. No physical iPhone or HealthKit sync is claimed.
+Application/core/project source `668a1853039120f06f353bfa3bf537182acc3e9a` is byte-identical to native-tested `31aa130d792770a6dc0f074127b1d09dede5af56`; the latter adds only a manual regression-scope choice. Later documentation changes do not change the tested app.
 
+- **169 core tests pass**, 0 failures, locally in Swift6.2.4 Docker and again on macOS.
+- **43 selected native tests pass**, 0 failures/skips/expected failures: all39 SwiftData/integration cases plus4 UI flows (edit existing eaten date, select a past date before consuming, cancel/confirm a session replacement, original preparation/partial-eating accounting).
+- The initial full native run47090775751 passed51/53 (all39 integration and12/14 UI). It exposed a pending-fixture status error and a real SwiftUI Form tap conflict between replacement and the lot picker. Both were corrected; the focused43-case rerun verifies both failed flows and the affected existing cooking flow. The other10 UI cases were not repeated after the row-style fix. Automatic native CI still runs the full suite; focused scope is manual only.
+- **18 public JSON documents /9 schemas pass**, along with the deterministic115-object project, native compilation, syntax and whitespace checks.
+- [Native regression run](https://github.com/MeezaUni/openMeal/actions/runs/47095052543) passes on macOS26.7.2 ARM, Xcode26.2, iPhone16Pro/iOS26.5 simulator. Inspected screenshots show the same synthetic food moved to December2 and substitute stock500→450ml; the original six eggs and saved recipe remain unchanged. Source-only and mixed source/fresh nutrition match actual preparation.
+- [Device archive](https://github.com/MeezaUni/openMeal/actions/runs/47094916627) passes Release archive, separate optional-HealthKit compilation and unsigned packaging.
+
+Final IPA: **1,481,604bytes**, version**0.4.0(5)**, `app.openmeal.personal`, arm64/iPhoneOS, iOS18minimum, no embedded profile, signing resources or Mach-O code-signature command. SHA256: `1edaecc3ac3728d1a5f4aa93e76897fb68fe2e009567087c9a99cd64de0cef2b`. The package contains no private database/photo exports. SideStore must sign using the existing identity; no reset or import is needed. No physical iPhone update or HealthKit synchronization is claimed. New date-only records require reader/store3; older1/2 data remains readable, but do not downgrade after saving dated intake.
 
 ## Reconciliation0.3.0 — verified December1,2026
 

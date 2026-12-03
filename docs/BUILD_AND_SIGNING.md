@@ -54,6 +54,11 @@ The sync action requests write permission for body mass, dietary energy, protein
 
 ## What has actually run
 
+Current0.4.0(5) application source668a185 matches native-tested31aa130. [Native](https://github.com/MeezaUni/openMeal/actions/runs/47095052543) passes169 core plus43 selected native tests (39 integration+4 UI),0 failures/skips. [Archive](https://github.com/MeezaUni/openMeal/actions/runs/47094916627) passes Release, optional-HealthKit compilation and packaging. Final unsigned IPA:1,481,604bytes,SHA256 `1edaecc3ac3728d1a5f4aa93e76897fb68fe2e009567087c9a99cd64de0cef2b`. Full-run/focused-rerun scope is documented in VALIDATION_REPORT.md. Install with the existing SideStore identity without resetting or importing data. Physical update/HealthKit remain unverified.
+
+### Historical0.3.0 evidence
+
+
 Version0.3.0(4) at `3bbb05720a1ae0fe37b626cdfd38564dc19b5859` passes162 core tests,43 native tests (32 integration+11UI),16 public JSON documents/nine schemas and deterministic105-object project checks. [Native](https://github.com/MeezaUni/openMeal/actions/runs/46564110192) uses macOS15.8.2 ARM/Xcode26.2/iOS26.2. [Archive](https://github.com/MeezaUni/openMeal/actions/runs/46564114654) passes Release archive, optional-HealthKit compilation and unsigned packaging. App/core/project match b82e731; subsequent changes are tests/contracts/docs.
 
 Final openMeal-reconciled.ipa:1,433,562bytes,SHA256 `456cfc1e3da2492243a866ef7bb2a137ce3c605fb4e7eb4533ddd3807c242d6f`,same app.openmeal.personal,arm64/iPhoneOS,iOS18minimum,no profile/signature/private exports. SideStore must sign using the existing identity for an in-place update. No physical update or HealthKit verification is claimed. Older archive evidence elsewhere in this document is historical. See VALIDATION_REPORT.md/INSTALLATION_GUIDE.md for evidence and explicit data-workflow choices.

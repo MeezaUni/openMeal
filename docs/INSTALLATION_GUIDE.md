@@ -4,9 +4,13 @@ The user reported installing the previous IPA on an iPhone through SideStore. Au
 
 ## Updating the existing SideStore installation
 
-Keep an external photo-inclusive backup first. Sign `openMeal-reconciled.ipa`, version0.3.0(4), with the same SideStore account/effective bundle identifier and install as an update. Do not uninstall or reset. The package is unsigned; SideStore must sign it. Build/test evidence and checksum are in VALIDATION_REPORT.md. Physical update on this iPhone remains unverified.
+Keep an external photo-inclusive backup first. Sign `openMeal-date-and-swaps.ipa`, version0.4.0(5), with the same SideStore account/effective bundle identifier and install as an update. Do not uninstall or reset. The package is unsigned; SideStore must sign it. Build/test evidence and checksum are in VALIDATION_REPORT.md. Physical update on this iPhone remains unverified.
 
-Choose one data workflow after updating. For guarded in-place reconciliation: Plan → Import & export → Reconcile exported data → choose the reviewed reconciliation JSON → inspect preview → explicitly confirm. It checks the supplied source snapshot, applies actual preparation/corrections/spoilage atomically and makes identical retries no-ops. Later unrelated changes safely conflict; export/reconcile current data rather than bypassing the conflict.
+For the December 3 date and replacement update, no data import is needed. Use Log → tap the food → Date eaten → Save to correct late logging. Use recipe → Start cooking → Replace for this preparation for a one-session swap. Keep this app version or newer after saving date-only intake; older versions cannot read store/reader3. See CONSUMPTION_DATES_AND_SWAPS.md.
+
+## Earlier reconciliation workflows (separate from the December 3 update)
+
+Only use these if separately reconciling or restoring reviewed data. They are unnecessary for date correction or session replacements. Choose one data workflow. For guarded in-place reconciliation: Plan → Import & export → Reconcile exported data → choose the reviewed reconciliation JSON → inspect preview → explicitly confirm. It checks the supplied source snapshot, applies actual preparation/corrections/spoilage atomically and makes identical retries no-ops. Later unrelated changes safely conflict; export/reconcile current data rather than bypassing the conflict.
 
 For a clean snapshot: extract the transport ZIP, then Preview backup restoration and select the enclosed .openmealbackup package. Review counts and explicitly confirm replacement. A reset is unnecessary. The full reconciled package already contains photos and actual ledger history; do not also import the old pantry, component references or reconciliation request. Repeated restore would replace later activity, so never use it as a refresh after logging new actions.
 

@@ -33,3 +33,7 @@ An explicit chained bridge (3g/ml,3 pieces/ml) also checks1g → exactly1 piece 
 ## Inventory compatibility regression
 
 The `active` status regression was reproduced before production changes and core tests were run red before the shared read-time fix. At7fdb242 all101 Foundation tests and22 Apple cases (15 integration +7 UI) pass. Coverage includes imported estimated stock, exact/unknown/empty quantities, mixed lots and units, FEFO/forecasting/cooking, saved-payload preservation and returning to an already visible Pantry after confirming import. The stock screenshot was inspected. See INVENTORY_STOCK_FIX.md and VALIDATION_REPORT.md for actual evidence.
+
+## Manual date and replacement regression scope
+
+Native workflow dispatch accepts `scope=full` (default) or `dates-and-swaps`. The focused choice still runs all core tests and all native integration tests, then the two date UI flows, replacement cancellation/save flow and the existing preparation/partial-consumption UI regression. Automatic push/PR runs always use full. Report the actual selection and any earlier full-run failures; a focused success is not a claim that every UI test was rerun.

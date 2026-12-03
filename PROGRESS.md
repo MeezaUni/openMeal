@@ -1,13 +1,8 @@
 # Progress
 
-## December 3: date eaten and session ingredient replacement — validation in progress
+## December 3: dates eaten and session replacements — verified
 
-Root cause confirmed: prepared intake was timestamped at entry and statistics/weekly exports grouped that timestamp. Version0.4.0(5) separates optional date eaten from entry time, supports corrections without stock mutations, and adds cooking-session ingredient replacements. Legacy data/fingerprints remain supported; new dated logs require reader/store3. No phone-data reset or private data edits. See docs/CONSUMPTION_DATES_AND_SWAPS.md. Local169 core tests pass; Apple integration/UI/archive verification is pending the current authorized CI run. Do not treat the earlier0.3.0 results as proof for this change.
-
-
-Repository: MeezaUni/openMeal. Default branch: codex/native-foundation. Working folder: C:/Users/MAK/Desktop/openGym-main/openMeal. Independent native iOS project; adjacent openGym was inspected read-only.
-
-The user explicitly authorized committing/pushing this branch and routine CI fixes, including opt-in pantry/exam fixtures. This authorization persists across continuations; do not re-ask. No release, deployment or signing-secret changes were authorized. No signed workflow has been dispatched.
+Version0.4.0(5) adds editable eaten days without changing inventory/nutrition and one-preparation ingredient replacements without editing saved recipes. Root cause was grouping prepared-food intake by the time it was logged. Date-only intake requires reader/store3; legacy1/2 data and fingerprints remain supported. No phone data/reset/reimport/private export edits. Local and macOS169 core tests pass; [native43 selected tests](https://github.com/MeezaUni/openMeal/actions/runs/47095052543) and [archive](https://github.com/MeezaUni/openMeal/actions/runs/47094916627) pass. First full run51/53 exposed a fixture status error and a real row hit-target conflict; corrected flows and affected cooking regression pass. See docs/VALIDATION_REPORT.md for the exact scope, checksums and physical-device limits.
 
 ## Inventory stock compatibility fix — verified source 7fdb242
 
