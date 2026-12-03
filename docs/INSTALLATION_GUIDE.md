@@ -4,9 +4,9 @@ The user reported installing the previous IPA on an iPhone through SideStore. Au
 
 ## Updating the existing SideStore installation
 
-Keep an external photo-inclusive backup first. Sign `openMeal-date-and-swaps.ipa`, version0.4.0(5), with the same SideStore account/effective bundle identifier and install as an update. Do not uninstall or reset. The package is unsigned; SideStore must sign it. Build/test evidence and checksum are in VALIDATION_REPORT.md. Physical update on this iPhone remains unverified.
+Keep an external backup first using Plan → Import & export → Save photo-inclusive backup. Sign `openMeal-friendly.ipa`, version 0.5.0 (6), with the same SideStore account/effective bundle identifier and install as an update. Do not uninstall or reset. The package is unsigned; SideStore must sign it. Build/test evidence and checksum are in VALIDATION_REPORT.md. Physical update on this iPhone remains unverified.
 
-For the December 3 date and replacement update, no data import is needed. Use Log → tap the food → Date eaten → Save to correct late logging. Use recipe → Start cooking → Replace for this preparation for a one-session swap. Keep this app version or newer after saving date-only intake; older versions cannot read store/reader3. See CONSUMPTION_DATES_AND_SWAPS.md.
+For the December 3 simpler-interface update, no data import is needed. **Log → Change date → Yesterday / Planned date / Choose another date → Save date** corrects late logging. Open a meal to **Start cooking** or **I ate this**. Cooking has **Swap ingredient** for one-session replacements. See USER_GUIDE.md. Keep version 0.4.0 or newer after saving date-only intake; older versions cannot read store/reader3.
 
 ## Earlier reconciliation workflows (separate from the December 3 update)
 
@@ -50,7 +50,7 @@ The database starts empty. No nutrition targets, groceries, weights or sample in
 - Open the ingredient > Add existing stock for food you already own: enter what remains and keep unknown original quantities, dates and prices blank. Use Record purchase for new purchases; it creates one lot per purchase. Unknown quantities require reconciliation before preparation allocation. Edit lot details later to correct dates/price/notes without changing quantities.
 - Plan > Recipes: create ingredients and ordered cooking instructions. Schedule a recipe for a specific date/time, or import an example JSON via Plan > Import & export and review its preview before confirming. Examples are synthetic opt-in files.
 - Ingredient > Shopping preferences: optionally configure a reserve, package size, preferred store and package price. Shopping reviews the next seven days and configured staples, showing exact shortages separately from rounded purchase suggestions. Confirm replacement before applying the list. Buy records actual purchased quantity/price and creates one inventory lot/ledger operation.
-- Meal > Start cooking: check ingredients, change actual quantities, follow instructions and use timestamp timers. Commit preparation only when ingredients have actually been used. This creates prepared food and deducts raw stock once.
+- Meal > Start cooking: check ingredients, change actual quantities, follow instructions and use timestamp timers. Choose Finish cooking → Save cooked food only when ingredients have actually been used. This creates prepared food and deducts raw stock once.
 - Prepared food: log the portion or measured weight eaten separately. Repeat later for leftovers. Waste/given-away food removes stock without recording consumed nutrition.
 - Log: record external meals/snacks, water, body weight and waist measurements. External meals do not deduct pantry stock. Swipe food records to undo their accounting operation.
 - Pantry lot: reconcile a measured remaining quantity with a reason; inspect ledger history and reverse supported operations. Dependent operations must be reversed first.

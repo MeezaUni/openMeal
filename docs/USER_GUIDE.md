@@ -1,13 +1,18 @@
 # Using openMeal
 
-## Late meal logging and ingredient swaps
+## Everyday meals and dates
 
-Choose **Date eaten** when logging prepared food. For an existing late entry, open **Log**, tap the food, choose the correct date and Save. **Use planned meal date** fills it from the associated meal. This changes daily nutrition totals without using stock again.
+**Today** opens with your meals. Use the arrows to browse a day, **Today** to return, or **Choose day** for a calendar. Browsing does not change food records.
 
-During cooking, choose **Replace for this preparation**, select a pantry ingredient and enter its quantity/unit. Review stock and the actual nutrition estimate before saving preparation. This affects only the cooked batch; the saved recipe remains unchanged. The original steps still need to be checked for the ingredient you chose.
+- **Cook a meal:** open it, tap **Start cooking**, check the actual ingredients, then **Finish cooking → Save cooked food**. Cooking uses pantry stock once. It does not mark the meal eaten.
+- **Record eating:** open the meal or prepared food and tap **I ate this**. Choose the day, check the servings, then **Save meal**. A linked meal starts with its remaining planned amount, limited by available ready food. Enter what you actually ate. Weighed entry is available when a measured prepared yield exists.
+- **Fix a late entry:** open **Log**, find the food and tap **Change date**. Tap **Yesterday**, the **Planned** date, or **Choose another date**, then **Save date**. The same action is available in that meal's food history and Stats. It moves the nutrition to the day eaten without using ingredients again.
+- **Swap an ingredient once:** open **Start cooking → Swap ingredient**, choose the pantry ingredient and its amount, and review the stock and nutrition. The saved recipe stays the same. Check the original steps for suitability.
+- **Undo accidental eating:** open **Log → Undo**, then confirm. This returns the amount to its prepared food; cooking remains recorded. Later dependent actions can prevent an unsafe undo.
 
+Days without recorded food say **No food logged for this day**. Compact meal summaries show calories and protein with estimated/partial labels. Open nutrition details for carbohydrates, fat, sources and missing values. Advanced storage, food history and recipe controls remain available in expandable sections. **Pantry → Prepared food** shows leftovers and raw marinated portions; raw marinated food must be cooked before eating.
 
-The native app builds and launches in the simulator, and native persistence/input tests pass. Full UI/device acceptance is still in progress. See VALIDATION_REPORT.md for exact evidence.
+The meal/date workflows and persistence tests pass in the simulator. Physical iPhone installation and complete device/accessibility acceptance remain unverified. See VALIDATION_REPORT.md for the exact test scope.
 
 ## Start with your own data
 
@@ -35,15 +40,15 @@ Today shows the active plan's meals, relevant tasks, targets, actual recorded in
 
 Starting cooking mode does not use stock. Check ingredients, edit actual quantities and work through steps. For optional ingredients, enter **0 to omit**. Timers have persisted deadlines; pausing records remaining time. Enable notification permission and the timer reminder category if you want an alert while the app is backgrounded. Notification delivery remains subject to iOS; in-app deadlines remain authoritative. Keep-screen-awake is optional.
 
-At completion, confirm **Commit preparation**. This deducts actual raw ingredients once and creates prepared stock. Unknown or insufficient quantities produce a reconciliation/purchase error and leave the whole operation unchanged. This action does **not** log the meal as eaten.
+At completion, choose **Finish cooking → Save cooked food** (or **Finish marinade → Save marinade** for raw marinated preparation). This deducts actual raw ingredients once and creates prepared stock. Unknown or insufficient quantities produce a reconciliation/purchase error and leave the whole operation unchanged. This action does **not** log the meal as eaten.
 
-Use the separate consumption action to record portions or measured prepared weight. You may eat less or more than planned; record the actual amount. Nutrition is allocated from the saved preparation snapshot. Weighed eating needs an actual measured original prepared yield, not an assumed raw-to-cooked ratio. Estimates can still be affected by retained oil or marinade loss.
+Tap **I ate this** to record servings or measured prepared weight. You may eat less or more than planned; record the actual amount. Nutrition is allocated from the saved preparation snapshot. Weighed eating needs an actual measured original prepared yield, not an assumed raw-to-cooked ratio. Estimates can still be affected by retained oil or marinade loss.
 
 ## Batch preparation and leftovers
 
 Plan → Batch preparation exposes imported batch requirements. Open one to scale its recipe to the requested servings and prepare it once. Prepared food is also accessible through Pantry/Log → Prepared food. A completed requirement remains linked through a dedicated requirement ID, not a hidden instruction in user notes.
 
-For a later scheduled meal, choose **Use prepared batch** and select matching prepared food. Alternatively, open a batch and choose a **Destination meal** when logging consumption. Select unplanned consumption if it is not attached to a scheduled meal. Assignment itself does not deduct food; actual consumption deducts prepared stock and never deducts raw ingredients again. A meal can be completed while the larger batch still has leftovers.
+For a later scheduled meal, choose **Use prepared batch** and select matching prepared food. Alternatively, open prepared food and tap **I ate this**. A linked meal is used when it still has a planned remainder; otherwise this records unplanned eating. Select unplanned consumption if it is not attached to a scheduled meal. Assignment itself does not deduct food; actual consumption deducts prepared stock and never deducts raw ingredients again. A meal can be completed while the larger batch still has leftovers.
 
 Use **Separate into named container** to move measured weight or portions into another box. The transfer preserves total prepared stock and nutrition. Several matching containers can contribute to one scheduled meal; its original preparation link remains intact and each actual log retains its source container. Use **Eat from another prepared container** from the meal when needed.
 

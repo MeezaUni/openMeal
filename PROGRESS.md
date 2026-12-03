@@ -1,8 +1,8 @@
 # Progress
 
-## December 3: everyday usability — native validation pending
+## December 3: everyday usability — verified
 
-Version0.5.0(6) reorganizes meals, food history and date correction, adds direct meal eating with a simple date/amount sheet, keeps weights/partial food/leftovers, makes swaps explicit and collapses advanced controls. No core schema, catalogue, recipe quantities, actual stock, photographs or history are rewritten.169 local core tests,18 JSON documents/nine schemas,125-object project and native syntax pass. Extracted production helpers pass partial/weighed intake, retry, backup, readiness and date-zone checks. New Apple persistence/UI tests are authored; macOS execution and physical iPhone validation must not be claimed before actual results.
+Version **0.5.0 (6)** simplifies meals, eaten dates, partial servings, one-cook swaps, recipes and pantry navigation. Core169, full native68(52integration+16UI),18JSON/nine schemas and125-object project pass. [Full native47156405293](https://github.com/MeezaUni/openMeal/actions/runs/47156405293) verifies7fc2623. Final source **f8dd06d** adds clearer empty-day wording and vertical date/history actions at accessibility sizes. [Final related57 checks](https://github.com/MeezaUni/openMeal/actions/runs/47169224461) pass52integration+5UI with0failed/skipped; the other11 unchanged UI cases passed in the full run. Final screenshots inspected:visible Change date, correct eaten day, no-food message and complete largest-text calendar label. [Final archive47163837643](https://github.com/MeezaUni/openMeal/actions/runs/47163837643) passes Release/optional-HealthKit compilation/packaging. IPA1,553,077bytes, SHA2567669eb66934978d5dd2aea310bdaf25126e870da04f60206443c1f0f1effc8f5, in Desktop openMeal-friendly-update-2026-12-03. No data/schema/import/photo changes or phone reset/reimport. Physical SideStore update/device permissions remain unverified. Exact scope and failed/runner attempts are retained in docs/VALIDATION_REPORT.md.
 
 ## December 3: dates eaten and session replacements — verified
 
